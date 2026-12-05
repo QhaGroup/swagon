@@ -9,7 +9,7 @@ services:
     environment:
       APP_ENGINE: ${SIM_ENGINE:-fake}            # fake | sumo
       APP_DATABASE_URL: sqlite:////data/app.db
-      APP_SUMO_DIR: /app/sim-data/zone
+      APP_SUMO_ROOT: /app/sim-data/zones
     volumes:
       - sim-db:/data
       - ./simulation-api/sim-data:/app/sim-data

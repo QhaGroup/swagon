@@ -2,10 +2,13 @@
 
 Evalúa cambios en infraestructura vial **antes** de implementarlos: el usuario propone una intervención (semáforos, cierre de pista, velocidad, pista bus), el sistema la simula con **SUMO** sobre una zona real de **OpenStreetMap**, compara contra la situación actual y un **agente IA** explica los resultados.
 
+📄 **[Product brief y customer journey](docs/product-brief.md)**: visión, persona, alcance de la demo y guion.
+
 ## Monorepo
 
 | Carpeta | Qué es | Stack |
 |---|---|---|
+| [`docs/`](docs/) | Product brief, guion de demo | Markdown |
 | [`contracts/`](contracts/) | Contratos OpenAPI compartidos entre servicios | OpenAPI 3.1 |
 | [`simulation-api/`](simulation-api/) | Orquestación de escenarios y simulación | Python, FastAPI, SUMO |
 | [`ai-service/`](ai-service/) | Agente IA que explica y recomienda | por definir |

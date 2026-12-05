@@ -15,10 +15,10 @@ class Settings(BaseSettings):
     # "fake" devuelve resultados plausibles sin SUMO; "sumo" usa el simulador real.
     engine: Literal["fake", "sumo"] = "fake"
     database_url: str = "sqlite:///./data/app.db"
-    # Carpeta con map.json y traffic_lights.json (generados por scripts/build_zone.py).
-    zone_dir: Path = APP_DIR / "data" / "zone"
-    # Carpeta con la red/demanda SUMO (osm.sumocfg, etc.).
-    sumo_dir: Path = Path("./sim-data/zone")
+    # Una carpeta por zona con zone.json, map.json y traffic_lights.json (scripts/build_zone.py).
+    zones_dir: Path = APP_DIR / "data" / "zones"
+    # Una carpeta por zona con la red/demanda SUMO: sim-data/zones/<zone_id>/osm.sumocfg
+    sumo_root: Path = Path("./sim-data/zones")
     sim_duration_s: int = 900
     fake_engine_delay_s: float = 3.0
     max_parallel_runs: int = 2

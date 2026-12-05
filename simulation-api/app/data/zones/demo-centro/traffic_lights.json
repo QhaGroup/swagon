@@ -1,0 +1,73 @@
+[
+  {
+    "id": "tls_alameda_estado",
+    "name": "Alameda / Estado",
+    "cycle_seconds": 90,
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrr",
+        "description": "Verde Alameda"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrr",
+        "description": "Amarillo Alameda"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGG",
+        "description": "Verde Estado"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryy",
+        "description": "Amarillo Estado"
+      }
+    ],
+    "controlled_edges": [
+      "alameda_e1",
+      "-alameda_e2",
+      "estado_n1"
+    ]
+  },
+  {
+    "id": "tls_alameda_san_antonio",
+    "name": "Alameda / San Antonio",
+    "cycle_seconds": 80,
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 45,
+        "state": "GGGrr",
+        "description": "Verde Alameda"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrr",
+        "description": "Amarillo Alameda"
+      },
+      {
+        "index": 2,
+        "duration_s": 29,
+        "state": "rrrGG",
+        "description": "Verde San Antonio"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryy",
+        "description": "Amarillo San Antonio"
+      }
+    ],
+    "controlled_edges": [
+      "alameda_e2",
+      "san_antonio_s1"
+    ]
+  }
+]

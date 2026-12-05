@@ -96,7 +96,7 @@ osm_bbox.osm.xml.gz      # OSM crudo
 build.bat / run.bat      # comandos que usó (útiles para reproducir)
 ```
 
-**Copia esa carpeta a `simulation-api/sim-data/zone/`** para que sea nuestra zona de trabajo.
+**Copia esa carpeta a `simulation-api/sim-data/zones/mi-zona/`** para que sea nuestra zona de trabajo. Usa un id corto sin espacios (ej: `el-cortijo`): será el `zone_id` en la API. Tendremos 3-5 zonas, cada una en su carpeta `sim-data/zones/<zone_id>/`.
 
 Si `sumo-gui` funciona, se abre sola. Presiona play y mira: ¿los autos fluyen? ¿hay atochamientos absurdos?
 
@@ -107,10 +107,10 @@ Si `sumo-gui` funciona, se abre sola. Presiona play y mira: ¿los autos fluyen? 
 Todos los comandos desde ahora se ejecutan desde `simulation-api/`.
 
 ```bash
-time sumo -c sim-data/zone/osm.sumocfg \
+time sumo -c sim-data/zones/mi-zona/osm.sumocfg \
   --begin 0 --end 900 \
-  --tripinfo-output sim-data/zone/tripinfo.xml \
-  --summary-output sim-data/zone/summary.xml \
+  --tripinfo-output sim-data/zones/mi-zona/tripinfo.xml \
+  --summary-output sim-data/zones/mi-zona/summary.xml \
   --device.emissions.probability 1 \
   --time-to-teleport 120 \
   --no-step-log true
@@ -158,7 +158,7 @@ print(f"trips={n} avg_travel_time={avg_tt:.1f}s avg_wait={avg_wait:.1f}s "
 ```
 
 ```bash
-python scripts/parse_metrics.py sim-data/zone/tripinfo.xml sim-data/zone/summary.xml
+python scripts/parse_metrics.py sim-data/zones/mi-zona/tripinfo.xml sim-data/zones/mi-zona/summary.xml
 ```
 
 ---
@@ -172,7 +172,7 @@ Necesitamos ids reales para las intervenciones.
 ```python
 import sumolib
 
-net = sumolib.net.readNet("sim-data/zone/osm.net.xml.gz")
+net = sumolib.net.readNet("sim-data/zones/mi-zona/osm.net.xml.gz")
 
 # Semáforos
 for tls in net.getTrafficLights():
@@ -204,13 +204,13 @@ Abre la red, clic derecho sobre una calle o semáforo → muestra el id. Útil p
 import sys
 import libsumo as traci   # misma API que `import traci`, pero más rápida
 
-CFG = "sim-data/zone/osm.sumocfg"
+CFG = "sim-data/zones/mi-zona/osm.sumocfg"
 
 def run(label, apply_interventions=None, out_prefix="baseline"):
     traci.start([
         "sumo", "-c", CFG, "--end", "900",
-        "--tripinfo-output", f"sim-data/zone/{out_prefix}_tripinfo.xml",
-        "--summary-output", f"sim-data/zone/{out_prefix}_summary.xml",
+        "--tripinfo-output", f"sim-data/zones/mi-zona/{out_prefix}_tripinfo.xml",
+        "--summary-output", f"sim-data/zones/mi-zona/{out_prefix}_summary.xml",
         "--device.emissions.probability", "1",
         "--time-to-teleport", "120",
         "--no-step-log", "true",
@@ -246,8 +246,8 @@ run("propuesto", proposed, out_prefix="proposed")
 
 ```bash
 python scripts/try_intervention.py
-python scripts/parse_metrics.py sim-data/zone/baseline_tripinfo.xml sim-data/zone/baseline_summary.xml
-python scripts/parse_metrics.py sim-data/zone/proposed_tripinfo.xml sim-data/zone/proposed_summary.xml
+python scripts/parse_metrics.py sim-data/zones/mi-zona/baseline_tripinfo.xml sim-data/zones/mi-zona/baseline_summary.xml
+python scripts/parse_metrics.py sim-data/zones/mi-zona/proposed_tripinfo.xml sim-data/zones/mi-zona/proposed_summary.xml
 ```
 
 Notas:

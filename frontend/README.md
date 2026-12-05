@@ -8,4 +8,6 @@ Mapa de la zona, creación de escenarios, ejecución de simulaciones y visualiza
 - Mock sin backend: `npx @stoplight/prism-cli mock ../contracts/simulation-api.yaml`
 - ai-service: por definir
 
-Flujo: `GET /map` → `GET /interventions/catalog` → `POST /scenarios` → `POST /scenarios/{id}/runs` → polling `GET /runs/{id}` → `GET /scenarios/{id}/comparison`.
+Flujo: `GET /zones` → `GET /zones/{zone_id}/map` → `GET /interventions/catalog` → `POST /scenarios` → `POST /scenarios/{id}/runs` → polling `GET /runs/{id}` → `GET /scenarios/{id}/comparison` (métricas + Impact Score + `edge_impacts` para pintar en el mapa qué calles mejoran/empeoran).
+
+Ver el guion de demo en [`../docs/product-brief.md`](../docs/product-brief.md).

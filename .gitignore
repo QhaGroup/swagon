@@ -25,6 +25,7 @@ dist/
 simulation-api/data/
 *.db
 simulation-api/sim-data/runs/
+simulation-api/sim-data/zones/*/runs/
 simulation-api/sim-data/**/*tripinfo*.xml
 simulation-api/sim-data/**/*summary*.xml
 simulation-api/sim-data/**/*fcd*.xml

@@ -1,0 +1,8 @@
+{
+  "id": "demo-providencia",
+  "name": "Providencia - Los Leones (ejemplo)",
+  "description": "Zona de ejemplo con ids ficticios. Se reemplaza cuando exista la red SUMO real.",
+  "demand_profile": "Punta mañana 08:00-09:00",
+  "bbox": [-70.6140, -33.4250, -70.6040, -33.4190],
+  "center": [-70.6090, -33.4220]
+}

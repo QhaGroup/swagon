@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from sqlmodel import Session, col, select
 
 from app.errors import not_found, validation_error
-from app.models import BASELINE_ID, RunRow, ScenarioRow, new_id
+from app.models import RunRow, ScenarioRow, new_id
 from app.schemas import (
     BusLaneIntervention,
     CreateScenarioRequest,
@@ -16,7 +16,7 @@ from app.schemas import (
     SpeedLimitIntervention,
     TrafficLightTimingIntervention,
 )
-from app.zone import Zone
+from app.zone import Zone, ZoneRegistry
 
 
 def as_utc(dt: datetime | None) -> datetime | None:
@@ -26,18 +26,20 @@ def as_utc(dt: datetime | None) -> datetime | None:
     return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
-def ensure_baseline(session: Session) -> None:
-    if session.get(ScenarioRow, BASELINE_ID) is None:
-        session.add(
-            ScenarioRow(
-                id=BASELINE_ID,
-                name="Situación actual",
-                description="Escenario base sin intervenciones",
-                is_baseline=True,
-                interventions=[],
+def ensure_baselines(session: Session, zones: ZoneRegistry) -> None:
+    for zone in zones.all():
+        if session.get(ScenarioRow, zone.baseline_scenario_id) is None:
+            session.add(
+                ScenarioRow(
+                    id=zone.baseline_scenario_id,
+                    zone_id=zone.id,
+                    name=f"Situación actual - {zone.meta['name']}",
+                    description="Escenario base sin intervenciones",
+                    is_baseline=True,
+                    interventions=[],
+                )
             )
-        )
-        session.commit()
+    session.commit()
 
 
 def get_row(session: Session, scenario_id: str) -> ScenarioRow:
@@ -58,6 +60,7 @@ def to_schema(session: Session, row: ScenarioRow) -> Scenario:
     run = latest_run(session, row.id)
     return Scenario(
         id=row.id,
+        zone_id=row.zone_id,
         name=row.name,
         description=row.description,
         is_baseline=row.is_baseline,
@@ -68,21 +71,28 @@ def to_schema(session: Session, row: ScenarioRow) -> Scenario:
     )
 
 
-def list_scenarios(session: Session) -> list[Scenario]:
-    rows = session.exec(select(ScenarioRow).order_by(col(ScenarioRow.created_at))).all()
+def list_scenarios(session: Session, zone_id: str | None = None) -> list[Scenario]:
+    query = select(ScenarioRow)
+    if zone_id:
+        query = query.where(ScenarioRow.zone_id == zone_id)
+    rows = session.exec(query.order_by(col(ScenarioRow.created_at))).all()
     return [to_schema(session, r) for r in rows]
 
 
-def create_scenario(session: Session, zone: Zone, req: CreateScenarioRequest) -> Scenario:
+def create_scenario(session: Session, zones: ZoneRegistry, req: CreateScenarioRequest) -> Scenario:
+    if req.zone_id not in zones.zones:
+        raise validation_error("Invalid zone", [{"field": "zone_id", "message": f"Zone {req.zone_id} does not exist"}])
+    zone = zones.get(req.zone_id)
     _validate_against_zone(req.interventions, zone)
     for iv in req.interventions:
         iv.summary = summarize(iv, zone)
     row = ScenarioRow(
         id=new_id("scn"),
+        zone_id=zone.id,
         name=req.name,
         description=req.description,
         is_baseline=False,
-        baseline_scenario_id=BASELINE_ID,
+        baseline_scenario_id=zone.baseline_scenario_id,
         interventions=[iv.model_dump(mode="json") for iv in req.interventions],
     )
     session.add(row)
@@ -101,8 +111,14 @@ def summarize(iv: Intervention, zone: Zone) -> str:
         case BusLaneIntervention(params=p):
             return f"Pista exclusiva bus en {zone.edge_label(p.edge_id)} (pista {p.lane_index})"
         case TrafficLightTimingIntervention(params=p):
-            changes = ", ".join(f"fase {ph.index}: {ph.duration_s:g}s" for ph in p.phase_durations)
-            return f"Semáforo {zone.tls_label(p.tls_id)}: {changes}"
+            tls = zone.traffic_lights.get(p.tls_id)
+            changes = []
+            for ph in p.phase_durations:
+                desc = tls.phases[ph.index].description if tls and ph.index < len(tls.phases) else None
+                old = tls.phases[ph.index].duration_s if tls and ph.index < len(tls.phases) else None
+                label = desc or f"fase {ph.index}"
+                changes.append(f"{label} {old:g}s → {ph.duration_s:g}s" if old is not None else f"{label}: {ph.duration_s:g}s")
+            return f"Semáforo {zone.tls_label(p.tls_id)}: {', '.join(changes)}"
     return iv.type
 
 
@@ -113,7 +129,7 @@ def _validate_against_zone(interventions: list[Intervention], zone: Zone) -> Non
         base = f"interventions[{i}].params"
         edge = zone.edges.get(edge_id)
         if edge is None:
-            details.append({"field": f"{base}.edge_id", "message": f"Edge {edge_id} does not exist"})
+            details.append({"field": f"{base}.edge_id", "message": f"Edge {edge_id} does not exist in zone {zone.id}"})
             return
         if lane_index >= edge.get("lanes", 1):
             details.append(
@@ -128,7 +144,10 @@ def _validate_against_zone(interventions: list[Intervention], zone: Zone) -> Non
                 for j, edge_id in enumerate(p.edge_ids):
                     if edge_id not in zone.edges:
                         details.append(
-                            {"field": f"interventions[{i}].params.edge_ids[{j}]", "message": f"Edge {edge_id} does not exist"}
+                            {
+                                "field": f"interventions[{i}].params.edge_ids[{j}]",
+                                "message": f"Edge {edge_id} does not exist in zone {zone.id}",
+                            }
                         )
             case LaneClosureIntervention(params=p):
                 check_lane(i, p.edge_id, p.lane_index)
@@ -138,7 +157,10 @@ def _validate_against_zone(interventions: list[Intervention], zone: Zone) -> Non
                 tls = zone.traffic_lights.get(p.tls_id)
                 if tls is None:
                     details.append(
-                        {"field": f"interventions[{i}].params.tls_id", "message": f"Traffic light {p.tls_id} does not exist"}
+                        {
+                            "field": f"interventions[{i}].params.tls_id",
+                            "message": f"Traffic light {p.tls_id} does not exist in zone {zone.id}",
+                        }
                     )
                     continue
                 for j, ph in enumerate(p.phase_durations):

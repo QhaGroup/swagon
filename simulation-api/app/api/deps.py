@@ -5,11 +5,11 @@ from sqlmodel import Session
 
 from app.db import get_session
 from app.services.runs import RunService
-from app.zone import Zone
+from app.zone import ZoneRegistry
 
 
-def get_zone(request: Request) -> Zone:
-    return request.app.state.zone
+def get_zones(request: Request) -> ZoneRegistry:
+    return request.app.state.zones
 
 
 def get_run_service(request: Request) -> RunService:
@@ -17,5 +17,5 @@ def get_run_service(request: Request) -> RunService:
 
 
 SessionDep = Annotated[Session, Depends(get_session)]
-ZoneDep = Annotated[Zone, Depends(get_zone)]
+ZonesDep = Annotated[ZoneRegistry, Depends(get_zones)]
 RunServiceDep = Annotated[RunService, Depends(get_run_service)]

@@ -10,10 +10,9 @@ from app.config import Settings, get_settings
 from app.db import init_db, make_engine
 from app.engine import build_engine
 from app.errors import register_error_handlers
-from app.models import BASELINE_ID
 from app.services.runs import RunService
-from app.services.scenarios import ensure_baseline
-from app.zone import Zone
+from app.services.scenarios import ensure_baselines
+from app.zone import ZoneRegistry
 
 logging.basicConfig(level=logging.INFO)
 
@@ -25,23 +24,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI):
         db_engine = make_engine(settings.database_url)
         init_db(db_engine)
-        zone = Zone(settings.zone_dir)
+        zones = ZoneRegistry(settings.zones_dir)
         run_service = RunService(
             db_engine,
-            build_engine(settings, zone),
+            build_engine(settings, zones),
             duration_s=settings.sim_duration_s,
             max_workers=settings.max_parallel_runs,
         )
         run_service.recover_stale_runs()
 
         app.state.db_engine = db_engine
-        app.state.zone = zone
+        app.state.zones = zones
         app.state.run_service = run_service
 
         with Session(db_engine) as session:
-            ensure_baseline(session)
+            ensure_baselines(session, zones)
             if settings.run_baseline_on_startup:
-                run_service.start_run(session, BASELINE_ID)  # no-op si ya hay resultado cacheado
+                for zone in zones.all():  # no-op si ya hay resultado cacheado
+                    run_service.start_run(session, zone.baseline_scenario_id)
 
         yield
         run_service.shutdown()
