@@ -1,0 +1,787 @@
+openapi: 3.1.0
+info:
+  title: Digital Twin Movilidad - Simulation API
+  version: 0.1.0
+  description: |
+    API del backend de simulación (FastAPI + SUMO).
+
+    **Convenciones**
+    - Base path: `/api/v1`
+    - JSON en `snake_case`.
+    - IDs son strings opacos. El escenario baseline tiene id fijo `baseline`.
+    - Coordenadas en WGS84, orden GeoJSON `[lon, lat]`.
+    - Unidades explícitas en cada métrica (`unit`). Velocidades en km/h, tiempos en segundos.
+    - Errores siempre con el formato `Error`.
+    - Campos nuevos pueden aparecer en futuras versiones: el cliente debe ignorar campos desconocidos.
+
+    **Flujo típico**
+    1. `GET /map` → dibujar la zona y los elementos intervenibles.
+    2. `GET /interventions/catalog` → armar el formulario de intervenciones.
+    3. `POST /scenarios` → crear escenario propuesto.
+    4. `POST /scenarios/{id}/runs` → lanzar simulación (202).
+    5. `GET /runs/{id}` cada 1-2 s hasta `status` = `DONE` o `FAILED`.
+    6. `GET /scenarios/{id}/comparison` → baseline vs propuesto.
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Local
+
+tags:
+  - name: map
+  - name: interventions
+  - name: scenarios
+  - name: runs
+
+paths:
+  /map:
+    get:
+      tags: [map]
+      operationId: getMap
+      summary: Geometría de la zona y elementos intervenibles
+      description: |
+        GeoJSON precalculado. Cada feature es una calle (`edge`) o un semáforo (`traffic_light`).
+        Los `id` son los que se usan como parámetros en las intervenciones.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MapResponse" }
+              example:
+                zone:
+                  name: Centro
+                  bbox: [-70.66, -33.45, -70.64, -33.43]
+                  center: [-70.65, -33.44]
+                type: FeatureCollection
+                features:
+                  - type: Feature
+                    geometry:
+                      type: LineString
+                      coordinates: [[-70.651, -33.441], [-70.648, -33.440]]
+                    properties:
+                      kind: edge
+                      id: "123456#0"
+                      name: Av. Libertador Bernardo O'Higgins
+                      lanes: 3
+                      speed_kmh: 50
+                      allows_bus_lane: true
+                  - type: Feature
+                    geometry:
+                      type: Point
+                      coordinates: [-70.648, -33.440]
+                    properties:
+                      kind: traffic_light
+                      id: cluster_987
+                      name: Alameda / Estado
+                      cycle_seconds: 90
+
+  /interventions/catalog:
+    get:
+      tags: [interventions]
+      operationId: getInterventionCatalog
+      summary: Tipos de intervención soportados y sus parámetros
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/InterventionType" }
+              example:
+                - type: SPEED_LIMIT
+                  label: Cambiar velocidad máxima
+                  description: Modifica la velocidad máxima de una o más calles.
+                  target_kind: edge
+                - type: LANE_CLOSURE
+                  label: Cerrar pista
+                  description: Cierra una pista de una calle al tránsito.
+                  target_kind: edge
+                - type: BUS_LANE
+                  label: Pista exclusiva bus
+                  description: Convierte una pista en exclusiva para buses.
+                  target_kind: edge
+                - type: TRAFFIC_LIGHT_TIMING
+                  label: Cambiar ciclo de semáforo
+                  description: Modifica la duración de verde de las fases de un semáforo.
+                  target_kind: traffic_light
+
+  /traffic-lights/{tls_id}:
+    get:
+      tags: [interventions]
+      operationId: getTrafficLight
+      summary: Programa actual de un semáforo (para editar sus fases)
+      parameters:
+        - name: tls_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrafficLight" }
+              example:
+                id: cluster_987
+                name: Alameda / Estado
+                cycle_seconds: 90
+                phases:
+                  - index: 0
+                    duration_s: 42
+                    state: GGgrrr
+                    description: Verde Alameda
+                  - index: 1
+                    duration_s: 3
+                    state: yyyrrr
+                    description: Amarillo Alameda
+                  - index: 2
+                    duration_s: 42
+                    state: rrrGGg
+                    description: Verde Estado
+                  - index: 3
+                    duration_s: 3
+                    state: rrryyy
+                    description: Amarillo Estado
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /scenarios:
+    get:
+      tags: [scenarios]
+      operationId: listScenarios
+      summary: Lista escenarios (incluye baseline)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Scenario" }
+    post:
+      tags: [scenarios]
+      operationId: createScenario
+      summary: Crea un escenario propuesto a partir del baseline
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateScenarioRequest" }
+            example:
+              name: Pista bus en Alameda
+              description: Pista exclusiva bus y semáforo con más verde en Alameda
+              interventions:
+                - type: BUS_LANE
+                  params: { edge_id: "123456#0", lane_index: 0 }
+                - type: TRAFFIC_LIGHT_TIMING
+                  params:
+                    tls_id: cluster_987
+                    phase_durations: [{ index: 0, duration_s: 50 }, { index: 2, duration_s: 34 }]
+      responses:
+        "201":
+          description: Creado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Scenario" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
+  /scenarios/{scenario_id}:
+    parameters:
+      - $ref: "#/components/parameters/ScenarioId"
+    get:
+      tags: [scenarios]
+      operationId: getScenario
+      summary: Obtiene un escenario con el resumen de su última ejecución
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Scenario" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /scenarios/{scenario_id}/runs:
+    parameters:
+      - $ref: "#/components/parameters/ScenarioId"
+    post:
+      tags: [runs]
+      operationId: startRun
+      summary: Lanza una simulación (asíncrona)
+      description: |
+        Devuelve 202 inmediatamente. Si ya existe una ejecución `DONE` para este escenario
+        se devuelve esa misma (resultado cacheado, `status` = `DONE`), salvo `force: true`.
+        Si hay una ejecución en curso se devuelve esa.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                force:
+                  type: boolean
+                  default: false
+                  description: Re-simular aunque exista un resultado cacheado.
+      responses:
+        "202":
+          description: Aceptado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Run" }
+              example:
+                id: run_8f3a
+                scenario_id: scn_42
+                status: PENDING
+                progress: 0
+                created_at: "2026-12-05T20:00:00Z"
+                started_at: null
+                finished_at: null
+                error: null
+                metrics: null
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /runs/{run_id}:
+    parameters:
+      - $ref: "#/components/parameters/RunId"
+    get:
+      tags: [runs]
+      operationId: getRun
+      summary: Estado de la ejecución y métricas cuando termina
+      description: Hacer polling cada 1-2 s hasta `DONE` o `FAILED`.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Run" }
+              examples:
+                running:
+                  value:
+                    id: run_8f3a
+                    scenario_id: scn_42
+                    status: RUNNING
+                    progress: 0.45
+                    created_at: "2026-12-05T20:00:00Z"
+                    started_at: "2026-12-05T20:00:01Z"
+                    finished_at: null
+                    error: null
+                    metrics: null
+                done:
+                  value:
+                    id: run_8f3a
+                    scenario_id: scn_42
+                    status: DONE
+                    progress: 1
+                    created_at: "2026-12-05T20:00:00Z"
+                    started_at: "2026-12-05T20:00:01Z"
+                    finished_at: "2026-12-05T20:00:24Z"
+                    error: null
+                    metrics:
+                      - { key: avg_travel_time, label: Tiempo de viaje promedio, unit: s, value: 312.4, better: lower }
+                      - { key: avg_waiting_time, label: Tiempo de espera promedio, unit: s, value: 88.1, better: lower }
+                      - { key: avg_queue_length, label: Largo de cola promedio, unit: m, value: 41.7, better: lower }
+                      - { key: throughput, label: Vehículos que completan viaje, unit: veh, value: 1840, better: higher }
+                      - { key: co2_total, label: Emisiones CO₂, unit: kg, value: 512.3, better: lower }
+                failed:
+                  value:
+                    id: run_8f3a
+                    scenario_id: scn_42
+                    status: FAILED
+                    progress: 0.2
+                    created_at: "2026-12-05T20:00:00Z"
+                    started_at: "2026-12-05T20:00:01Z"
+                    finished_at: "2026-12-05T20:00:05Z"
+                    error: { code: SIMULATION_FAILED, message: SUMO terminó con error }
+                    metrics: null
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /runs/{run_id}/edges:
+    parameters:
+      - $ref: "#/components/parameters/RunId"
+    get:
+      tags: [runs]
+      operationId: getRunEdgeMetrics
+      summary: Métricas por calle (para colorear el mapa / heatmap de congestión)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/EdgeMetrics" }
+              example:
+                - { edge_id: "123456#0", mean_speed_kmh: 18.2, waiting_time_s: 640, congestion: 0.78 }
+                - { edge_id: "123457#1", mean_speed_kmh: 41.0, waiting_time_s: 35, congestion: 0.12 }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/RunNotDone" }
+
+  /runs/{run_id}/trajectories:
+    parameters:
+      - $ref: "#/components/parameters/RunId"
+    get:
+      tags: [runs]
+      operationId: getRunTrajectories
+      summary: "(OPCIONAL, solo si hay animación) Posiciones de vehículos por frame"
+      description: |
+        Muestreado cada `step_s` segundos de simulación y limitado en cantidad de vehículos.
+        Puede no implementarse; el frontend debe tolerar 404/501.
+      parameters:
+        - name: from_s
+          in: query
+          schema: { type: number, default: 0 }
+        - name: to_s
+          in: query
+          schema: { type: number }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Trajectories" }
+              example:
+                step_s: 1
+                duration_s: 900
+                frames:
+                  - t: 0
+                    vehicles:
+                      - { id: veh_1, lon: -70.651, lat: -33.441, angle: 92.5, speed_kmh: 32.1, type: car }
+                      - { id: bus_7, lon: -70.650, lat: -33.441, angle: 90.0, speed_kmh: 20.4, type: bus }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/RunNotDone" }
+        "501":
+          description: No implementado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /scenarios/{scenario_id}/comparison:
+    parameters:
+      - $ref: "#/components/parameters/ScenarioId"
+    get:
+      tags: [scenarios]
+      operationId: getComparison
+      summary: Compara el escenario contra el baseline (usa la última ejecución DONE de cada uno)
+      description: |
+        Formato pensado también para el backend de IA: autocontenido, con intervenciones,
+        unidades y si cada delta es mejora o no.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Comparison" }
+              example:
+                scenario:
+                  id: scn_42
+                  name: Pista bus en Alameda
+                  interventions:
+                    - type: BUS_LANE
+                      params: { edge_id: "123456#0", lane_index: 0 }
+                      summary: Pista exclusiva bus en Av. Libertador Bernardo O'Higgins (pista 0)
+                baseline_run_id: run_base
+                proposed_run_id: run_8f3a
+                metrics:
+                  - key: avg_travel_time
+                    label: Tiempo de viaje promedio
+                    unit: s
+                    better: lower
+                    baseline: 340.0
+                    proposed: 312.4
+                    delta: -27.6
+                    delta_pct: -8.1
+                    improved: true
+                  - key: co2_total
+                    label: Emisiones CO₂
+                    unit: kg
+                    better: lower
+                    baseline: 498.0
+                    proposed: 512.3
+                    delta: 14.3
+                    delta_pct: 2.9
+                    improved: false
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/RunNotDone" }
+
+components:
+  parameters:
+    ScenarioId:
+      name: scenario_id
+      in: path
+      required: true
+      schema: { type: string }
+      example: scn_42
+    RunId:
+      name: run_id
+      in: path
+      required: true
+      schema: { type: string }
+      example: run_8f3a
+
+  responses:
+    NotFound:
+      description: Recurso no existe
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            error: { code: NOT_FOUND, message: Scenario scn_99 not found }
+    ValidationError:
+      description: Request inválido (por ejemplo, edge_id inexistente o duración negativa)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            error:
+              code: VALIDATION_ERROR
+              message: Invalid intervention
+              details:
+                - { field: "interventions[0].params.edge_id", message: Edge 999 does not exist }
+    RunNotDone:
+      description: La ejecución (o la del baseline) aún no termina o falló
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example:
+            error: { code: RUN_NOT_DONE, message: Run run_8f3a is RUNNING }
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum: [NOT_FOUND, VALIDATION_ERROR, RUN_NOT_DONE, SIMULATION_FAILED, SIMULATION_TIMEOUT, NOT_IMPLEMENTED, INTERNAL_ERROR]
+            message: { type: string }
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field: { type: string }
+                  message: { type: string }
+
+    MapResponse:
+      type: object
+      required: [zone, type, features]
+      properties:
+        zone:
+          type: object
+          required: [name, bbox, center]
+          properties:
+            name: { type: string }
+            bbox:
+              description: "[min_lon, min_lat, max_lon, max_lat]"
+              type: array
+              items: { type: number }
+              minItems: 4
+              maxItems: 4
+            center:
+              description: "[lon, lat]"
+              type: array
+              items: { type: number }
+              minItems: 2
+              maxItems: 2
+        type: { type: string, const: FeatureCollection }
+        features:
+          type: array
+          items: { $ref: "#/components/schemas/MapFeature" }
+
+    MapFeature:
+      type: object
+      required: [type, geometry, properties]
+      properties:
+        type: { type: string, const: Feature }
+        geometry:
+          type: object
+          description: GeoJSON LineString (edge) o Point (traffic_light)
+          required: [type, coordinates]
+          properties:
+            type: { type: string, enum: [LineString, Point] }
+            coordinates: {}
+        properties:
+          type: object
+          required: [kind, id]
+          properties:
+            kind: { type: string, enum: [edge, traffic_light] }
+            id: { type: string, description: ID de SUMO, usar en intervenciones }
+            name: { type: [string, "null"], description: Nombre legible (calle o intersección) }
+            lanes: { type: integer, description: Solo edge }
+            speed_kmh: { type: number, description: Solo edge }
+            allows_bus_lane: { type: boolean, description: Solo edge }
+            cycle_seconds: { type: number, description: Solo traffic_light }
+
+    InterventionType:
+      type: object
+      required: [type, label, description, target_kind]
+      properties:
+        type: { $ref: "#/components/schemas/InterventionTypeEnum" }
+        label: { type: string }
+        description: { type: string }
+        target_kind: { type: string, enum: [edge, traffic_light] }
+
+    InterventionTypeEnum:
+      type: string
+      enum: [SPEED_LIMIT, LANE_CLOSURE, BUS_LANE, TRAFFIC_LIGHT_TIMING]
+
+    Intervention:
+      description: Unión discriminada por `type`. `params` depende del tipo.
+      oneOf:
+        - $ref: "#/components/schemas/SpeedLimitIntervention"
+        - $ref: "#/components/schemas/LaneClosureIntervention"
+        - $ref: "#/components/schemas/BusLaneIntervention"
+        - $ref: "#/components/schemas/TrafficLightTimingIntervention"
+      discriminator:
+        propertyName: type
+        mapping:
+          SPEED_LIMIT: "#/components/schemas/SpeedLimitIntervention"
+          LANE_CLOSURE: "#/components/schemas/LaneClosureIntervention"
+          BUS_LANE: "#/components/schemas/BusLaneIntervention"
+          TRAFFIC_LIGHT_TIMING: "#/components/schemas/TrafficLightTimingIntervention"
+
+    SpeedLimitIntervention:
+      type: object
+      required: [type, params]
+      properties:
+        type: { type: string, const: SPEED_LIMIT }
+        params:
+          type: object
+          required: [edge_ids, speed_kmh]
+          properties:
+            edge_ids: { type: array, items: { type: string }, minItems: 1 }
+            speed_kmh: { type: number, minimum: 10, maximum: 120 }
+        summary: { type: string, readOnly: true, description: Descripción legible generada por el backend }
+
+    LaneClosureIntervention:
+      type: object
+      required: [type, params]
+      properties:
+        type: { type: string, const: LANE_CLOSURE }
+        params:
+          type: object
+          required: [edge_id, lane_index]
+          properties:
+            edge_id: { type: string }
+            lane_index: { type: integer, minimum: 0, description: "0 = pista derecha (convención SUMO)" }
+        summary: { type: string, readOnly: true }
+
+    BusLaneIntervention:
+      type: object
+      required: [type, params]
+      properties:
+        type: { type: string, const: BUS_LANE }
+        params:
+          type: object
+          required: [edge_id, lane_index]
+          properties:
+            edge_id: { type: string }
+            lane_index: { type: integer, minimum: 0, description: "0 = pista derecha (convención SUMO)" }
+        summary: { type: string, readOnly: true }
+
+    TrafficLightTimingIntervention:
+      type: object
+      required: [type, params]
+      properties:
+        type: { type: string, const: TRAFFIC_LIGHT_TIMING }
+        params:
+          type: object
+          required: [tls_id, phase_durations]
+          properties:
+            tls_id: { type: string }
+            phase_durations:
+              description: Solo las fases que cambian. Índices según `GET /traffic-lights/{tls_id}`.
+              type: array
+              minItems: 1
+              items:
+                type: object
+                required: [index, duration_s]
+                properties:
+                  index: { type: integer, minimum: 0 }
+                  duration_s: { type: number, minimum: 3, maximum: 180 }
+        summary: { type: string, readOnly: true }
+
+    TrafficLight:
+      type: object
+      required: [id, cycle_seconds, phases]
+      properties:
+        id: { type: string }
+        name: { type: [string, "null"] }
+        cycle_seconds: { type: number }
+        phases:
+          type: array
+          items:
+            type: object
+            required: [index, duration_s, state]
+            properties:
+              index: { type: integer }
+              duration_s: { type: number }
+              state: { type: string, description: String de estado SUMO (G/g/y/r por conexión) }
+              description: { type: [string, "null"] }
+
+    CreateScenarioRequest:
+      type: object
+      required: [name, interventions]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        description: { type: [string, "null"] }
+        interventions:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/Intervention" }
+
+    Scenario:
+      type: object
+      required: [id, name, is_baseline, interventions, created_at]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: [string, "null"] }
+        is_baseline: { type: boolean }
+        baseline_scenario_id:
+          type: [string, "null"]
+          description: "`baseline` para escenarios propuestos, null para el baseline"
+        interventions:
+          type: array
+          items: { $ref: "#/components/schemas/Intervention" }
+        latest_run:
+          description: Resumen de la última ejecución (null si nunca se ejecutó)
+          oneOf:
+            - $ref: "#/components/schemas/RunSummary"
+            - type: "null"
+        created_at: { type: string, format: date-time }
+      example:
+        id: scn_42
+        name: Pista bus en Alameda
+        description: null
+        is_baseline: false
+        baseline_scenario_id: baseline
+        interventions:
+          - type: BUS_LANE
+            params: { edge_id: "123456#0", lane_index: 0 }
+            summary: Pista exclusiva bus en Av. Libertador Bernardo O'Higgins (pista 0)
+        latest_run: { id: run_8f3a, status: DONE }
+        created_at: "2026-12-05T19:58:00Z"
+
+    RunStatus:
+      type: string
+      enum: [PENDING, RUNNING, DONE, FAILED]
+
+    RunSummary:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: string }
+        status: { $ref: "#/components/schemas/RunStatus" }
+
+    Run:
+      type: object
+      required: [id, scenario_id, status, progress, created_at]
+      properties:
+        id: { type: string }
+        scenario_id: { type: string }
+        status: { $ref: "#/components/schemas/RunStatus" }
+        progress: { type: number, minimum: 0, maximum: 1, description: "Aproximado, 0 a 1" }
+        created_at: { type: string, format: date-time }
+        started_at: { type: [string, "null"], format: date-time }
+        finished_at: { type: [string, "null"], format: date-time }
+        error:
+          oneOf:
+            - type: object
+              required: [code, message]
+              properties:
+                code: { type: string, enum: [SIMULATION_FAILED, SIMULATION_TIMEOUT, INTERNAL_ERROR] }
+                message: { type: string }
+            - type: "null"
+        metrics:
+          description: Solo cuando status = DONE
+          oneOf:
+            - type: array
+              items: { $ref: "#/components/schemas/Metric" }
+            - type: "null"
+
+    MetricKey:
+      type: string
+      description: Lista abierta; el frontend debe renderizar métricas desconocidas usando label/unit.
+      examples: [avg_travel_time, avg_waiting_time, avg_queue_length, throughput, co2_total]
+
+    Metric:
+      type: object
+      required: [key, label, unit, value, better]
+      properties:
+        key: { $ref: "#/components/schemas/MetricKey" }
+        label: { type: string }
+        unit: { type: string, examples: [s, m, veh, kg, km/h] }
+        value: { type: number }
+        better: { type: string, enum: [lower, higher], description: Qué dirección es mejora }
+
+    EdgeMetrics:
+      type: object
+      required: [edge_id, mean_speed_kmh, waiting_time_s, congestion]
+      properties:
+        edge_id: { type: string }
+        mean_speed_kmh: { type: number }
+        waiting_time_s: { type: number }
+        congestion: { type: number, minimum: 0, maximum: 1, description: "0 = libre, 1 = detenido" }
+
+    Trajectories:
+      type: object
+      required: [step_s, duration_s, frames]
+      properties:
+        step_s: { type: number }
+        duration_s: { type: number }
+        frames:
+          type: array
+          items:
+            type: object
+            required: [t, vehicles]
+            properties:
+              t: { type: number, description: Segundo de simulación }
+              vehicles:
+                type: array
+                items:
+                  type: object
+                  required: [id, lon, lat, angle, type]
+                  properties:
+                    id: { type: string }
+                    lon: { type: number }
+                    lat: { type: number }
+                    angle: { type: number, description: Grados, 0 = norte, sentido horario }
+                    speed_kmh: { type: number }
+                    type: { type: string, enum: [car, bus, truck, motorcycle, bicycle] }
+
+    ComparisonMetric:
+      type: object
+      required: [key, label, unit, better, baseline, proposed, delta, delta_pct, improved]
+      properties:
+        key: { $ref: "#/components/schemas/MetricKey" }
+        label: { type: string }
+        unit: { type: string }
+        better: { type: string, enum: [lower, higher] }
+        baseline: { type: number }
+        proposed: { type: number }
+        delta: { type: number, description: proposed - baseline }
+        delta_pct: { type: [number, "null"], description: "% respecto al baseline; null si baseline = 0" }
+        improved: { type: boolean }
+
+    Comparison:
+      type: object
+      required: [scenario, baseline_run_id, proposed_run_id, metrics]
+      properties:
+        scenario:
+          type: object
+          required: [id, name, interventions]
+          properties:
+            id: { type: string }
+            name: { type: string }
+            interventions:
+              type: array
+              items: { $ref: "#/components/schemas/Intervention" }
+        baseline_run_id: { type: string }
+        proposed_run_id: { type: string }
+        metrics:
+          type: array
+          items: { $ref: "#/components/schemas/ComparisonMetric" }

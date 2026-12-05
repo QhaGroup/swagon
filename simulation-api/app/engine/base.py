@@ -1,0 +1,39 @@
+"""Abstracción del motor de simulación. El resto del backend no conoce detalles de SUMO."""
+
+from abc import ABC, abstractmethod
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Literal
+
+from app.schemas import EdgeMetrics, Intervention, Metric
+
+ProgressCallback = Callable[[float], None]
+
+
+@dataclass(frozen=True)
+class SimulationSpec:
+    scenario_id: str
+    interventions: list[Intervention]
+    duration_s: int
+
+
+@dataclass
+class SimulationOutput:
+    metrics: list[Metric]
+    edge_metrics: list[EdgeMetrics] = field(default_factory=list)
+
+
+class SimulationError(Exception):
+    def __init__(self, message: str, code: Literal["SIMULATION_FAILED", "SIMULATION_TIMEOUT"] = "SIMULATION_FAILED"):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+class SimulationEngine(ABC):
+    @abstractmethod
+    def run(self, spec: SimulationSpec, on_progress: ProgressCallback) -> SimulationOutput:
+        """Ejecuta la simulación (bloqueante). Llamar on_progress(0..1) durante la ejecución.
+
+        Lanzar SimulationError ante fallos esperables del simulador.
+        """

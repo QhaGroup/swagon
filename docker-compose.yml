@@ -1,0 +1,35 @@
+services:
+  simulation-api:
+    build:
+      context: ./simulation-api
+      args:
+        INSTALL_SUMO: ${INSTALL_SUMO:-false}
+    ports:
+      - "8000:8000"
+    environment:
+      APP_ENGINE: ${SIM_ENGINE:-fake}            # fake | sumo
+      APP_DATABASE_URL: sqlite:////data/app.db
+      APP_SUMO_DIR: /app/sim-data/zone
+    volumes:
+      - sim-db:/data
+      - ./simulation-api/sim-data:/app/sim-data
+
+  # ai-service:
+  #   build: ./ai-service
+  #   ports:
+  #     - "8001:8001"
+  #   environment:
+  #     SIMULATION_API_URL: http://simulation-api:8000/api/v1
+  #   depends_on:
+  #     - simulation-api
+
+  # frontend:
+  #   build: ./frontend
+  #   ports:
+  #     - "3000:3000"
+  #   environment:
+  #     SIMULATION_API_URL: http://localhost:8000/api/v1
+  #     AI_SERVICE_URL: http://localhost:8001
+
+volumes:
+  sim-db:

@@ -1,0 +1,9 @@
+.venv
+.venv-sumo
+__pycache__
+.pytest_cache
+data
+sim-data
+tests
+docs
+*.db

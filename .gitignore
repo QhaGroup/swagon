@@ -1,0 +1,30 @@
+# OS / editores
+.DS_Store
+.idea/
+.vscode/
+.claude/settings.local.json
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+.venv-*/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+.next/
+
+# Simulation API: base de datos local y outputs de SUMO
+simulation-api/data/
+*.db
+simulation-api/sim-data/runs/
+simulation-api/sim-data/**/*tripinfo*.xml
+simulation-api/sim-data/**/*summary*.xml
+simulation-api/sim-data/**/*fcd*.xml

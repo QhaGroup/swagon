@@ -1,0 +1,31 @@
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+APP_DIR = Path(__file__).parent
+
+
+class Settings(BaseSettings):
+    """Configuración vía variables de entorno con prefijo APP_ (o archivo .env)."""
+
+    model_config = SettingsConfigDict(env_prefix="APP_", env_file=".env", extra="ignore")
+
+    # "fake" devuelve resultados plausibles sin SUMO; "sumo" usa el simulador real.
+    engine: Literal["fake", "sumo"] = "fake"
+    database_url: str = "sqlite:///./data/app.db"
+    # Carpeta con map.json y traffic_lights.json (generados por scripts/build_zone.py).
+    zone_dir: Path = APP_DIR / "data" / "zone"
+    # Carpeta con la red/demanda SUMO (osm.sumocfg, etc.).
+    sumo_dir: Path = Path("./sim-data/zone")
+    sim_duration_s: int = 900
+    fake_engine_delay_s: float = 3.0
+    max_parallel_runs: int = 2
+    cors_origins: list[str] = ["*"]
+    run_baseline_on_startup: bool = True
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
