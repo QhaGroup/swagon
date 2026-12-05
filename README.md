@@ -2,7 +2,8 @@
 
 Evalúa cambios en infraestructura vial **antes** de implementarlos: el usuario propone una intervención (semáforos, cierre de pista, velocidad, pista bus), el sistema la simula con **SUMO** sobre una zona real de **OpenStreetMap**, compara contra la situación actual y un **agente IA** explica los resultados.
 
-📄 **[Product brief y customer journey](docs/product-brief.md)**: visión, persona, alcance de la demo y guion.
+- 📄 **[Product brief y customer journey](docs/product-brief.md)**: visión, persona, alcance de la demo y guion.
+- 🏗️ **[Arquitectura](docs/architecture.md)**: servicios, responsabilidades, SUMO, IA, flujos y decisiones.
 
 ## Monorepo
 

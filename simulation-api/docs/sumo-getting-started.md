@@ -2,6 +2,17 @@
 
 Objetivo: en **~2 horas** pasar de no saber nada de SUMO a tener un script que corre un baseline y un escenario con una intervención, y muestra que las métricas cambian.
 
+> **⚡ Atajo: todo lo de abajo ya está automatizado.** Si solo quieres una zona funcionando:
+>
+> ```bash
+> cd simulation-api
+> uv sync --extra sumo
+> uv run python scripts/build_zone.py --id mi-zona --name "Mi zona" --bbox=<oeste,sur,este,norte>
+> uv run python scripts/try_zone.py mi-zona
+> ```
+>
+> Esta guía sirve para **entender qué pasa por dentro** y para depurar o calibrar una zona.
+
 ---
 
 ## 0. Conceptos mínimos (5 min de lectura)
@@ -31,16 +42,15 @@ Herramientas que vamos a usar:
 
 ## 1. Instalación (10 min)
 
-### Opción recomendada: pip dentro de un venv
+### Opción recomendada: el extra `sumo` del proyecto
 
 ```bash
 cd simulation-api
-uv venv --python 3.12 .venv-sumo      # o: python3 -m venv .venv-sumo
-source .venv-sumo/bin/activate
-uv pip install eclipse-sumo sumolib traci libsumo   # o: pip install ...
+uv sync --extra sumo     # instala eclipse-sumo, libsumo, sumolib, traci y pyproj en .venv
+source .venv/bin/activate
 ```
 
-Configurar `SUMO_HOME` (lo necesitan las tools):
+El backend y los scripts encuentran SUMO solos (no necesitan `SUMO_HOME`). Si quieres usar las tools a mano en la terminal:
 
 ```bash
 export SUMO_HOME="$(python -c 'import sumo; print(sumo.SUMO_HOME)')"

@@ -130,6 +130,7 @@ class EdgeMetrics(BaseModel):
     mean_speed_kmh: float
     waiting_time_s: float
     congestion: float = Field(ge=0, le=1)
+    vehicles: int = Field(default=0, description="Vehículos que pasaron por la calle en el periodo")
 
 
 # ---------- Runs ----------

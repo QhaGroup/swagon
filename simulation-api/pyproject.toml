@@ -14,6 +14,7 @@ dependencies = [
 sumo = [
     "eclipse-sumo>=1.21",
     "libsumo>=1.21",
+    "pyproj>=3.8.0",
     "sumolib>=1.21",
     "traci>=1.21",
 ]

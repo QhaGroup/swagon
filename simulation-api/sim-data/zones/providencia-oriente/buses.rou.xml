@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- generated on 2026-12-05 20:26:41.186000 by Eclipse SUMO randomTrips.py v1.29.0
+<configuration>
+    <net-file value="/Users/coto/Desktop/hack-infra-futuro/simulation-api/sim-data/zones/providencia-oriente/net.net.xml.gz"/>
+    <output-trip-file value="/Users/coto/Desktop/hack-infra-futuro/simulation-api/sim-data/zones/providencia-oriente/buses.trips.xml"/>
+    <route-file value="/Users/coto/Desktop/hack-infra-futuro/simulation-api/sim-data/zones/providencia-oriente/buses.rou.xml"/>
+    <prefix value="bus"/>
+    <vehicle-class value="bus"/>
+    <lanes value="True"/>
+    <fringe-factor value="10"/>
+    <min-distance value="300.0"/>
+    <end value="900.0"/>
+    <insertion-rate value="60.0"/>
+</configuration>
+-->
+
+<!-- generated on 2026-12-05T20:26:41.177883-04:00 by Eclipse SUMO duarouter 1.29.0
+<duarouterConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/duarouterConfiguration.xsd">
+
+    <input>
+        <net-file value="/Users/coto/Desktop/hack-infra-futuro/simulation-api/sim-data/zones/providencia-oriente/net.net.xml.gz"/>
+        <route-files value="/Users/coto/Desktop/hack-infra-futuro/simulation-api/sim-data/zones/providencia-oriente/buses.trips.xml"/>
+    </input>
+
+    <output>
+        <output-file value="/Users/coto/Desktop/hack-infra-futuro/simulation-api/sim-data/zones/providencia-oriente/buses.rou.xml"/>
+        <alternatives-output value="NUL"/>
+    </output>
+
+    <processing>
+        <routing-threads value="4"/>
+    </processing>
+
+    <report>
+        <no-warnings value="true"/>
+        <ignore-errors value="true"/>
+        <no-step-log value="true"/>
+    </report>
+
+</duarouterConfiguration>
+-->
+
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/routes_file.xsd">
+    <vType id="bus_bus" vClass="bus"/>
+    <vehicle id="bus0" type="bus_bus" depart="0.00">
+        <route edges="1304201306#0 170693339#0 383895846#0 557680408#2 1233612010 1233612011#0 71261812 927300357#0 278421901#0 25888276#0 323167436 278419622#0 1020412214#0 1020412214#1 444984303 110768615"/>
+    </vehicle>
+    <vehicle id="bus1" type="bus_bus" depart="60.00">
+        <route edges="450501509#0 176118014#0 38132609#0 38132609#2 38132609#4 929792382#0 929792382#2 8000627#0 14810224#0 14810222 980671476 1123786351 442335119#2"/>
+    </vehicle>
+    <vehicle id="bus2" type="bus_bus" depart="120.00">
+        <route edges="71261812 927300357#0 278421901#0 25888276#0 323167436 -278419488#4 -337194671 -33195074#1 -354656038 -278419597 108781936#0 1020400550#0 453363336#0 160052013#0 625487752#0 442335110#5 -30891899#1"/>
+    </vehicle>
+    <vehicle id="bus3" type="bus_bus" depart="180.00">
+        <route edges="24043854#1 38132609#0 38132609#2 38132609#4 929792382#0 929792382#2 1035840465#0 442446179#0 442446179#4 20902486#0 -1359687413 -234331815#2 -1349096082"/>
+    </vehicle>
+    <vehicle id="bus4" type="bus_bus" depart="240.00">
+        <route edges="-188156898#5 170693339#0 461206862#0 544054939#0 544054939#3 1136376816 444927599 176118014#0 38132609#0 38132609#2 38132609#4 929792382#0 929792382#2 1035840465#0 442446179#0 442446179#4 442446179#6 1035462663"/>
+    </vehicle>
+    <vehicle id="bus5" type="bus_bus" depart="300.00">
+        <route edges="444964804#0 278421901#0 25888276#0 323167436 -323167437#2 -1299462510 1350138375 195671361#0 107630584#0 444927598#0 461206861#0 461206861#3 -527896055 272626781#0"/>
+    </vehicle>
+    <vehicle id="bus6" type="bus_bus" depart="360.00">
+        <route edges="544054939#0 544054939#3 1136376816 444927599 176118014#0 38132609#0 38132609#2 926108859 20905373#0 1347392745 -278424025#1 -323167437#2 -1299462510"/>
+    </vehicle>
+    <vehicle id="bus7" type="bus_bus" depart="420.00">
+        <route edges="47777755#6 557680408#2 1233612010 1233612011#0 280636502 450501509#0 176118014#0 38132609#0 38132609#2 38132609#4 929792382#0 929792382#2 1035840465#0 442446179#0"/>
+    </vehicle>
+    <vehicle id="bus8" type="bus_bus" depart="480.00">
+        <route edges="160052013#0 625487752#0 442335110#5 442335110#7 655696058#0 175505213#0 981061932#0 24043854#0 24043854#1 38132609#0 38132609#2 38132609#4 929792381#0 77891193#0 -583952116#1"/>
+    </vehicle>
+    <vehicle id="bus9" type="bus_bus" depart="540.00">
+        <route edges="934510907#0 980671476 20946922#0 -444963221#2 -278424025#1 -278419488#4 -337194671 -33195074#1 -354656038 -278419597 108781936#0 1020400550#0 453363336#0 160052008#0 160052008#2"/>
+    </vehicle>
+    <vehicle id="bus10" type="bus_bus" depart="600.00">
+        <route edges="-23350243 -452126039#2 47777755#3 47777755#6 557680408#2 1233612010 1233612011#0 280636502 450501509#0 176118014#0 38132609#0 38132609#2 38132609#4 929792381#0 77891193#0 293132055 -342734036#4"/>
+    </vehicle>
+    <vehicle id="bus11" type="bus_bus" depart="660.00">
+        <route edges="583952116#0 293132066#0 38132682#0 23395371#0 442335112#3 1509482312#0 305152087#0 8000627#0 14810224#0 14810222 39503655#0 39503655#1 626033410 230624999#0 27242772#0 27242772#1 33615838#0"/>
+    </vehicle>
+    <vehicle id="bus12" type="bus_bus" depart="720.00">
+        <route edges="544054939#0 544054939#3 1136376816 444927599 176118014#0 38132609#0 38132609#2 38132609#4 929792382#0 929792382#2 1035840465#0 442446179#0 442446179#4 442446179#6 442446179#9"/>
+    </vehicle>
+    <vehicle id="bus13" type="bus_bus" depart="780.00">
+        <route edges="206336699 442335110#2 442335110#5 442335110#7 1569279362#0 461206861#3 -527896055 272626781#0"/>
+    </vehicle>
+    <vehicle id="bus14" type="bus_bus" depart="840.00">
+        <route edges="557670893#0 -188156898#5 170693339#0 461206862#0 544054939#0 544054939#3 1136376816 444927599 176118014#0 38132609#0 38132609#2"/>
+    </vehicle>
+</routes>

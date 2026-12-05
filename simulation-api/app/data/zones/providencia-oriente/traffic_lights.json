@@ -1,0 +1,1312 @@
+[
+  {
+    "id": "GS_133864522",
+    "name": "Padre Letelier / Avenida Santa María",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "14810222",
+      "934510907#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrrr",
+        "description": "Verde Padre Letelier"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGGG",
+        "description": "Verde Avenida Santa María"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_13877004",
+    "name": "Avenida Providencia / Avenida Holanda",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "23350525#0",
+      "444927598#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGgGGrrrrr",
+        "description": "Verde Avenida Providencia"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrGGGGG",
+        "description": "Verde Avenida Holanda"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrryyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_13877010",
+    "name": "Avenida Ricardo Lyon / Avenida Providencia",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "929792382#2",
+      "305152087#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 39,
+        "state": "GGgGGGrrrr",
+        "description": "Verde Avenida Providencia"
+      },
+      {
+        "index": 1,
+        "duration_s": 6,
+        "state": "yyyyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 39,
+        "state": "rrrrrrGGGG",
+        "description": "Verde Avenida Ricardo Lyon"
+      },
+      {
+        "index": 3,
+        "duration_s": 6,
+        "state": "rrrrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_13882190",
+    "name": "Avenida Nueva Providencia / Avenida Suecia",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "446366440#8",
+      "929792381#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 39,
+        "state": "GGgGGrrrr",
+        "description": "Verde Avenida Nueva Providencia"
+      },
+      {
+        "index": 1,
+        "duration_s": 6,
+        "state": "yyyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 39,
+        "state": "rrrrrGGGG",
+        "description": "Verde Avenida Suecia"
+      },
+      {
+        "index": 3,
+        "duration_s": 6,
+        "state": "rrrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_13885168",
+    "name": "Avenida Andrés Bello / Avenida Suecia",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "444963221#0",
+      "-442335106#2",
+      "20946922#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGgGGGGGgrrrrr",
+        "description": "Verde Avenida Andrés Bello"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyyyyyrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrrrrrrGGGGG",
+        "description": "Verde Avenida Suecia"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrrrrrrryyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_1857422080",
+    "name": "Avenida Ricardo Lyon / Avenida Nueva Providencia",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1509482312#0",
+      "446366440#3"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 39,
+        "state": "GGGGrrrrr",
+        "description": "Verde Avenida Ricardo Lyon"
+      },
+      {
+        "index": 1,
+        "duration_s": 6,
+        "state": "yyyyrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 39,
+        "state": "rrrrGgGGG",
+        "description": "Verde Avenida Nueva Providencia"
+      },
+      {
+        "index": 3,
+        "duration_s": 6,
+        "state": "rrrryyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_2043686853",
+    "name": "Avenida Providencia / Avenida Suecia",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "38132609#4",
+      "929792383#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 39,
+        "state": "GgGGGGrrrrr",
+        "description": "Verde Avenida Providencia"
+      },
+      {
+        "index": 1,
+        "duration_s": 6,
+        "state": "yyyyyyrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 39,
+        "state": "rrrrrrGGGGG",
+        "description": "Verde Avenida Suecia"
+      },
+      {
+        "index": 3,
+        "duration_s": 6,
+        "state": "rrrrrryyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_224569616",
+    "name": "Guardia Vieja / Avenida Nueva Providencia",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "446366440#0",
+      "1345186959#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 39,
+        "state": "GGgGGrrrr",
+        "description": "Verde Avenida Nueva Providencia"
+      },
+      {
+        "index": 1,
+        "duration_s": 6,
+        "state": "yyyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 39,
+        "state": "rrrrrGGGG",
+        "description": "Verde Guardia Vieja"
+      },
+      {
+        "index": 3,
+        "duration_s": 6,
+        "state": "rrrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_224577277",
+    "name": "Coyancura / Avenida Ricardo Lyon",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "23395371#0",
+      "442335112#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 40,
+        "state": "GGGGrrr",
+        "description": "Verde Coyancura, Avenida Ricardo Lyon"
+      },
+      {
+        "index": 1,
+        "duration_s": 5,
+        "state": "yyGGrrr",
+        "description": "Verde Coyancura, Avenida Ricardo Lyon"
+      },
+      {
+        "index": 2,
+        "duration_s": 40,
+        "state": "rrGGGGG",
+        "description": "Verde Coyancura, Avenida Ricardo Lyon"
+      },
+      {
+        "index": 3,
+        "duration_s": 5,
+        "state": "rrGGyyy",
+        "description": "Verde Coyancura, Avenida Ricardo Lyon"
+      }
+    ]
+  },
+  {
+    "id": "GS_224577372",
+    "name": "Lota / Avenida Suecia",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "23008134#0",
+      "929792384#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 40,
+        "state": "GGGrrr",
+        "description": "Verde Lota"
+      },
+      {
+        "index": 1,
+        "duration_s": 5,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 40,
+        "state": "rrrGGG",
+        "description": "Verde Avenida Suecia"
+      },
+      {
+        "index": 3,
+        "duration_s": 5,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_248053020",
+    "name": "Luis Thayer Ojeda / Lota",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "442335110#2",
+      "625487752#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Luis Thayer Ojeda"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Lota"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_248053021",
+    "name": "Avenida Holanda / Lota",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "160052013#0",
+      "107630585#3"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrrr",
+        "description": "Verde Lota"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGGG",
+        "description": "Verde Avenida Holanda"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_252842732",
+    "name": "Avenida El Bosque Norte / San Sebastián",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "47777755#0",
+      "-452126039#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrr",
+        "description": "Verde San Sebastián"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGG",
+        "description": "Verde Avenida El Bosque Norte"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_252842749",
+    "name": "Encomenderos / San Sebastián",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "47777755#3",
+      "23350251#3"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde San Sebastián"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Encomenderos"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_253299970",
+    "name": "Hernando de Aguirre / Lota",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "625487752#4",
+      "1569279573"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Lota"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Hernando de Aguirre"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_253299978",
+    "name": "San Pío X / Avenida Holanda",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "655696058#0",
+      "-175505213#4",
+      "985597180#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 38,
+        "state": "GgGgrrrr",
+        "description": "Verde San Pío X"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "Ggyyrrrr",
+        "description": "Verde San Pío X"
+      },
+      {
+        "index": 2,
+        "duration_s": 6,
+        "state": "GGrrrrrr",
+        "description": "Verde San Pío X"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yyrrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 4,
+        "duration_s": 37,
+        "state": "rrrrGGGG",
+        "description": "Verde Avenida Holanda"
+      },
+      {
+        "index": 5,
+        "duration_s": 3,
+        "state": "rrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_254033711",
+    "name": "Avenida Andrés Bello / Nueva Los Leones",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "323167436",
+      "-278424025#1",
+      "278419488#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 33,
+        "state": "GGGGggrrrrrrrrGGGGGgg",
+        "description": "Verde Avenida Andrés Bello"
+      },
+      {
+        "index": 1,
+        "duration_s": 6,
+        "state": "yyyyggrrrrrrrryyyyygg",
+        "description": "Verde Avenida Andrés Bello"
+      },
+      {
+        "index": 2,
+        "duration_s": 6,
+        "state": "rrrrGGrrrrrrrrrrrrrGG",
+        "description": "Verde Avenida Andrés Bello"
+      },
+      {
+        "index": 3,
+        "duration_s": 6,
+        "state": "rrrryyrrrrrrrrrrrrryy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 4,
+        "duration_s": 33,
+        "state": "rrrrrrGGGGGGGgGrrrrrr",
+        "description": "Verde Nueva Los Leones, Avenida Andrés Bello"
+      },
+      {
+        "index": 5,
+        "duration_s": 6,
+        "state": "rrrrrryyyyyyyyGrrrrrr",
+        "description": "Verde Avenida Andrés Bello"
+      }
+    ]
+  },
+  {
+    "id": "GS_273493847",
+    "name": "Avenida El Bosque Norte / Roger de Flor",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-452126038#5",
+      "188157180#0",
+      "23350356#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGgrrrrrGGGgg",
+        "description": "Verde Avenida El Bosque Norte"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyrrrrryyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrGGGGGrrrrr",
+        "description": "Verde Roger de Flor"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrryyyyyrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_273494095",
+    "name": "El Bosque Central / Napoleón",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-188156898#8",
+      "188156898#0",
+      "557670893#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "rrrGGGgGGGg",
+        "description": "Verde El Bosque Central"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "rrryyyyyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "GGGrrrrrrrr",
+        "description": "Verde Napoleón"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yyyrrrrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_282395206",
+    "name": "Avenida Andrés Bello / Nueva de Lyon",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "447770421#0",
+      "-852578535",
+      "8000627#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 40,
+        "state": "GGGGgrrrrrrrrGGGGgg",
+        "description": "Verde Avenida Andrés Bello"
+      },
+      {
+        "index": 1,
+        "duration_s": 5,
+        "state": "yyyyyrrrrrrrryyyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 40,
+        "state": "rrrrrGGGGGGGGrrrrrr",
+        "description": "Verde Nueva de Lyon"
+      },
+      {
+        "index": 3,
+        "duration_s": 5,
+        "state": "rrrrryyyyyyyyrrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_298986996",
+    "name": "Nueva Los Leones / Avenida Santa María",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "278419622#0",
+      "980671475"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Nueva Los Leones"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Avenida Santa María"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_384256442",
+    "name": "Los Conquistadores",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "33615853#0",
+      "442335117#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 90,
+        "state": "GGGG",
+        "description": "Verde 33615853#0, Los Conquistadores"
+      }
+    ]
+  },
+  {
+    "id": "GS_417379603",
+    "name": "Avenida Andrés Bello / Nueva Tajamar",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "444964804#0",
+      "-278421901#2",
+      "927300357#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 39,
+        "state": "GGGGGrrrrrrrrGGGGg",
+        "description": "Verde Avenida Andrés Bello"
+      },
+      {
+        "index": 1,
+        "duration_s": 6,
+        "state": "yyyyyrrrrrrrryyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 39,
+        "state": "rrrrrGGGGGGGGrrrrr",
+        "description": "Verde Nueva Tajamar"
+      },
+      {
+        "index": 3,
+        "duration_s": 6,
+        "state": "rrrrryyyyyyyyrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_618165352",
+    "name": "Avenida Vitacura / Avenida Tajamar",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1136376813#0",
+      "-450501510#1",
+      "1233612011#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGgrrrrrrGGGg",
+        "description": "Verde Avenida Vitacura"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyrrrrrryyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrGGGGGGrrrr",
+        "description": "Verde Avenida Tajamar"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrryyyyyyrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_618165409",
+    "name": "Avenida Vitacura / Encomenderos",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "453336457#0",
+      "-1136376813#8",
+      "23350251#8"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGgrrrrGGGg",
+        "description": "Verde Avenida Vitacura"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrryyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGGrrrr",
+        "description": "Verde Encomenderos"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyyrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_9053737161",
+    "name": "Luis Thayer Ojeda / Avenida Nueva Providencia",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "544054939#0",
+      "1192569135#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGGrrr",
+        "description": "Verde Avenida Nueva Providencia"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrGGG",
+        "description": "Verde Luis Thayer Ojeda"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_9111644920",
+    "name": "Luis Thayer Ojeda / Avenida Providencia",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1569279362#0",
+      "461206861#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrrr",
+        "description": "Verde Luis Thayer Ojeda"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGGG",
+        "description": "Verde Avenida Providencia"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_10277092916_13885167",
+    "name": "Avenida Santa María",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "980671474#0",
+      "980671476"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GrrrrGGGGG",
+        "description": "Verde Avenida Santa María"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "GrrrryyyyG",
+        "description": "Verde Avenida Santa María"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "GGGGGrrrrG",
+        "description": "Verde Avenida Santa María"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "GyyyyrrrrG",
+        "description": "Verde Avenida Santa María"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_131518229_131518240",
+    "name": "Lota / Avenida Los Leones",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "704995592#0",
+      "453363336#0",
+      "1020400548#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 40,
+        "state": "GGGrrrrrGGgg",
+        "description": "Verde Avenida Los Leones"
+      },
+      {
+        "index": 1,
+        "duration_s": 5,
+        "state": "yyyrrrrryyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 40,
+        "state": "rrrGGGGGrrrr",
+        "description": "Verde Lota"
+      },
+      {
+        "index": 3,
+        "duration_s": 5,
+        "state": "rrryyyyyrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_131549437_13877009",
+    "name": "El Bosque Central / Avenida Apoquindo",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1304201306#0",
+      "13923141#0",
+      "-188156898#5",
+      "452126038#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGggGGggrrrrrrrGGGGggrrrrrr",
+        "description": "Verde Avenida Apoquindo"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyyyrrrrrrryyyyyyrrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrrrrGGGGGggrrrrrrGGGGgg",
+        "description": "Verde El Bosque Central, Avenida El Bosque Norte"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrrrrryyyyyyyrrrrrryyyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_1547127122_334697380_334697401",
+    "name": "Avenida Vitacura / Avenida Nueva Providencia",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "176118014#0",
+      "446366440#22",
+      "24043854#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 33,
+        "state": "GGGGrrrrGrGGr",
+        "description": "Verde Avenida Vitacura, Avenida Nueva Providencia"
+      },
+      {
+        "index": 1,
+        "duration_s": 6,
+        "state": "yyyyrrrrGrGGr",
+        "description": "Verde Avenida Nueva Providencia"
+      },
+      {
+        "index": 2,
+        "duration_s": 6,
+        "state": "rrrrrrrrGGGGG",
+        "description": "Verde Avenida Nueva Providencia"
+      },
+      {
+        "index": 3,
+        "duration_s": 6,
+        "state": "rrrrrrrryyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 4,
+        "duration_s": 33,
+        "state": "rrrrGGGGrrrrr",
+        "description": "Verde 24043854#1"
+      },
+      {
+        "index": 5,
+        "duration_s": 6,
+        "state": "rrrryyyyrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "cluster_10968314835_10968314836_12385068006_15073543_#6more",
+    "name": "Avenida Apoquindo / Avenida Tobalaba",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "170693339#0",
+      "461206861#3",
+      "171847413"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 34,
+        "state": "GGGGGGrrrrrrrrGGggggGGggg",
+        "description": "Verde Avenida Apoquindo, Avenida Providencia"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyrrrrrrrrGGggggGGggg",
+        "description": "Verde Avenida Providencia"
+      },
+      {
+        "index": 2,
+        "duration_s": 6,
+        "state": "rrrrrrrrrrrrrrGGggggGGGGG",
+        "description": "Verde Avenida Providencia"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrrrrrrrrrrryyyyyyyyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 4,
+        "duration_s": 3,
+        "state": "rrrrrrrrrrrrrrrrrrrrrrrrr",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 5,
+        "duration_s": 34,
+        "state": "rrrrrrGGGGGGGgGrrrrGrrrrr",
+        "description": "Verde Avenida Tobalaba, Avenida Providencia"
+      },
+      {
+        "index": 6,
+        "duration_s": 3,
+        "state": "rrrrrryyyyyyyyyrrrryrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 7,
+        "duration_s": 4,
+        "state": "rrrrrrrrrrrrrrrrrrrrrrrrr",
+        "description": "Todo rojo"
+      }
+    ]
+  },
+  {
+    "id": "cluster_1955037999_224583710_9074974307",
+    "name": "Coronel / Avenida Los Leones",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "981061933",
+      "1020400550#0",
+      "-342734036#4"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 33,
+        "state": "GGrrrrGGG",
+        "description": "Verde Avenida Los Leones"
+      },
+      {
+        "index": 1,
+        "duration_s": 6,
+        "state": "GGrrrryyy",
+        "description": "Verde Avenida Los Leones"
+      },
+      {
+        "index": 2,
+        "duration_s": 6,
+        "state": "GGGGrrrrr",
+        "description": "Verde Avenida Los Leones"
+      },
+      {
+        "index": 3,
+        "duration_s": 6,
+        "state": "GGGyrrrrr",
+        "description": "Verde Avenida Los Leones"
+      },
+      {
+        "index": 4,
+        "duration_s": 33,
+        "state": "GGGrGgrrr",
+        "description": "Verde Avenida Los Leones, Coronel"
+      },
+      {
+        "index": 5,
+        "duration_s": 6,
+        "state": "GGyryyrrr",
+        "description": "Verde Avenida Los Leones"
+      }
+    ]
+  },
+  {
+    "id": "joinedS_1264070948_417379585",
+    "name": "Avenida Santa María / Avenida El Cerro",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "166541760#0",
+      "1048567666",
+      "1020412214#1",
+      "444984304#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "rrrrGGGGGGrrr",
+        "description": "Verde Avenida El Cerro"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "rrrryyyyyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "GGGGrrrrrrGGG",
+        "description": "Verde Avenida Santa María"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yyyyrrrrrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "joinedS_1718165396_5496985595",
+    "name": "Avenida Holanda / Avenida Nueva Providencia",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "280636502",
+      "1136376816",
+      "107630584#0",
+      "195671361#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 41,
+        "state": "GGGGGrrrrrgGGGrrr",
+        "description": "Verde Avenida Vitacura, Avenida Nueva Providencia"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyrrrrryyyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 1,
+        "state": "rrrrrrrrrrrrrrrrr",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 3,
+        "duration_s": 41,
+        "state": "rrrrGGGGGGrrrrGGG",
+        "description": "Verde Avenida Vitacura, Nueva Tobalaba"
+      },
+      {
+        "index": 4,
+        "duration_s": 3,
+        "state": "rrrryyyyyyrrrryyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 5,
+        "duration_s": 1,
+        "state": "rrrrrrrrrrrrrrrrr",
+        "description": "Todo rojo"
+      }
+    ]
+  }
+]

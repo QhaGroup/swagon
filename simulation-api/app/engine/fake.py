@@ -153,6 +153,7 @@ class FakeEngine(SimulationEngine):
                     mean_speed_kmh=round(speed_cap[e] * (1 - c * 0.8), 1),
                     waiting_time_s=round(c * 800, 1),
                     congestion=round(c, 2),
+                    vehicles=int(300 + 900 * c),
                 )
             )
         return out

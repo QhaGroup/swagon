@@ -27,6 +27,9 @@ from app.services.scenarios import get_row, latest_run
 from app.zone import Zone, ZoneRegistry
 
 EDGE_THRESHOLD = 0.05  # cambio mínimo de congestión (0-1) para considerarlo significativo
+MAX_EDGE_IMPACTS = 20  # con SUMO real hay cientos de calles: solo las más afectadas
+MIN_EDGE_VEHICLES = 30  # calles con menos tráfico que esto (en ambos escenarios) son ruido estadístico
+SECONDARY_THRESHOLD = 0.10  # para el riesgo solo cuentan empeoramientos claros
 METRIC_CLIP_PCT = 20.0  # un cambio de ±20% en una métrica ya es "máximo" para el score
 LEVELS = ["low", "medium", "high"]
 
@@ -106,7 +109,9 @@ def _compare_edges(
     out = []
     for p in proposed:
         b = base.get(p.edge_id)
-        if b is None:
+        if b is None or p.edge_id not in zone.edges:
+            continue
+        if max(b.vehicles, p.vehicles) < MIN_EDGE_VEHICLES:
             continue
         delta = round(p.congestion - b.congestion, 2)
         if abs(delta) < EDGE_THRESHOLD:
@@ -125,7 +130,8 @@ def _compare_edges(
                 is_intervened=p.edge_id in intervened,
             )
         )
-    return sorted(out, key=lambda e: -abs(e.delta_congestion))
+    out.sort(key=lambda e: -abs(e.delta_congestion))
+    return out[:MAX_EDGE_IMPACTS]
 
 
 def _impact_score(
@@ -149,7 +155,9 @@ def _impact_score(
     complexity = max((COMPLEXITY_BY_TYPE[iv.type] for iv in interventions), key=LEVELS.index, default="low")
 
     # Riesgo: efectos secundarios = calles NO intervenidas que empeoran.
-    secondary = [e for e in edges if e.effect == "worsened" and not e.is_intervened]
+    secondary = [
+        e for e in edges if e.effect == "worsened" and not e.is_intervened and e.delta_congestion >= SECONDARY_THRESHOLD
+    ]
     risk = "low" if not secondary else "medium" if len(secondary) <= 2 else "high"
     pending = by_key.get("pending_trips")
     if pending and pending.delta_pct is not None and pending.delta_pct > 15:

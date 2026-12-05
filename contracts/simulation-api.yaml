@@ -418,7 +418,8 @@ paths:
         - `impact_score`: evaluación determinista (no IA). `score` 0-100 (50 = neutro),
           `complexity` según el tipo de intervención, `risk` según efectos secundarios.
         - `edge_impacts`: calles con cambio de congestión >= 5 pts, ordenadas por magnitud.
-          `is_intervened: false` + `effect: worsened` = efecto secundario.
+          `is_intervened: false` + `effect: worsened` = efecto secundario. Máximo 20 calles;
+          se ignoran calles con menos de 30 vehículos (ruido estadístico).
       responses:
         "200":
           description: OK
@@ -856,6 +857,7 @@ components:
         mean_speed_kmh: { type: number }
         waiting_time_s: { type: number }
         congestion: { type: number, minimum: 0, maximum: 1, description: "0 = libre, 1 = detenido" }
+        vehicles: { type: integer, description: Vehículos que pasaron por la calle en el periodo }
 
     Trajectories:
       type: object
