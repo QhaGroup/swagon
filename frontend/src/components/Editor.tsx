@@ -1,0 +1,48 @@
+import { useEffect, useState } from 'react'
+import { api, type Intervention, type InterventionType, type MapResponse, type TrafficLight } from '../api'
+
+type Feature = MapResponse['features'][number]
+type OnAdd = (i: Intervention, label: string) => void
+
+/** Parámetros de la intervención elegida sobre el elemento elegido. */
+export function Editor({ type, feature, onAdd }: { type: InterventionType['type']; feature: Feature; onAdd: OnAdd }) {
+  const p = feature.properties
+  const name = p.name ?? p.id
+  const [lane, setLane] = useState(0)
+  const [speed, setSpeed] = useState(30)
+  if (type === 'TRAFFIC_LIGHT_TIMING') return <LightEditor id={p.id} onAdd={onAdd} />
+  if (type === 'SPEED_LIMIT') return <>
+    <label>Nueva velocidad máxima (km/h){p.speed_kmh ? <span className="muted">Hoy: {p.speed_kmh} km/h</span> : null}
+      <input type="number" min={10} max={120} step={5} value={speed} onChange={(e) => setSpeed(+e.target.value)} />
+    </label>
+    <button className="add" disabled={speed < 10 || speed > 120} onClick={() => onAdd({ type, params: { edge_ids: [p.id], speed_kmh: speed } }, `${speed} km/h · ${name}`)}>Agregar al escenario</button>
+  </>
+  if (type === 'BUS_LANE' && !p.allows_bus_lane) return <p className="muted">Esta calle no admite pista bus.</p>
+  const label = type === 'BUS_LANE' ? 'Pista solo bus' : 'Cerrar pista'
+  return <>
+    <label>¿Qué pista?
+      <select value={lane} onChange={(e) => setLane(+e.target.value)}>
+        {Array.from({ length: p.lanes ?? 1 }, (_, i) => <option key={i} value={i}>Pista {i + 1}{i === 0 ? ' (derecha)' : ''}</option>)}
+      </select>
+    </label>
+    <button className="add" onClick={() => onAdd({ type, params: { edge_id: p.id, lane_index: lane } }, `${label} ${lane + 1} · ${name}`)}>Agregar al escenario</button>
+  </>
+}
+
+function LightEditor({ id, onAdd }: { id: string; onAdd: OnAdd }) {
+  const [light, setLight] = useState<TrafficLight | null>(null)
+  const [error, setError] = useState('')
+  const [edited, setEdited] = useState<Record<number, number>>({})
+  useEffect(() => { api.getTrafficLight(id).then(setLight, (e: Error) => setError(e.message)) }, [id])
+  if (error) return <p role="alert" className="error">{error}</p>
+  if (!light) return <p className="muted">Cargando fases…</p>
+  const changes = Object.entries(edited).map(([i, d]) => ({ index: +i, duration_s: d })).filter((c) => c.duration_s !== light.phases.find((f) => f.index === c.index)?.duration_s)
+  const cycle = light.phases.reduce((s, f) => s + (edited[f.index] ?? f.duration_s), 0)
+  return <>
+    {light.phases.map((f) => <label key={f.index} className="phase">{f.description ?? `Fase ${f.index}`}
+      <span><input type="number" min={3} max={180} value={edited[f.index] ?? f.duration_s} onChange={(e) => setEdited({ ...edited, [f.index]: +e.target.value })} /> s</span>
+    </label>)}
+    <p className="muted">Ciclo: {light.cycle_seconds} s → <b>{cycle} s</b></p>
+    <button className="add" disabled={!changes.length || changes.some((c) => c.duration_s < 3 || c.duration_s > 180)} onClick={() => onAdd({ type: 'TRAFFIC_LIGHT_TIMING', params: { tls_id: id, phase_durations: changes } }, `Ciclo ${cycle} s · ${light.name ?? id}`)}>{changes.length ? 'Agregar al escenario' : 'Cambia una duración'}</button>
+  </>
+}

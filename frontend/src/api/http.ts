@@ -1,0 +1,21 @@
+import type { Api } from './types'
+const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000/api/v1'
+async function req<T>(path: string, body?: unknown): Promise<T> {
+  const r = await fetch(BASE + path, body === undefined ? undefined : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  })
+  const data = await r.json().catch(() => null)
+  if (!r.ok) throw new Error(data?.error?.message ?? `Error ${r.status}`)
+  return data as T
+}
+const id = encodeURIComponent
+export const httpApi: Api = {
+  getMap: () => req('/map'),
+  getCatalog: () => req('/interventions/catalog'),
+  getTrafficLight: (t) => req(`/traffic-lights/${id(t)}`),
+  createScenario: (b) => req('/scenarios', b),
+  startRun: (s) => req(`/scenarios/${id(s)}/runs`, {}),
+  getRun: (r) => req(`/runs/${id(r)}`),
+  getEdges: (r) => req(`/runs/${id(r)}/edges`),
+  getComparison: (s) => req(`/scenarios/${id(s)}/comparison`),
+}

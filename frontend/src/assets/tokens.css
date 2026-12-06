@@ -1,0 +1,6 @@
+:root{
+  --sw-ink:#0b1020; --sw-road:#334155; --sw-cyan:#22d3ee; --sw-violet:#a78bfa;
+  --sw-primary:#4f46e5; --sw-bg:#ffffff; --sw-soft:#f7f8fa; --sw-line:#e4e7ec; --sw-mute:#4b5568;
+  --sw-ok:#0f9f74; --sw-mid:#eab308; --sw-high:#f97316; --sw-critical:#d93a55;
+  --sw-font-title:'Space Grotesk',sans-serif; --sw-font-body:Inter,sans-serif;
+}
