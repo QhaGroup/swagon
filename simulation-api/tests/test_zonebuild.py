@@ -167,3 +167,14 @@ def test_build_zone_end_to_end(tmp_path):
     from app.zone import Zone
 
     assert Zone(zdir).edges  # el registro de zonas la carga
+
+
+def test_zone_meta_declares_synthetic_demand():
+    from app.zonebuild import ZoneBuildSpec
+    from app.zonebuild.builder import zone_meta
+
+    spec = ZoneBuildSpec("z", "Z", (-70.60, -33.55, -70.58, -33.54))
+    synth = zone_meta(spec, "Z", "La Florida", 2.25, 2500, synthetic=True)
+    assert "SINTÉTICA" in synth["assumptions"][1] and "sintética" in synth["demand_profile"]
+    assert len(synth["assumptions"]) == len(synth["assumption_limits"])
+    assert "SECTRA" in zone_meta(spec, "Z", "Ñuñoa", 2.25, 2500)["assumptions"][1]

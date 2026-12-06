@@ -41,7 +41,11 @@ SCALES = (DEFAULT_SCALE, 0.45, 0.33, 0.25)  # escalas sobre SECTRA que se prueba
 MIN_INSERTED_PCT = 92.0  # % de autos que logran entrar a la red en 15 min
 MAX_TELEPORT_PCT = 3.0
 PROBE_TIMEOUT_S = 240
-MIN_CALIBRATED_CARS = 50  # menos autos que esto: la zona no sirve para comparar escenarios
+MIN_CALIBRATED_CARS = 50
+# Sin flujos SECTRA en la zona (la capa no tiene datos en La Florida, Puente Alto, Peñalolén, El Bosque, San
+# Bernardo y La Cisterna): demanda sintética con randomTrips, autos/hora por km², bajando si la red no la absorbe.
+SYNTH_CARS_PER_HOUR_KM2 = 6000
+SYNTH_FACTORS = (1.0, 0.75, 0.5, 0.35)  # menos autos que esto: la zona no sirve para comparar escenarios
 GENERIC_NAME = re.compile(r"^\s*(|zona|nueva zona|zona explorada|zone|explored|sin nombre)\s*$", re.I)
 
 
@@ -132,7 +136,10 @@ def default_zone_name(city_dir: Path, bbox, given: str | None = None) -> str:
     return " · ".join(parts) if parts else "Zona de Santiago"
 
 
-def zone_meta(spec: ZoneBuildSpec, name: str, comuna: str | None, km2: float, cars: int, scale: float = DEFAULT_SCALE) -> dict:
+def zone_meta(
+    spec: ZoneBuildSpec, name: str, comuna: str | None, km2: float, cars: int, scale: float = DEFAULT_SCALE,
+    synthetic: bool = False,
+) -> dict:
     """zone.json: mismas claves que providencia-oriente; los supuestos nombran la zona."""
     where = f"la comuna de {comuna} (Gran Santiago)" if comuna else "el Gran Santiago"
     area = f"{km2:.1f}".replace(".", ",")
@@ -140,13 +147,19 @@ def zone_meta(spec: ZoneBuildSpec, name: str, comuna: str | None, km2: float, ca
         "id": spec.zone_id,
         "name": name,
         "description": f"Zona de ~{area} km² en {where}, recortada de la red vial de Santiago urbano (OpenStreetMap).",
-        "demand_profile": "Punta mañana (flujos SECTRA escalados)",
+        "demand_profile": "Punta mañana (demanda sintética: SECTRA sin datos aquí)" if synthetic else "Punta mañana (flujos SECTRA escalados)",
         "bbox": [round(v, 6) for v in spec.bbox],
         "center": [round(c, 6) for c in center_of(spec.bbox)],
         "assumptions": [
             f"Red vial de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL): zona de ~{area} km² en {where}.",
-            "Demanda calibrada con flujos SECTRA (Observatorio de Ciudades UC, CC BY-NC 4.0), que son estimaciones de "
-            f"capacidad, no conteos observados; escala {str(scale).replace('.', ',')} (se baja desde 0,6 hasta que la red de la zona absorba la demanda; ~{cars} autos en 15 min).",
+            (
+                "Demanda SINTÉTICA (sin calibrar): la capa SECTRA no tiene flujos en esta zona, así que los viajes se "
+                f"generan al azar sobre la red (~{cars} autos en 15 min, ajustados a lo que la red absorbe). Los "
+                "volúmenes son mucho menos confiables que en las zonas calibradas."
+            ) if synthetic else (
+                "Demanda calibrada con flujos SECTRA (Observatorio de Ciudades UC, CC BY-NC 4.0), que son estimaciones de "
+                f"capacidad, no conteos observados; escala {str(scale).replace('.', ',')} (se baja desde 0,6 hasta que la red de la zona absorba la demanda; ~{cars} autos en 15 min)."
+            ),
             "Orígenes y destinos de los viajes son estimados.",
             "Semáforos generados por SUMO a partir de OSM (fases fijas), no los programas reales de la UOCT.",
             "Solo se simula dentro del borde de la zona: el tráfico que se desvía hacia afuera no se ve.",
@@ -203,6 +216,19 @@ def probe_run(zone_dir: Path) -> dict:
     return {"loaded": loaded, "inserted_pct": round(inserted / loaded * 100, 1), "teleport_pct": round(tele / loaded * 100, 1)}
 
 
+def synthetic_cars(net_path: Path, tmp: Path, cars: Path, per_hour: int) -> None:
+    """Demanda de autos al azar (sin calibrar) cuando la zona no tiene flujos SECTRA."""
+    try:
+        _run(tool("randomTrips.py") + [
+            "-n", net_path, "-o", tmp / "cars.trips.xml", "-r", cars, "-b", 0, "-e", DURATION_S,
+            "--insertion-rate", per_hour, "--vehicle-class", "passenger", "--prefix", "car",
+            "--fringe-factor", 5, "--min-distance", 300, "--lanes", "--seed", SEED, "--validate",
+        ], "randomTrips (demanda sintética)")  # fmt: skip
+    except ZoneBuildError as exc:
+        raise ZoneBuildError("CALIBRATION_FAILED", exc.message) from exc
+    (tmp / "cars.trips.xml").unlink(missing_ok=True)
+
+
 def _count(path: Path, tag: str) -> int:
     return sum(1 for _ in ET.parse(path).getroot().iter(tag))
 
@@ -237,20 +263,22 @@ def build_zone(spec: ZoneBuildSpec, city_dir: Path, out_dir: Path, on_progress: 
         # 2. demanda calibrada con SECTRA
         on_progress(0.30, "Calibrando la demanda con SECTRA")
         t0 = time.monotonic()
-        if not sectra_path.exists():
-            raise ZoneBuildError("CALIBRATION_FAILED", "Falta sectra_flows.geojson en la red ciudad.")
-        sectra = filter_bbox(json.loads(sectra_path.read_text()), spec.bbox)
-        assigned, mstats = match_edges(net, sectra)
-        stats["sectra_features"], stats["sectra_matched"] = mstats["features"], mstats["matched"]
-        if not assigned:
-            raise ZoneBuildError("CALIBRATION_FAILED", "Ningún tramo SECTRA calzó con las calles de la zona.")
+        assigned = {}
+        if sectra_path.exists():
+            sectra = filter_bbox(json.loads(sectra_path.read_text()), spec.bbox)
+            assigned, mstats = match_edges(net, sectra)
+            stats["sectra_features"], stats["sectra_matched"] = mstats["features"], mstats["matched"]
+        synthetic = not assigned
+        stats["demand"] = "synthetic" if synthetic else "sectra"
         stats["sectra_edges"] = len(assigned)
         counts, cars = tmp / "sectra_counts.xml", tmp / "cars.rou.xml"
-        on_progress(0.40, "Generando rutas candidatas")
-        try:
-            candidates = make_candidates(net_path, tmp, DURATION_S, CARS_CANDIDATES_PER_HOUR, SEED, log=lambda m: None)
-        except subprocess.CalledProcessError as exc:
-            raise ZoneBuildError("CALIBRATION_FAILED", f"randomTrips falló: {str(exc.stderr or exc)[-200:]}") from exc
+        candidates = None
+        if not synthetic:
+            on_progress(0.40, "Generando rutas candidatas")
+            try:
+                candidates = make_candidates(net_path, tmp, DURATION_S, CARS_CANDIDATES_PER_HOUR, SEED, log=lambda m: None)
+            except subprocess.CalledProcessError as exc:
+                raise ZoneBuildError("CALIBRATION_FAILED", f"randomTrips falló: {str(exc.stderr or exc)[-200:]}") from exc
 
         # buses (opcional: sin edges de bus no hay buses)
         routes = [cars.name]
@@ -282,13 +310,18 @@ def build_zone(spec: ZoneBuildSpec, city_dir: Path, out_dir: Path, on_progress: 
         # La demanda SECTRA es una estimación por capacidad: si la red no la absorbe (autos que no logran entrar
         # o teleports), se baja la escala hasta que sí. Cada intento = routeSampler + una simulación de prueba.
         scale = DEFAULT_SCALE
-        for i, scale in enumerate(SCALES):
-            on_progress(0.45 + 0.07 * i, f"Calibrando la demanda (escala {scale:g})".replace(".", ","))
-            write_counts(assigned, counts, DURATION_S, scale)
-            try:
-                sample_routes(candidates, counts, tmp, cars, DURATION_S, SEED, log=lambda m: None)
-            except subprocess.CalledProcessError as exc:
-                raise ZoneBuildError("CALIBRATION_FAILED", f"routeSampler falló: {str(exc.stderr or exc)[-200:]}") from exc
+        km2 = area_km2(spec.bbox)
+        for i, scale in enumerate(SYNTH_FACTORS if synthetic else SCALES):
+            if synthetic:
+                on_progress(0.45 + 0.07 * i, "Generando demanda sintética (SECTRA sin datos en esta zona)")
+                synthetic_cars(net_path, tmp, cars, max(200, int(SYNTH_CARS_PER_HOUR_KM2 * km2 * scale)))
+            else:
+                on_progress(0.45 + 0.07 * i, f"Calibrando la demanda (escala {scale:g})".replace(".", ","))
+                write_counts(assigned, counts, DURATION_S, scale)
+                try:
+                    sample_routes(candidates, counts, tmp, cars, DURATION_S, SEED, log=lambda m: None)
+                except subprocess.CalledProcessError as exc:
+                    raise ZoneBuildError("CALIBRATION_FAILED", f"routeSampler falló: {str(exc.stderr or exc)[-200:]}") from exc
             n_cars = _count(cars, "vehicle")
             if n_cars < MIN_CALIBRATED_CARS:
                 raise ZoneBuildError("CALIBRATION_FAILED", f"Demanda insuficiente tras calibrar ({n_cars} autos).")
@@ -296,22 +329,23 @@ def build_zone(spec: ZoneBuildSpec, city_dir: Path, out_dir: Path, on_progress: 
             stats["probe"] = probe
             if probe["inserted_pct"] >= MIN_INSERTED_PCT and probe["teleport_pct"] <= MAX_TELEPORT_PCT:
                 break
-        cleanup_candidates(tmp)
+        if not synthetic:
+            cleanup_candidates(tmp)
         for leftover in tmp.glob("*.rou.alt.xml"):
             leftover.unlink(missing_ok=True)
         strip_header(cars)
         (tmp / "probe_stats.xml").unlink(missing_ok=True)
         stats["scale"], stats["cars"] = scale, n_cars
-        stats["target_cars"] = sum(int(e.get("entered")) for e in ET.parse(counts).getroot().iter("edge"))
+        if not synthetic:
+            stats["target_cars"] = sum(int(e.get("entered")) for e in ET.parse(counts).getroot().iter("edge"))
         stats["calibrate_s"] = round(time.monotonic() - t0, 1)
 
         # 4. archivos de la API
         on_progress(0.80, "Exportando el mapa y los semáforos")
         t0 = time.monotonic()
-        km2 = area_km2(spec.bbox)
         name = default_zone_name(city_dir, spec.bbox, spec.name)
         _, comuna = main_street_and_comuna(city_dir, spec.bbox)
-        n_edges, n_tls = export_zone_files(net_path, tmp, zone_meta(spec, name, comuna, km2, n_cars, scale))
+        n_edges, n_tls = export_zone_files(net_path, tmp, zone_meta(spec, name, comuna, km2, n_cars, scale, synthetic))
         stats["export_s"] = round(time.monotonic() - t0, 1)
         stats["name"], stats["comuna"] = name, comuna
 
