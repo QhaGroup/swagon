@@ -35,9 +35,9 @@ export function Results({ metrics }: { metrics: Comparison['metrics'] }) {
 }
 
 /** Calles cuya congestión cambia, según la comparación del backend. */
-export function Impacts({ impacts, onSelect }: { impacts: Comparison['edge_impacts']; onSelect: (id: string) => void }) {
+export function Impacts({ impacts, onSelect, limit = 8 }: { impacts: Comparison['edge_impacts']; onSelect: (id: string) => void; limit?: number }) {
   if (!impacts.length) return <p className="muted">Ninguna calle cambia de forma significativa.</p>
-  return <>{impacts.slice(0, 8).map((e) => <button key={e.edge_id} className="street" onClick={() => onSelect(e.edge_id)}>
+  return <>{impacts.slice(0, limit).map((e) => <button key={e.edge_id} className="street" onClick={() => onSelect(e.edge_id)}>
     <span>{e.name ?? e.edge_id}<small>{n(e.baseline_speed_kmh)} → {n(e.proposed_speed_kmh)} km/h{e.is_intervened ? ' · intervenida' : ''}</small></span>
     <em className={e.effect === 'improved' ? 'good' : 'bad'}>{signed(Math.round(e.delta_congestion * 100))} pts</em>
   </button>)}</>
