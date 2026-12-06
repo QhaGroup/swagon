@@ -1,5 +1,5 @@
 /* Backend simulado. Geometría APROXIMADA y cifras ficticias: no son resultados de SUMO. */
-import type { Api, EdgeMetrics, Intervention, MapResponse, Run, Scenario, Comparison, Schedule } from './types'
+import type { Api, EdgeMetrics, Intervention, MapResponse, Run, Scenario, Comparison, Schedule, Zone, EdgeImpact } from './types'
 const C: [number, number] = [-70.606011, -33.419875]
 const edge = (id: string, name: string, coordinates: number[][], lanes: number) => ({
   type: 'Feature' as const, geometry: { type: 'LineString' as const, coordinates },
@@ -7,7 +7,7 @@ const edge = (id: string, name: string, coordinates: number[][], lanes: number) 
 })
 // Trazado de calles tomado del mapa base (OpenStreetMap). Pistas y velocidades son supuestas.
 const map: MapResponse = {
-  zone: { name: 'Providencia / Los Leones', bbox: [-70.6088, -33.4224, -70.6032, -33.4180], center: C },
+  zone: { id: 'demo', name: 'Providencia / Los Leones', bbox: [-70.6088, -33.4224, -70.6032, -33.4180], center: C },
   type: 'FeatureCollection',
   features: [
     edge('prov_w', 'Av. Providencia (poniente)', [[-70.60942, -33.42154], [-70.60909, -33.42134], [-70.60809, -33.42077], [-70.60758, -33.4205], [-70.60709, -33.4203], [-70.60663, -33.42012], [-70.60639, -33.42001], [-70.6063, -33.41997], [-70.60613, -33.41985], [-70.60602, -33.41976]], 3),
@@ -17,6 +17,7 @@ const map: MapResponse = {
     { type: 'Feature', geometry: { type: 'Point', coordinates: [-70.60598, -33.41979] }, properties: { kind: 'traffic_light', id: 'J001311', name: 'Providencia / Los Leones', cycle_seconds: 90 } },
   ],
 }
+const zone: Zone = { id: 'demo', name: 'Providencia / Los Leones', demand_profile: 'Datos ficticios', bbox: map.zone.bbox, center: C, baseline_scenario_id: 'baseline-demo' }
 const scenarios = new Map<string, Scenario & { schedule: Schedule }>()
 const runs = new Map<string, { scenario: string; start: number }>()
 let current: Schedule = 'morning_peak'
@@ -93,27 +94,49 @@ function changesFor(k: number, interventions: Intervention[]) {
     co2_total: clamp(0.35 * delay + (slower ? 0.02 : 0), -0.2, 0.4),
   }
 }
+/** Misma forma que el backend: puntaje 0-100 (50 = neutro) y calles afectadas. Cifras inventadas. */
+function impactFor(k: number, interventions: Intervention[], metrics: Comparison['metrics']) {
+  const before = edgesFor(k, []), after = edgesFor(k, interventions)
+  const touched = interventions.flatMap((i) => i.type === 'SPEED_LIMIT' ? i.params.edge_ids : i.type === 'TRAFFIC_LIGHT_TIMING' ? [] : [i.params.edge_id])
+  const edge_impacts: EdgeImpact[] = after.flatMap((a, n) => {
+    const b = before[n], delta = Math.round((a.congestion - b.congestion) * 100) / 100
+    if (Math.abs(delta) < 0.05) return []
+    return [{ edge_id: a.edge_id, name: map.features.find((f) => f.properties.id === a.edge_id)?.properties.name ?? null, effect: delta > 0 ? 'worsened' as const : 'improved' as const,
+      baseline_congestion: b.congestion, proposed_congestion: a.congestion, delta_congestion: delta, baseline_speed_kmh: b.mean_speed_kmh, proposed_speed_kmh: a.mean_speed_kmh,
+      delta_speed_kmh: a.mean_speed_kmh - b.mean_speed_kmh, is_intervened: touched.includes(a.edge_id) }]
+  }).sort((x, y) => Math.abs(y.delta_congestion) - Math.abs(x.delta_congestion))
+  const gain = metrics.slice(0, 3).reduce((sum, m) => sum + clamp((m.improved ? 1 : -1) * Math.abs(m.delta_pct ?? 0), -20, 20), 0) / 3
+  const score = Math.round(clamp(50 + gain * 2.5, 0, 100))
+  const worsened_edges = edge_impacts.filter((e) => e.effect === 'worsened' && !e.is_intervened && e.delta_congestion >= 0.1).length
+  return { edge_impacts, impact_score: {
+    score, stars: score < 35 ? 1 : score < 45 ? 2 : score < 55 ? 3 : score < 70 ? 4 : 5,
+    complexity: interventions.some((i) => i.type === 'BUS_LANE' || i.type === 'LANE_CLOSURE') ? 'medium' as const : 'low' as const,
+    risk: worsened_edges === 0 ? 'low' as const : worsened_edges <= 2 ? 'medium' as const : 'high' as const, worsened_edges,
+    rationale: edge_impacts.slice(0, 2).map((e) => `${e.name}: congestión ${e.delta_congestion > 0 ? '+' : ''}${Math.round(e.delta_congestion * 100)} puntos`),
+  } }
+}
 const runInfo = (id: string): Run => {
   const r = runs.get(id)!
   const progress = Math.min(1, (Date.now() - r.start) / 4000)
   return { id, scenario_id: r.scenario, progress, status: progress < 1 ? 'RUNNING' : 'DONE', created_at: new Date(r.start).toISOString(), metrics: null }
 }
 export const mockApi: Api = {
+  listZones: () => wait([zone]),
   getMap: () => wait(map),
   getCatalog: () => wait([
-    { type: 'TRAFFIC_LIGHT_TIMING', label: 'Cambiar ciclo de semáforo', description: 'Modifica la duración de las fases.', target_kind: 'traffic_light' },
-    { type: 'LANE_CLOSURE', label: 'Cerrar pista', description: 'Cierra una pista al tránsito.', target_kind: 'edge' },
-    { type: 'BUS_LANE', label: 'Pista exclusiva bus', description: 'Reserva una pista para buses.', target_kind: 'edge' },
-    { type: 'SPEED_LIMIT', label: 'Cambiar velocidad máxima', description: 'Modifica la velocidad de una calle.', target_kind: 'edge' },
+    { type: 'TRAFFIC_LIGHT_TIMING', label: 'Cambiar ciclo de semáforo', description: 'Modifica la duración de las fases.', target_kind: 'traffic_light', complexity: 'low' },
+    { type: 'LANE_CLOSURE', label: 'Cerrar pista', description: 'Cierra una pista al tránsito.', target_kind: 'edge', complexity: 'medium' },
+    { type: 'BUS_LANE', label: 'Pista exclusiva bus', description: 'Reserva una pista para buses.', target_kind: 'edge', complexity: 'medium' },
+    { type: 'SPEED_LIMIT', label: 'Cambiar velocidad máxima', description: 'Modifica la velocidad de una calle.', target_kind: 'edge', complexity: 'low' },
   ]),
-  getTrafficLight: (id) => wait({ id, name: 'Providencia / Los Leones', cycle_seconds: 90, phases: [
+  getTrafficLight: (_zone, id) => wait({ id, name: 'Providencia / Los Leones', cycle_seconds: 90, phases: [
     { index: 0, duration_s: 42, state: 'GGgrrr', description: 'Verde Providencia' },
     { index: 1, duration_s: 3, state: 'yyyrrr', description: 'Amarillo Providencia' },
     { index: 2, duration_s: 42, state: 'rrrGGg', description: 'Verde Los Leones' },
     { index: 3, duration_s: 3, state: 'rrryyy', description: 'Amarillo Los Leones' },
   ] }),
   createScenario: (b) => {
-    const s = { id: `scn_${scenarios.size + 1}`, name: b.name, is_baseline: false, interventions: b.interventions, created_at: new Date().toISOString(), schedule: b.schedule ?? 'morning_peak' }
+    const s = { id: `scn_${scenarios.size + 1}`, zone_id: b.zone_id, name: b.name, is_baseline: false, interventions: b.interventions, created_at: new Date().toISOString(), schedule: b.schedule ?? 'morning_peak' }
     scenarios.set(s.id, s)
     current = s.schedule
     return wait(s)
@@ -132,6 +155,6 @@ export const mockApi: Api = {
       const baseline = Math.round(v * k), proposed = Math.round(baseline * (1 + changes[key])), delta = proposed - baseline
       return { key, label, unit, better, baseline, proposed, delta, delta_pct: Math.round((delta / baseline) * 1000) / 10, improved: better === 'lower' ? delta < 0 : delta > 0 }
     })
-    return wait({ scenario: { id, name: s.name, interventions: s.interventions }, baseline_run_id: 'baseline', proposed_run_id: 'proposed', metrics })
+    return wait({ scenario: { id, zone_id: s.zone_id, name: s.name, interventions: s.interventions }, baseline_run_id: 'baseline', proposed_run_id: 'proposed', metrics, ...impactFor(k, s.interventions, metrics) })
   },
 }

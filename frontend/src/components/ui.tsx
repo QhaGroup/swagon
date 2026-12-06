@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { motion } from 'motion/react'
-import type { Comparison, EdgeMetrics, MapResponse, Schedule } from '../api'
+import type { Comparison, Schedule } from '../api'
 
 export function Segmented<T extends string>({ value, options, onChange, disabled }: { value: T; options: [T, string][]; onChange: (v: T) => void; disabled?: boolean }) {
   const id = useId()
@@ -32,27 +32,11 @@ export function Results({ metrics }: { metrics: Comparison['metrics'] }) {
   </>
 }
 
-type TableProps = { data: MapResponse; baseline: EdgeMetrics[]; proposed: EdgeMetrics[]; onSelect: (id: string) => void }
-
-export function EdgeTable({ data, baseline, proposed, onSelect }: TableProps) {
-  const name = (id: string) => data.features.find((f) => f.properties.id === id)?.properties.name ?? id
-  return <>
-    <h2>Detalle por arco</h2>
-    <table>
-      <thead><tr><th>Arco</th><th>Vel. media<small>km/h</small></th><th>Espera<small>s</small></th><th>Congestión<small>%</small></th></tr></thead>
-      <tbody>{[...proposed].sort((a, b) => b.congestion - a.congestion).map((p) => {
-        const b = baseline.find((e) => e.edge_id === p.edge_id)
-        const cell = (before: number | undefined, after: number, higherIsBetter: boolean) => (
-          <td><b className={before === undefined || before === after ? '' : after > before === higherIsBetter ? 'good' : 'bad'}>{n(after)}</b>{before !== undefined && <small>base {n(before)}</small>}</td>
-        )
-        const pc = (v: number) => Math.round(v * 100)
-        return <tr key={p.edge_id}>
-          <th scope="row"><button className="link" onClick={() => onSelect(p.edge_id)}>{name(p.edge_id)}</button></th>
-          {cell(b?.mean_speed_kmh, p.mean_speed_kmh, true)}
-          {cell(b?.waiting_time_s, p.waiting_time_s, false)}
-          {cell(b && pc(b.congestion), pc(p.congestion), false)}
-        </tr>
-      })}</tbody>
-    </table>
-  </>
+/** Calles cuya congestión cambia, según la comparación del backend. */
+export function Impacts({ impacts, onSelect }: { impacts: Comparison['edge_impacts']; onSelect: (id: string) => void }) {
+  if (!impacts.length) return <p className="muted">Ninguna calle cambia de forma significativa.</p>
+  return <>{impacts.slice(0, 8).map((e) => <button key={e.edge_id} className="street" onClick={() => onSelect(e.edge_id)}>
+    <span>{e.name ?? e.edge_id}<small>{n(e.baseline_speed_kmh)} → {n(e.proposed_speed_kmh)} km/h{e.is_intervened ? ' · intervenida' : ''}</small></span>
+    <em className={e.effect === 'improved' ? 'good' : 'bad'}>{signed(Math.round(e.delta_congestion * 100))} pts</em>
+  </button>)}</>
 }

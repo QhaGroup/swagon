@@ -1,5 +1,6 @@
 /* Intérprete SIMULADO por reglas: convierte una pregunta en medidas del contrato. Reemplazar por la IA cuando exista. */
 import { api, type Intervention, type MapResponse } from './api'
+import { LIGHT } from './map/geometry'
 
 export type Measure = { label: string; value: Intervention }
 
@@ -9,14 +10,18 @@ export const examples = [
   '¿Qué pasa si doy 10 s más de verde a Providencia?',
 ]
 
+const toLight = (f: MapResponse['features'][number]) => {
+  const points = (f.properties.kind === 'edge' ? f.geometry.coordinates : [f.geometry.coordinates]) as number[][]
+  return Math.min(...points.map((p) => Math.hypot(p[0] - LIGHT[0], p[1] - LIGHT[1])))
+}
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
 
-export async function interpret(question: string, map: MapResponse): Promise<Measure> {
+export async function interpret(question: string, map: MapResponse, zoneId: string): Promise<Measure> {
   const q = norm(question)
   if (/semaforo|verde/.test(q)) {
-    const tls = map.features.find((f) => f.properties.kind === 'traffic_light')?.properties
+    const tls = map.features.filter((f) => f.properties.kind === 'traffic_light').sort((a, b) => toLight(a) - toLight(b))[0]?.properties
     if (!tls) throw new Error('La zona no tiene semáforos intervenibles.')
-    const light = await api.getTrafficLight(tls.id)
+    const light = await api.getTrafficLight(zoneId, tls.id)
     const street = /leones/.test(q) ? 'leones' : 'providencia'
     const phase = light.phases.find((f) => { const d = norm(f.description ?? ''); return d.includes('verde') && d.includes(street) })
     if (!phase) throw new Error('No identifiqué la fase. Elígela en el semáforo del mapa.')
@@ -25,7 +30,9 @@ export async function interpret(question: string, map: MapResponse): Promise<Mea
     return { label: `${phase.description}: ${phase.duration_s} → ${duration} s`, value: { type: 'TRAFFIC_LIGHT_TIMING', params: { tls_id: tls.id, phase_durations: [{ index: phase.index, duration_s: duration }] } } }
   }
   const wanted = /leones/.test(q) ? 'leones' : /nueva providencia/.test(q) ? 'nueva providencia' : /providencia/.test(q) ? 'providencia' : null
-  const edge = wanted ? map.features.find((f) => f.properties.kind === 'edge' && norm(f.properties.name ?? '').includes(wanted))?.properties : undefined
+  // Con una red real hay muchos tramos por calle: se toma el más cercano al cruce.
+  const edge = wanted ? map.features.filter((f) => { const name = norm(f.properties.name ?? ''); return f.properties.kind === 'edge' && name.includes(wanted) && (wanted !== 'providencia' || !name.includes('nueva')) })
+    .sort((a, b) => toLight(a) - toLight(b))[0]?.properties : undefined
   if (!edge) throw new Error('Indica la calle: Providencia, Nueva Providencia o Los Leones.')
   const name = edge.name ?? edge.id
   if (/bus/.test(q)) {

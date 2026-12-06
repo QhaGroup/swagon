@@ -4,11 +4,31 @@
  */
 
 export interface paths {
-    "/map": {
+    "/zones": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        /** Zonas disponibles para simular */
+        get: operations["listZones"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/zones/{zone_id}/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @example demo-centro */
+                zone_id: components["parameters"]["ZoneId"];
+            };
             cookie?: never;
         };
         /**
@@ -16,7 +36,7 @@ export interface paths {
          * @description GeoJSON precalculado. Cada feature es una calle (`edge`) o un semáforo (`traffic_light`).
          *     Los `id` son los que se usan como parámetros en las intervenciones.
          */
-        get: operations["getMap"];
+        get: operations["getZoneMap"];
         put?: never;
         post?: never;
         delete?: never;
@@ -42,7 +62,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/traffic-lights/{tls_id}": {
+    "/zones/{zone_id}/traffic-lights/{tls_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -66,7 +86,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lista escenarios (incluye baseline) */
+        /** Lista escenarios (incluye baselines) */
         get: operations["listScenarios"];
         put?: never;
         /** Crea un escenario propuesto a partir del baseline */
@@ -200,9 +220,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Compara el escenario contra el baseline (usa la última ejecución DONE de cada uno)
+         * Compara el escenario contra el baseline de su zona (última ejecución DONE de cada uno)
          * @description Formato pensado también para el backend de IA: autocontenido, con intervenciones,
          *     unidades y si cada delta es mejora o no.
+         *
+         *     - `impact_score`: evaluación determinista (no IA). `score` 0-100 (50 = neutro),
+         *       `complexity` según el tipo de intervención, `risk` según efectos secundarios.
+         *     - `edge_impacts`: calles con cambio de congestión >= 5 pts, ordenadas por magnitud.
+         *       `is_intervened: false` + `effect: worsened` = efecto secundario. Máximo 20 calles;
+         *       se ignoran calles con menos de 30 vehículos (ruido estadístico).
          */
         get: operations["getComparison"];
         put?: never;
@@ -228,8 +254,21 @@ export interface components {
                 }[];
             };
         };
+        ZoneInfo: {
+            id: string;
+            name: string;
+            description?: string | null;
+            /** @description Perfil de demanda simulado, ej: 'Punta mañana 08:00-09:00' */
+            demand_profile: string;
+            /** @description [min_lon, min_lat, max_lon, max_lat] */
+            bbox: number[];
+            /** @description [lon, lat] */
+            center: number[];
+            baseline_scenario_id: string;
+        };
         MapResponse: {
             zone: {
+                id: string;
                 name: string;
                 /** @description [min_lon, min_lat, max_lon, max_lat] */
                 bbox: number[];
@@ -272,7 +311,10 @@ export interface components {
             description: string;
             /** @enum {string} */
             target_kind: "edge" | "traffic_light";
+            complexity: components["schemas"]["Level"];
         };
+        /** @enum {string} */
+        Level: "low" | "medium" | "high";
         /** @enum {string} */
         InterventionTypeEnum: "SPEED_LIMIT" | "LANE_CLOSURE" | "BUS_LANE" | "TRAFFIC_LIGHT_TIMING";
         /** @description Unión discriminada por `type`. `params` depende del tipo. */
@@ -324,7 +366,7 @@ export interface components {
             type: "TRAFFIC_LIGHT_TIMING";
             params: {
                 tls_id: string;
-                /** @description Solo las fases que cambian. Índices según `GET /traffic-lights/{tls_id}`. */
+                /** @description Solo las fases que cambian. Índices según `GET /zones/{zone_id}/traffic-lights/{tls_id}`. */
                 phase_durations: {
                     index: number;
                     duration_s: number;
@@ -336,6 +378,8 @@ export interface components {
             id: string;
             name?: string | null;
             cycle_seconds: number;
+            /** @description Edges que llegan a este semáforo */
+            controlled_edges?: string[];
             phases: {
                 index: number;
                 duration_s: number;
@@ -345,6 +389,7 @@ export interface components {
             }[];
         };
         CreateScenarioRequest: {
+            zone_id: string;
             name: string;
             description?: string | null;
             interventions: components["schemas"]["Intervention"][];
@@ -352,18 +397,19 @@ export interface components {
         /**
          * @example {
          *       "id": "scn_42",
+         *       "zone_id": "demo-centro",
          *       "name": "Pista bus en Alameda",
          *       "description": null,
          *       "is_baseline": false,
-         *       "baseline_scenario_id": "baseline",
+         *       "baseline_scenario_id": "baseline-demo-centro",
          *       "interventions": [
          *         {
          *           "type": "BUS_LANE",
          *           "params": {
-         *             "edge_id": "123456#0",
+         *             "edge_id": "alameda_e1",
          *             "lane_index": 0
          *           },
-         *           "summary": "Pista exclusiva bus en Av. Libertador Bernardo O'Higgins (pista 0)"
+         *           "summary": "Pista exclusiva bus en Av. Libertador Bernardo O'Higgins (oriente) (pista 0)"
          *         }
          *       ],
          *       "latest_run": {
@@ -375,10 +421,11 @@ export interface components {
          */
         Scenario: {
             id: string;
+            zone_id: string;
             name: string;
             description?: string | null;
             is_baseline: boolean;
-            /** @description `baseline` para escenarios propuestos, null para el baseline */
+            /** @description `baseline-{zone_id}` para escenarios propuestos, null para el baseline */
             baseline_scenario_id?: string | null;
             interventions: components["schemas"]["Intervention"][];
             /** @description Resumen de la última ejecución (null si nunca se ejecutó) */
@@ -416,8 +463,11 @@ export interface components {
          * @description Lista abierta; el frontend debe renderizar métricas desconocidas usando label/unit.
          * @example avg_travel_time
          * @example avg_waiting_time
+         * @example avg_speed
          * @example avg_queue_length
+         * @example max_queue_length
          * @example throughput
+         * @example pending_trips
          * @example co2_total
          */
         MetricKey: string;
@@ -445,6 +495,8 @@ export interface components {
             waiting_time_s: number;
             /** @description 0 = libre, 1 = detenido */
             congestion: number;
+            /** @description Vehículos que pasaron por la calle en el periodo */
+            vehicles?: number;
         };
         Trajectories: {
             step_s: number;
@@ -478,15 +530,43 @@ export interface components {
             delta_pct: number | null;
             improved: boolean;
         };
+        EdgeImpact: {
+            edge_id: string;
+            name: string | null;
+            /** @enum {string} */
+            effect: "improved" | "worsened";
+            baseline_congestion: number;
+            proposed_congestion: number;
+            delta_congestion: number;
+            baseline_speed_kmh: number;
+            proposed_speed_kmh: number;
+            delta_speed_kmh: number;
+            /** @description True si la calle fue intervenida directamente */
+            is_intervened: boolean;
+        };
+        ImpactScore: {
+            /** @description 50 = neutro, >50 mejora, <50 empeora */
+            score: number;
+            stars: number;
+            complexity: components["schemas"]["Level"];
+            risk: components["schemas"]["Level"];
+            /** @description Calles no intervenidas que empeoran (efectos secundarios) */
+            worsened_edges: number;
+            /** @description Razones legibles del score (deterministas, no IA) */
+            rationale: string[];
+        };
         Comparison: {
             scenario: {
                 id: string;
+                zone_id: string;
                 name: string;
                 interventions: components["schemas"]["Intervention"][];
             };
             baseline_run_id: string;
             proposed_run_id: string;
             metrics: components["schemas"]["ComparisonMetric"][];
+            impact_score: components["schemas"]["ImpactScore"];
+            edge_impacts: components["schemas"]["EdgeImpact"][];
         };
     };
     responses: {
@@ -549,6 +629,8 @@ export interface components {
         };
     };
     parameters: {
+        /** @example demo-centro */
+        ZoneId: string;
         /** @example scn_42 */
         ScenarioId: string;
         /** @example run_8f3a */
@@ -560,7 +642,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    getMap: {
+    listZones: {
         parameters: {
             query?: never;
             header?: never;
@@ -576,18 +658,63 @@ export interface operations {
                 };
                 content: {
                     /**
-                     * @example {
-                     *       "zone": {
-                     *         "name": "Centro",
+                     * @example [
+                     *       {
+                     *         "id": "demo-centro",
+                     *         "name": "Centro - Alameda",
+                     *         "description": "Eje Alameda entre Estado y San Antonio",
+                     *         "demand_profile": "Punta mañana 08:00-09:00",
                      *         "bbox": [
-                     *           -70.66,
-                     *           -33.45,
-                     *           -70.64,
-                     *           -33.43
+                     *           -70.656,
+                     *           -33.446,
+                     *           -70.644,
+                     *           -33.44
                      *         ],
                      *         "center": [
                      *           -70.65,
+                     *           -33.443
+                     *         ],
+                     *         "baseline_scenario_id": "baseline-demo-centro"
+                     *       }
+                     *     ]
+                     */
+                    "application/json": components["schemas"]["ZoneInfo"][];
+                };
+            };
+        };
+    };
+    getZoneMap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @example demo-centro */
+                zone_id: components["parameters"]["ZoneId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "zone": {
+                     *         "id": "demo-centro",
+                     *         "name": "Centro - Alameda",
+                     *         "bbox": [
+                     *           -70.656,
+                     *           -33.446,
+                     *           -70.644,
                      *           -33.44
+                     *         ],
+                     *         "center": [
+                     *           -70.65,
+                     *           -33.443
                      *         ]
                      *       },
                      *       "type": "FeatureCollection",
@@ -598,19 +725,19 @@ export interface operations {
                      *             "type": "LineString",
                      *             "coordinates": [
                      *               [
-                     *                 -70.651,
-                     *                 -33.441
+                     *                 -70.654,
+                     *                 -33.4432
                      *               ],
                      *               [
-                     *                 -70.648,
-                     *                 -33.44
+                     *                 -70.6495,
+                     *                 -33.443
                      *               ]
                      *             ]
                      *           },
                      *           "properties": {
                      *             "kind": "edge",
-                     *             "id": "123456#0",
-                     *             "name": "Av. Libertador Bernardo O'Higgins",
+                     *             "id": "alameda_e1",
+                     *             "name": "Av. Libertador Bernardo O'Higgins (oriente)",
                      *             "lanes": 3,
                      *             "speed_kmh": 50,
                      *             "allows_bus_lane": true
@@ -621,13 +748,13 @@ export interface operations {
                      *           "geometry": {
                      *             "type": "Point",
                      *             "coordinates": [
-                     *               -70.648,
-                     *               -33.44
+                     *               -70.6495,
+                     *               -33.443
                      *             ]
                      *           },
                      *           "properties": {
                      *             "kind": "traffic_light",
-                     *             "id": "cluster_987",
+                     *             "id": "tls_alameda_estado",
                      *             "name": "Alameda / Estado",
                      *             "cycle_seconds": 90
                      *           }
@@ -638,6 +765,7 @@ export interface operations {
                     "application/json": components["schemas"]["MapResponse"];
                 };
             };
+            404: components["responses"]["NotFound"];
         };
     };
     getInterventionCatalog: {
@@ -661,25 +789,29 @@ export interface operations {
                      *         "type": "SPEED_LIMIT",
                      *         "label": "Cambiar velocidad máxima",
                      *         "description": "Modifica la velocidad máxima de una o más calles.",
-                     *         "target_kind": "edge"
+                     *         "target_kind": "edge",
+                     *         "complexity": "low"
                      *       },
                      *       {
                      *         "type": "LANE_CLOSURE",
                      *         "label": "Cerrar pista",
                      *         "description": "Cierra una pista de una calle al tránsito.",
-                     *         "target_kind": "edge"
+                     *         "target_kind": "edge",
+                     *         "complexity": "medium"
                      *       },
                      *       {
                      *         "type": "BUS_LANE",
                      *         "label": "Pista exclusiva bus",
                      *         "description": "Convierte una pista en exclusiva para buses.",
-                     *         "target_kind": "edge"
+                     *         "target_kind": "edge",
+                     *         "complexity": "medium"
                      *       },
                      *       {
                      *         "type": "TRAFFIC_LIGHT_TIMING",
                      *         "label": "Cambiar ciclo de semáforo",
                      *         "description": "Modifica la duración de verde de las fases de un semáforo.",
-                     *         "target_kind": "traffic_light"
+                     *         "target_kind": "traffic_light",
+                     *         "complexity": "low"
                      *       }
                      *     ]
                      */
@@ -693,6 +825,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @example demo-centro */
+                zone_id: components["parameters"]["ZoneId"];
                 tls_id: string;
             };
             cookie?: never;
@@ -707,9 +841,14 @@ export interface operations {
                 content: {
                     /**
                      * @example {
-                     *       "id": "cluster_987",
+                     *       "id": "tls_alameda_estado",
                      *       "name": "Alameda / Estado",
                      *       "cycle_seconds": 90,
+                     *       "controlled_edges": [
+                     *         "alameda_e1",
+                     *         "-alameda_e2",
+                     *         "estado_n1"
+                     *       ],
                      *       "phases": [
                      *         {
                      *           "index": 0,
@@ -746,7 +885,10 @@ export interface operations {
     };
     listScenarios: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Filtrar por zona */
+                zone_id?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -775,20 +917,21 @@ export interface operations {
             content: {
                 /**
                  * @example {
+                 *       "zone_id": "demo-centro",
                  *       "name": "Pista bus en Alameda",
                  *       "description": "Pista exclusiva bus y semáforo con más verde en Alameda",
                  *       "interventions": [
                  *         {
                  *           "type": "BUS_LANE",
                  *           "params": {
-                 *             "edge_id": "123456#0",
+                 *             "edge_id": "alameda_e1",
                  *             "lane_index": 0
                  *           }
                  *         },
                  *         {
                  *           "type": "TRAFFIC_LIGHT_TIMING",
                  *           "params": {
-                 *             "tls_id": "cluster_987",
+                 *             "tls_id": "tls_alameda_estado",
                  *             "phase_durations": [
                  *               {
                  *                 "index": 0,
@@ -936,13 +1079,13 @@ export interface operations {
                     /**
                      * @example [
                      *       {
-                     *         "edge_id": "123456#0",
+                     *         "edge_id": "alameda_e1",
                      *         "mean_speed_kmh": 18.2,
                      *         "waiting_time_s": 640,
                      *         "congestion": 0.78
                      *       },
                      *       {
-                     *         "edge_id": "123457#1",
+                     *         "edge_id": "estado_n1",
                      *         "mean_speed_kmh": 41,
                      *         "waiting_time_s": 35,
                      *         "congestion": 0.12
@@ -1044,15 +1187,21 @@ export interface operations {
                      * @example {
                      *       "scenario": {
                      *         "id": "scn_42",
-                     *         "name": "Pista bus en Alameda",
+                     *         "zone_id": "demo-centro",
+                     *         "name": "Más verde en Alameda",
                      *         "interventions": [
                      *           {
-                     *             "type": "BUS_LANE",
+                     *             "type": "TRAFFIC_LIGHT_TIMING",
                      *             "params": {
-                     *               "edge_id": "123456#0",
-                     *               "lane_index": 0
+                     *               "tls_id": "tls_alameda_estado",
+                     *               "phase_durations": [
+                     *                 {
+                     *                   "index": 0,
+                     *                   "duration_s": 60
+                     *                 }
+                     *               ]
                      *             },
-                     *             "summary": "Pista exclusiva bus en Av. Libertador Bernardo O'Higgins (pista 0)"
+                     *             "summary": "Semáforo Alameda / Estado: Verde Alameda 42s → 60s"
                      *           }
                      *         ]
                      *       },
@@ -1080,6 +1229,44 @@ export interface operations {
                      *           "delta": 14.3,
                      *           "delta_pct": 2.9,
                      *           "improved": false
+                     *         }
+                     *       ],
+                     *       "impact_score": {
+                     *         "score": 68,
+                     *         "stars": 4,
+                     *         "complexity": "low",
+                     *         "risk": "medium",
+                     *         "worsened_edges": 1,
+                     *         "rationale": [
+                     *           "Demora promedio (tiempo detenido) mejora 14.2% (95 → 81.5 s)",
+                     *           "Efecto secundario: aumenta la congestión en Estado (+8 pts)",
+                     *           "Mayor alivio en Av. Libertador Bernardo O'Higgins (oriente) (-15 pts de congestión)"
+                     *         ]
+                     *       },
+                     *       "edge_impacts": [
+                     *         {
+                     *           "edge_id": "alameda_e1",
+                     *           "name": "Av. Libertador Bernardo O'Higgins (oriente)",
+                     *           "effect": "improved",
+                     *           "baseline_congestion": 0.62,
+                     *           "proposed_congestion": 0.47,
+                     *           "delta_congestion": -0.15,
+                     *           "baseline_speed_kmh": 25.2,
+                     *           "proposed_speed_kmh": 31.2,
+                     *           "delta_speed_kmh": 6,
+                     *           "is_intervened": false
+                     *         },
+                     *         {
+                     *           "edge_id": "estado_n1",
+                     *           "name": "Estado",
+                     *           "effect": "worsened",
+                     *           "baseline_congestion": 0.41,
+                     *           "proposed_congestion": 0.49,
+                     *           "delta_congestion": 0.08,
+                     *           "baseline_speed_kmh": 20.2,
+                     *           "proposed_speed_kmh": 18.2,
+                     *           "delta_speed_kmh": -2,
+                     *           "is_intervened": false
                      *         }
                      *       ]
                      *     }

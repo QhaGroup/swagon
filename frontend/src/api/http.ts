@@ -10,9 +10,10 @@ async function req<T>(path: string, body?: unknown): Promise<T> {
 }
 const id = encodeURIComponent
 export const httpApi: Api = {
-  getMap: () => req('/map'),
+  listZones: () => req('/zones'),
+  getMap: (z) => req(`/zones/${id(z)}/map`),
   getCatalog: () => req('/interventions/catalog'),
-  getTrafficLight: (t) => req(`/traffic-lights/${id(t)}`),
+  getTrafficLight: (z, t) => req(`/zones/${id(z)}/traffic-lights/${id(t)}`),
   createScenario: (b) => req('/scenarios', b),
   startRun: (s) => req(`/scenarios/${id(s)}/runs`, {}),
   getRun: (r) => req(`/runs/${id(r)}`),

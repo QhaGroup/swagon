@@ -5,12 +5,12 @@ type Feature = MapResponse['features'][number]
 type OnAdd = (i: Intervention, label: string) => void
 
 /** Parámetros de la intervención elegida sobre el elemento elegido. */
-export function Editor({ type, feature, onAdd }: { type: InterventionType['type']; feature: Feature; onAdd: OnAdd }) {
+export function Editor({ zoneId, type, feature, onAdd }: { zoneId: string; type: InterventionType['type']; feature: Feature; onAdd: OnAdd }) {
   const p = feature.properties
   const name = p.name ?? p.id
   const [lane, setLane] = useState(0)
   const [speed, setSpeed] = useState(30)
-  if (type === 'TRAFFIC_LIGHT_TIMING') return <LightEditor id={p.id} onAdd={onAdd} />
+  if (type === 'TRAFFIC_LIGHT_TIMING') return <LightEditor zoneId={zoneId} id={p.id} onAdd={onAdd} />
   if (type === 'SPEED_LIMIT') return <>
     <label>Nueva velocidad máxima (km/h){p.speed_kmh ? <span className="muted">Hoy: {p.speed_kmh} km/h</span> : null}
       <input type="number" min={10} max={120} step={5} value={speed} onChange={(e) => setSpeed(+e.target.value)} />
@@ -29,11 +29,11 @@ export function Editor({ type, feature, onAdd }: { type: InterventionType['type'
   </>
 }
 
-function LightEditor({ id, onAdd }: { id: string; onAdd: OnAdd }) {
+function LightEditor({ zoneId, id, onAdd }: { zoneId: string; id: string; onAdd: OnAdd }) {
   const [light, setLight] = useState<TrafficLight | null>(null)
   const [error, setError] = useState('')
   const [edited, setEdited] = useState<Record<number, number>>({})
-  useEffect(() => { api.getTrafficLight(id).then(setLight, (e: Error) => setError(e.message)) }, [id])
+  useEffect(() => { api.getTrafficLight(zoneId, id).then(setLight, (e: Error) => setError(e.message)) }, [zoneId, id])
   if (error) return <p role="alert" className="error">{error}</p>
   if (!light) return <p className="muted">Cargando fases…</p>
   const changes = Object.entries(edited).map(([i, d]) => ({ index: +i, duration_s: d })).filter((c) => c.duration_s !== light.phases.find((f) => f.index === c.index)?.duration_s)

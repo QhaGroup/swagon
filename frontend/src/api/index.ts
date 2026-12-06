@@ -4,7 +4,7 @@ import type { Run } from './types'
 export const isMock = import.meta.env.VITE_USE_MOCK !== 'false'
 export const api = isMock ? mockApi : httpApi
 export async function waitRun(id: string, onProgress: (p: number) => void): Promise<Run> {
-  const limit = Date.now() + 120_000
+  const limit = Date.now() + 200_000
   while (Date.now() < limit) {
     const run = await api.getRun(id)
     onProgress(run.progress)
