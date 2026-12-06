@@ -10,5 +10,23 @@ export function conclusion(impacts: Comparison['edge_impacts']) {
   if (up.length && down.length) return `Mejora ${list(up)}, pero empeora ${list(down)}.`
   if (up.length) return `Mejora ${list(up)} sin empeorar otras calles de forma relevante.`
   if (down.length) return `Empeora ${list(down)} sin mejoras relevantes en otras calles.`
-  return 'La congestión de cada calle casi no cambia.'
+  return 'Ninguna calle cambia de forma significativa por sí sola.'
+}
+
+/**
+ * Avisos para no leer mal un promedio (sesgo de composición, el mismo problema de la paradoja de Simpson).
+ * El motor promedia solo los viajes terminados, y el total de la zona puede ocultar lo que pasa calle a calle.
+ */
+export function caveats(metrics: Comparison['metrics'], impacts: Comparison['edge_impacts']) {
+  const notes: string[] = []
+  const by = (key: string) => metrics.find((m) => m.key === key)
+  const done = by('throughput')
+  if (done && done.delta !== 0) notes.push(`Los promedios cuentan solo viajes terminados y aquí no son los mismos: ${done.baseline.toLocaleString('es-CL')} antes, ${done.proposed.toLocaleString('es-CL')} después.${done.delta < 0 ? ' Los que no alcanzaron a llegar quedan fuera del promedio.' : ''}`)
+  const travel = by('avg_travel_time')
+  const up = impacts.filter((e) => e.effect === 'improved').length, down = impacts.length - up
+  if (travel && travel.delta !== 0) {
+    if (travel.improved && down) notes.push(`El promedio de la zona mejora, pero hay calles que empeoran (${down}).`)
+    if (!travel.improved && up) notes.push(`El promedio de la zona empeora, pero hay calles que mejoran (${up}).`)
+  }
+  return notes
 }
