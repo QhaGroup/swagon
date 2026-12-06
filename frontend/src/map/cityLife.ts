@@ -12,8 +12,8 @@ function roadsOf(m: MlMap): Road[] {
   return lines.map((line, i) => {
     const at = [0]
     for (let k = 1; k < line.length; k++) at.push(at[k - 1] + metres(line[k - 1], line[k]))
-    return { line, at, length: at[at.length - 1], offset: (i * 97) % 400, speed: 22 + (i * 13) % 30, color: i % 2 }
-  }).filter((r) => r.length > 90).sort((a, b) => b.length - a.length).slice(0, 120)
+    return { line, at, length: at[at.length - 1], offset: (i * 97) % 400, speed: 8 + (i * 13) % 12, color: i % 2 }
+  }).filter((r) => r.length > 90).sort((a, b) => b.length - a.length).slice(0, 60)
 }
 
 function pointAt(r: Road, d: number) {
@@ -35,6 +35,9 @@ export function cityLife(m: MlMap) {
   let frame = 0
   let last = 0
   let drawn = 0
+  // Menos resolución en la bienvenida: el fondo queda suave y la animación corre fluida.
+  const ratio = m.getPixelRatio()
+  m.setPixelRatio(0.75)
   const start = performance.now()
   const tick = (now: number) => {
     // 30 cuadros por segundo bastan para las luces y cuestan la mitad.
@@ -53,7 +56,7 @@ export function cityLife(m: MlMap) {
       }).filter((f) => f.geometry.coordinates.length > 1),
     })
     if (!still) {
-      m.setBearing(-20 + seconds * 1.6)
+      m.setBearing(-20 + seconds * 0.45)
       frame = requestAnimationFrame(tick)
     }
   }
@@ -62,6 +65,7 @@ export function cityLife(m: MlMap) {
   return () => {
     cancelAnimationFrame(frame)
     if (!m.style) return
+    m.setPixelRatio(ratio)
     for (const id of ['life', 'life-glow']) if (m.getLayer(id)) m.removeLayer(id)
     if (m.getSource('life')) m.removeSource('life')
   }

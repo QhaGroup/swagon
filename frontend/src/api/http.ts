@@ -1,4 +1,4 @@
-import type { Api } from './types'
+import type { Api, Scenario } from './types'
 const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000/api/v1'
 async function req<T>(path: string, body?: unknown): Promise<T> {
   const r = await fetch(BASE + path, body === undefined ? undefined : {
@@ -13,6 +13,7 @@ export const httpApi: Api = {
   listZones: () => req('/zones'),
   getMap: (z) => req(`/zones/${id(z)}/map`),
   getCatalog: () => req('/interventions/catalog'),
+  listPresets: (z) => req<Scenario[]>(`/scenarios?zone_id=${id(z)}`).then((all) => all.filter((s) => s.is_preset)),
   getTrafficLight: (z, t) => req(`/zones/${id(z)}/traffic-lights/${id(t)}`),
   createScenario: (b) => req('/scenarios', b),
   startRun: (s) => req(`/scenarios/${id(s)}/runs`, {}),

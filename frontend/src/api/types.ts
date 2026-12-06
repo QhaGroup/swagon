@@ -19,6 +19,8 @@ export interface Api {
   listZones(): Promise<Zone[]>
   getMap(zoneId: string): Promise<MapResponse>
   getCatalog(): Promise<InterventionType[]>
+  /** Escenarios del guion de demo (contrato 0.3.0): ya vienen simulados. */
+  listPresets(zoneId: string): Promise<Scenario[]>
   getTrafficLight(zoneId: string, id: string): Promise<TrafficLight>
   createScenario(body: CreateScenario & { schedule?: Schedule }): Promise<Scenario>
   startRun(scenarioId: string): Promise<Run>
