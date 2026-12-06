@@ -26,6 +26,8 @@ log = logging.getLogger(__name__)
 
 KIND_RUN = "run"
 KIND_ZONE_BUILD = "zone_build"
+PRIORITY_BACKGROUND = 0  # escenarios precargados y baselines al arrancar
+PRIORITY_USER = 10  # lo que alguien está esperando
 
 
 class JobStatus:
@@ -43,9 +45,9 @@ class JobQueue:
 
     # ---------- Productor ----------
 
-    def enqueue(self, session: Session, kind: str, ref_id: str) -> JobRow:
+    def enqueue(self, session: Session, kind: str, ref_id: str, priority: int = PRIORITY_USER) -> JobRow:
         """Agrega el trabajo a la sesión SIN confirmar: el llamador hace commit junto con su propia fila."""
-        job = JobRow(id=new_id("job"), kind=kind, ref_id=ref_id)
+        job = JobRow(id=new_id("job"), kind=kind, ref_id=ref_id, priority=priority)
         session.add(job)
         return job
 
@@ -64,7 +66,7 @@ class JobQueue:
             query = (
                 select(JobRow)
                 .where(JobRow.status == JobStatus.QUEUED)
-                .order_by(col(JobRow.created_at), col(JobRow.id))
+                .order_by(col(JobRow.priority).desc(), col(JobRow.created_at), col(JobRow.id))
                 .limit(1)
             )
             if is_postgres(self.db_engine):

@@ -38,6 +38,7 @@ _ADDED_COLUMNS = [
     ("scenarios", "is_preset", "BOOLEAN NOT NULL DEFAULT false"),
     ("simulation_runs", "fingerprint", "VARCHAR"),
     ("simulation_runs", "trips", "JSON"),
+    ("jobs", "priority", "INTEGER NOT NULL DEFAULT 0"),
 ]
 
 # Solo PostgreSQL: geometría del punto de cada calle e índices de búsqueda (trigram sobre el nombre sin tildes).

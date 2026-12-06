@@ -141,11 +141,14 @@ export default class AskService {
         let moved = null;
         if (!edge && intent.street_name) {
             const local = this.#pick(edges.filter((e) => norm(e.name) === norm(intent.street_name)), intent.type);
-            if (local) edge = local;
+            // Con comuna explícita se busca en la ciudad aunque la zona pedida tenga un tramo con ese nombre:
+            // puede ser un tramo de borde, o la misma calle en otra comuna.
+            if (local && !intent.comuna) edge = local;
             else {
                 const found = await this.#findElsewhere(intent, zoneId);
                 if (found.response) return found.response;
                 if (found.edge) ({ edge, zoneId: effectiveZone, moved } = found);
+                else if (local) edge = local;
             }
         }
         if (!edge) {
@@ -212,7 +215,7 @@ export default class AskService {
         const street = candidates[0];
         const ready = street.zone_ids || [];
         if (ready.length) {
-            const target = ready.includes(zoneId) ? zoneId : ready[0];
+            const target = ready[0]; // el backend las ordena por cuántos tramos de la calle contienen
             const edges = await this.#mapEdges(target);
             const ids = new Set(street.edge_ids || []);
             let own = edges.filter((e) => ids.has(e.id));

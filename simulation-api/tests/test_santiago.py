@@ -306,3 +306,14 @@ def test_postgres_has_postgis_geometry(city):
         assert conn.execute(text("SELECT count(*) FROM streets WHERE geom IS NOT NULL")).scalar() == 9
         assert conn.execute(text("SELECT postgis_version()")).scalar()
         assert conn.execute(text("SELECT indexname FROM pg_indexes WHERE indexname = 'ix_streets_name_trgm'")).scalar()
+
+
+def test_street_zones_ordered_by_coverage():
+    from types import SimpleNamespace as P
+
+    from app.geo import contains
+    from app.services.streets import _zones_for
+
+    edges = [P(lon=x, lat=0.5) for x in (0.1, 0.2, 0.3, 1.5)]  # 3 tramos en «grande», 1 en el borde de «borde»
+    zones = [("borde", [1.0, 0.0, 2.0, 1.0]), ("grande", [0.0, 0.0, 1.0, 1.0]), ("lejos", [5.0, 5.0, 6.0, 6.0])]
+    assert _zones_for(edges, zones, contains) == ["grande", "borde"]

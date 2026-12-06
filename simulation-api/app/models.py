@@ -91,6 +91,9 @@ class JobRow(SQLModel, table=True):
     kind: str
     ref_id: str = Field(index=True)
     status: str = Field(default="QUEUED", index=True)  # QUEUED | RUNNING | DONE | FAILED
+    # Mayor = antes. Lo que pide una persona (runs de la API, zonas exploradas) pasa delante de los escenarios
+    # precargados que se simulan al arrancar.
+    priority: int = Field(default=0)
     created_at: datetime = Field(default_factory=utcnow, index=True)
     locked_at: datetime | None = None  # latido: el worker lo renueva mientras vive
     locked_by: str | None = None

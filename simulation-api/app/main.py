@@ -8,6 +8,7 @@ from sqlmodel import Session
 from app.api import api_router
 from app.config import API_VERSION, Settings, get_settings
 from app.errors import register_error_handlers
+from app.services.jobs import PRIORITY_BACKGROUND
 from app.runtime import build_runtime
 from app.services.scenarios import ensure_baselines, ensure_presets
 from app.services.streets import load_streets
@@ -39,9 +40,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ensure_baselines(session, rt.zones)
             preset_ids = ensure_presets(session, rt.zones)
             if settings.run_baseline_on_startup:
-                # Baselines primero, luego presets: la demo arranca con todo calculado (no-op si hay caché válido).
-                for scenario_id in [z.baseline_scenario_id for z in rt.zones.all()] + preset_ids:
-                    rt.runs.start_run(session, scenario_id)
+                # Baselines con prioridad de usuario (toda comparación los necesita); los presets van al fondo de
+                # la cola para que una persona no espere detrás de ellos. No-op si hay caché válido.
+                for z in rt.zones.all():
+                    rt.runs.start_run(session, z.baseline_scenario_id)
+                for scenario_id in preset_ids:
+                    rt.runs.start_run(session, scenario_id, priority=PRIORITY_BACKGROUND)
 
         if settings.worker_mode == "embedded":
             rt.start_worker()  # después de encolar: arranca con la cola completa

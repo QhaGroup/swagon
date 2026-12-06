@@ -181,3 +181,15 @@ test('baseline de la zona aún corriendo: responde que siga esperando, sin cifra
     assert.match(res.data.answer, /sigue corriendo/);
     assert.equal(client.calls.length, 0);
 });
+
+test('comuna explícita: aunque la zona pedida tenga un tramo de borde con ese nombre, usa la zona que mejor cubre la calle', async () => {
+    const api = fakeApi({
+        getMap: async (z) => (z === 'z' ? mapOf(['b1', 'Apoquindo', 1], ['e1', 'Lota', 2]) : mapOf(['a2', 'Apoquindo', 4])),
+        searchStreets: async () => [{ name: 'Apoquindo', comuna: 'Las Condes', center: [-70.5, -33.4], edge_ids: ['a2'], zone_ids: ['condes', 'z'] }],
+        exploreZone: async () => assert.fail('no debe explorar'),
+    });
+    const client = fakeClient(intent({ street_name: 'Apoquindo', comuna: 'Las Condes' }), explain);
+    const res = await new AskService({ client, api }).ask({ question: 'cierra una pista de Apoquindo en Las Condes', zone_id: 'z' });
+    assert.equal(res.data.zone_id, 'condes');
+    assert.equal(api.calls.find((c) => c[0] === 'create')[1].interventions[0].params.edge_id, 'a2');
+});

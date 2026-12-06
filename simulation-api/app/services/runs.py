@@ -13,7 +13,7 @@ from app.engine import SimulationEngine, SimulationError, SimulationSpec
 from app.errors import ApiError, not_found
 from app.models import RunRow, ScenarioRow, new_id, utcnow
 from app.schemas import EdgeMetrics, InterventionList, Metric, Run, RunError, RunStatus
-from app.services.jobs import KIND_RUN, JobQueue
+from app.services.jobs import KIND_RUN, PRIORITY_USER, JobQueue
 from app.services.scenarios import as_utc, get_row, latest_run
 
 log = logging.getLogger(__name__)
@@ -31,7 +31,9 @@ class RunService:
 
     # ---------- API ----------
 
-    def start_run(self, session: Session, scenario_id: str, force: bool = False) -> RunRow:
+    def start_run(
+        self, session: Session, scenario_id: str, force: bool = False, priority: int = PRIORITY_USER
+    ) -> RunRow:
         scenario = get_row(session, scenario_id)
         fingerprint = self.sim_engine.fingerprint(scenario.zone_id)
         with self._lock:
@@ -44,7 +46,7 @@ class RunService:
                 id=new_id("run"), scenario_id=scenario_id, status=RunStatus.PENDING, fingerprint=fingerprint
             )
             session.add(run)
-            self.jobs.enqueue(session, KIND_RUN, run.id)  # run y trabajo se confirman juntos
+            self.jobs.enqueue(session, KIND_RUN, run.id, priority)  # run y trabajo se confirman juntos
             session.commit()
             session.refresh(run)
         self.jobs.notify()

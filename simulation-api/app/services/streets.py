@@ -109,6 +109,16 @@ def _like_escape(value: str) -> str:
     return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+def _zones_for(edges, ready_bboxes, contains) -> list[str]:
+    """Zonas con algún tramo de la calle, ordenadas por cuántos tramos contienen (la primera es la mejor).
+
+    Una calle larga cruza zonas aunque su centro quede fuera; y una zona que solo roza la calle en el borde
+    queda al final.
+    """
+    counts = [(sum(contains(bbox, [e.lon, e.lat]) for e in edges), zid) for zid, bbox in ready_bboxes]
+    return [zid for n, zid in sorted(counts, key=lambda t: (-t[0], t[1])) if n > 0]
+
+
 def search(
     session: Session,
     q: str,
@@ -146,8 +156,7 @@ def search(
         match = StreetMatch(
             name=name, comuna=comuna_name, center=center, edge_ids=[e.edge_id for e in edges[:MAX_EDGE_IDS]],
             lanes_max=max(e.lanes for e in edges), allows_bus_lane=any(e.allows_bus_lane for e in edges),
-            # Una calle larga cruza zonas aunque su centro quede fuera: basta un tramo dentro del bbox.
-            zone_ids=[zid for zid, bbox in ready_bboxes if any(contains(bbox, [e.lon, e.lat]) for e in edges)],
+            zone_ids=_zones_for(edges, ready_bboxes, contains),
         )  # fmt: skip
         out.append(((not starts, _dist2(c.lon, c.lat, near) if near else 0, -len(edges), name_norm), match))
     out.sort(key=lambda t: t[0])

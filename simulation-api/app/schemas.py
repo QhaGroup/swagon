@@ -350,7 +350,7 @@ class StreetMatch(BaseModel):
     edge_ids: list[str] = Field(description="Hasta 20 edges de la calle, los más cercanos al centro")
     lanes_max: int
     allows_bus_lane: bool
-    zone_ids: list[str] = Field(description="Zonas READY cuyo bbox contiene el centro de la calle")
+    zone_ids: list[str] = Field(description="Zonas READY con algún tramo de la calle, ordenadas por cuántos tramos contienen (la primera es la mejor)")
 
 
 class CityInfo(BaseModel):

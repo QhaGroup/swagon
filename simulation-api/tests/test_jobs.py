@@ -164,3 +164,14 @@ def test_embedded_restart_fails_interrupted_runs_but_keeps_queued(tmp_path):
     with TestClient(create_app(settings)) as c:
         statuses = {rid: wait_done(c, rid)["status"] for rid in (queued, running)}
     assert sorted(statuses.values()) == ["DONE", "FAILED"]
+
+
+def test_user_jobs_go_before_background_presets(queue):
+    from app.services.jobs import PRIORITY_BACKGROUND
+
+    with Session(queue.db_engine) as s:
+        queue.enqueue(s, "run", "preset-1", PRIORITY_BACKGROUND)
+        queue.enqueue(s, "run", "preset-2", PRIORITY_BACKGROUND)
+        s.commit()
+    enqueue(queue, 1)  # pedido por una persona: prioridad por defecto
+    assert [queue.claim("w").ref_id for _ in range(3)] == ["ref-0", "preset-1", "preset-2"]
