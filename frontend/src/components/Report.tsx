@@ -1,0 +1,25 @@
+import { motion } from 'motion/react'
+import type { Comparison } from '../api'
+import { Icon } from './Icon'
+import { Impacts, Results } from './ui'
+
+type Props = { zone: string; period: string; title: string; conclusion: string; comparison: Comparison; note: string; onClose: () => void }
+
+/** Informe para presentar. Va a un costado para que el mapa de efectos siga a la vista. */
+export function Report({ zone, period, title, conclusion, comparison, note, onClose }: Props) {
+  const s = comparison.impact_score
+  const levels = { low: 'bajo', medium: 'medio', high: 'alto' }
+  return <motion.section className="report" aria-label="Informe" initial={{ opacity: 0, x: 60 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 60 }}>
+    <header>
+      <div><small>{zone} · {period}</small><h2>{title}</h2></div>
+      <button className="icon" aria-label="Cerrar informe" onClick={onClose}><Icon name="close" /></button>
+    </header>
+    <p className="lead">{conclusion}</p>
+    <p><b>{s.score}/100</b> de impacto (50 es neutro) · Riesgo {levels[s.risk]} · Complejidad {levels[s.complexity]}</p>
+    <Results metrics={comparison.metrics} />
+    <h2>Calles afectadas</h2>
+    <Impacts impacts={comparison.edge_impacts} onSelect={() => {}} />
+    <p className="limits">{note} Exploración preliminar: modelo no calibrado; no reemplaza un estudio ni un IMIV.</p>
+    <button className="primary" onClick={() => window.print()}>Imprimir o guardar PDF</button>
+  </motion.section>
+}

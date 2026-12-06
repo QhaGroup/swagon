@@ -14,6 +14,7 @@ export function Presets({ zoneId, feature, onAdd }: Props) {
   const p = feature.properties
   const isLight = p.kind === 'traffic_light'
   const [light, setLight] = useState<TrafficLight | null>(null)
+  const [all, setAll] = useState(false)
   useEffect(() => { if (isLight) api.getTrafficLight(zoneId, p.id).then(setLight, () => setLight(null)) }, [zoneId, p.id, isLight])
 
   const name = p.name ?? p.id
@@ -42,7 +43,9 @@ export function Presets({ zoneId, feature, onAdd }: Props) {
   }
 
   if (isLight && !light) return <p className="muted">Cargando semáforo…</p>
-  return <div className="presets">{presets.map((x, i) => <motion.button key={x.title} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * .05, type: 'spring', stiffness: 340, damping: 24 }} onClick={() => onAdd(x.measures)}>
+  return <><div className="presets">{presets.slice(0, all ? presets.length : 3).map((x, i) => <motion.button key={x.title} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * .05, type: 'spring', stiffness: 340, damping: 24 }} onClick={() => onAdd(x.measures)}>
     <i><Icon name={x.icon} size={20} /></i><b>{x.title}</b><small>{x.hint}</small>
   </motion.button>)}</div>
+    {presets.length > 3 && <button className="link" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Ver menos' : `Ver ${presets.length - 3} más`}</button>}
+  </>
 }

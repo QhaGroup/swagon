@@ -16,9 +16,9 @@ const EFFECT = { improved: '#22d39a', worsened: '#ff4d6a' }
 setWorkerUrl(workerUrl)
 
 export type MapMode = 'traffic' | 'bus'
-type Props = { data: MapResponse; edges: EdgeMetrics[]; selected: string | null; onSelect: (id: string) => void; intervened: string[]; intro: boolean; labels: string[] | null; before: EdgeMetrics[]; mode: MapMode; busFlow: Record<string, number>; effects: Record<string, 'improved' | 'worsened'> | null; focus: string[] | null }
+type Props = { data: MapResponse; edges: EdgeMetrics[]; selected: string | null; onSelect: (id: string) => void; intervened: string[]; intro: boolean; labels: string[] | null; before: EdgeMetrics[]; mode: MapMode; busFlow: Record<string, number>; effects: Record<string, 'improved' | 'worsened'> | null; focus: string[] | null; aside: boolean }
 
-const toGeo = ({ data, edges, selected, intervened, busFlow, effects }: Omit<Props, 'onSelect' | 'mode' | 'before' | 'intro' | 'labels' | 'focus'>) => ({
+const toGeo = ({ data, edges, selected, intervened, busFlow, effects }: Omit<Props, 'onSelect' | 'mode' | 'before' | 'intro' | 'labels' | 'focus' | 'aside'>) => ({
   type: 'FeatureCollection' as const,
   features: data.features.map((f) => ({
     ...f,
@@ -98,25 +98,26 @@ export function TrafficMap(props: Props) {
   }, [ready, props])
 
   // Vista de tráfico (color = congestión) o de buses (grosor = buses por hora).
-  const { mode, busFlow, edges, before, data, intervened, intro, labels, selected, effects, focus } = props
+  const { mode, busFlow, edges, before, data, intervened, intro, labels, selected, effects, focus, aside } = props
 
   // Cámara: acercamiento a lo que se elige y, tras el análisis, a las calles afectadas.
   useEffect(() => {
     const m = map.current
     if (!ready || !m || intro) return
     const wide = m.getContainer().clientWidth > 980
-    const padding = { left: wide ? 480 : 0, top: 60, right: 0, bottom: 0 }
+    const right = aside && wide ? 460 : 0
+    const padding = { left: wide ? 480 : 0, top: 60, right, bottom: 0 }
     const points = data.features.filter((x) => focus?.includes(x.properties.id)).flatMap((x) => [along(lineOf(x), 0), along(lineOf(x), 60), along(lineOf(x), 110)])
     if (points.length) {
       const lons = points.map((p) => p[0]), lats = points.map((p) => p[1])
-      const camera = m.cameraForBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { bearing: -12, padding: { left: wide ? 520 : 20, top: 130, right: 90, bottom: 70 } })
+      const camera = m.cameraForBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { bearing: -12, padding: { left: wide ? 520 : 20, top: 130, right: right + 90, bottom: 70 } })
       if (camera) m.flyTo({ center: camera.center, zoom: Math.max(17, Math.min(18.1, (camera.zoom ?? 17) + 0.2)), pitch: 52, bearing: -12, padding, duration: 2200, essential: false })
       return
     }
     const f = data.features.find((x) => x.properties.id === selected)
     const center = !f ? zoneCenter(data) : f.properties.kind === 'edge' ? along(lineOf(f), 70) : f.geometry.coordinates as [number, number]
     m.flyTo({ center, zoom: !f ? 17 : f.properties.kind === 'edge' ? 17.5 : 18, pitch: 48, bearing: f ? -16 : -8, padding, duration: 1800, essential: false })
-  }, [ready, intro, selected, data, focus?.join()])
+  }, [ready, intro, selected, data, focus?.join(), aside])
 
   // Bienvenida: la ciudad en movimiento detrás de la tarjeta.
   useEffect(() => {

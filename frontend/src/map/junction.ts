@@ -2,7 +2,7 @@
    la posición de los cabezales es aproximada y sus luces no representan fases reales. */
 import { Marker, type Map as MlMap } from 'maplibre-gl'
 import type { MapResponse } from '../api'
-import { LIGHT } from './geometry'
+import { isProvidencia, LIGHT } from './geometry'
 
 const KX = 92900, KY = 111000
 /** Punto a `ahead` m del cruce en la dirección dada y `side` m hacia un costado. */
@@ -12,8 +12,14 @@ const unit = (to: number[]) => {
   const x = (to[0] - LIGHT[0]) * KX, y = (to[1] - LIGHT[1]) * KY
   return [x / Math.hypot(x, y), y / Math.hypot(x, y)]
 }
-// Cuatro accesos: Providencia poniente y oriente, Los Leones sur y norte.
-const arms = [[-70.60663, -33.42012], [-70.60425, -33.41931], [-70.60562, -33.42067], [-70.60625, -33.41925]].map(unit)
+// Cuatro accesos de Providencia con Los Leones: poniente, oriente, sur y norte.
+const providencia = [[-70.60663, -33.42012], [-70.60425, -33.41931], [-70.60562, -33.42067], [-70.60625, -33.41925]]
+/** Accesos del cruce principal; fuera de Providencia salen de las calles que llegan a él. */
+const armsOf = (data: MapResponse) => (isProvidencia() ? providencia : data.features.filter((f) => f.properties.kind === 'edge').flatMap((f) => {
+  const line = f.geometry.coordinates as number[][]
+  const [first, last] = [line[0], line[line.length - 1]]
+  return metres(first) < 5 ? [line[1]] : metres(last) < 5 ? [line[line.length - 2]] : []
+})).map(unit)
 const metres = (c: number[]) => Math.hypot((c[0] - LIGHT[0]) * KX, (c[1] - LIGHT[1]) * KY)
 
 export type Signal = { id: string; el: HTMLElement }
@@ -38,6 +44,7 @@ export function addSignals(m: MlMap, data: MapResponse, onClick: (id: string) =>
   const others = lights.filter((l) => l !== main).map((l, i) => head(l.id, l.name, l.at, i % 2 === 0, true))
   if (!main) return others
 
+  const arms = armsOf(data)
   const stripes = arms.flatMap((d) => [-6, -3.6, -1.2, 1.2, 3.6, 6].map((s) => ({
     type: 'Feature' as const, properties: {},
     geometry: { type: 'Polygon' as const, coordinates: [[at(d, 14, s - 0.65), at(d, 19, s - 0.65), at(d, 19, s + 0.65), at(d, 14, s + 0.65), at(d, 14, s - 0.65)]] },
