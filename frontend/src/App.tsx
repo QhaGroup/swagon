@@ -4,8 +4,9 @@ import Stepper, { Step } from './components/reactbits/Stepper'
 import { api, isMock, waitRun, type Comparison, type EdgeMetrics, type Intervention, type InterventionType, type MapResponse, type Schedule, type Zone } from './api'
 import { TrafficMap, type MapMode } from './map/TrafficMap'
 import { CountUp } from './components/CountUp'
-import { Impacts, Results, Segmented, schedules } from './components/ui'
+import { Compare, Impacts, Results, Segmented, schedules } from './components/ui'
 import { Editor } from './components/Editor'
+import { Presets, type Measure } from './components/Presets'
 import { examples, interpret } from './ask'
 import { LIGHT } from './map/geometry'
 import { buses } from './data/buses'
@@ -40,7 +41,7 @@ export default function App() {
   const [mode, setMode] = useState<MapMode>('traffic')
   const [intro, setIntro] = useState(true)
   const [step, setStep] = useState(0)
-  const [view, setView] = useState<'baseline' | 'proposed'>('proposed')
+  const [view, setView] = useState<'baseline' | 'proposed' | 'changes'>('changes')
   const [error, setError] = useState('')
   useEffect(() => {
     Promise.all([api.listZones(), api.getCatalog()]).then(([z, c]) => {
@@ -84,7 +85,7 @@ export default function App() {
       setStep(3)
       const [comparison, proposed, baseline] = await Promise.all([api.getComparison(sc.id), api.getEdges(run.id), api.getEdges(base.id)])
       setHistory((h) => [{ id: sc.id, title, period: schedule, comparison, proposed, baseline }, ...h].slice(0, 3))
-      setShown(sc.id); setToday(baseline); setView('proposed')
+      setShown(sc.id); setToday(baseline); setView('changes')
     } catch (e) {
       setError((e as Error).message)
     } finally { setProgress(null) }
@@ -107,8 +108,15 @@ export default function App() {
   const bus = selected ? buses.streets[selected]?.[schedule] : undefined
   const options = catalog.filter((c) => c.target_kind === feature?.properties.kind && (c.type !== 'BUS_LANE' || feature?.properties.allows_bus_lane))
   const edges = (result ? (view === 'baseline' ? result.baseline : result.proposed) : today)
-  const select = (id: string) => { if (!busy) { setSelected(id); setType(null); setShown(null); setError(''); setIntro(false) } }
-  const add = (value: Intervention, label: string) => { edit([...changes, { key: crypto.randomUUID(), value, label }]); setType(null) }
+  // Un semáforo se abre directo en edición.
+  const select = (id: string) => { if (!busy) { setSelected(id); setType(data.features.find((f) => f.properties.id === id)?.properties.kind === 'traffic_light' ? 'TRAFFIC_LIGHT_TIMING' : null); setShown(null); setError(''); setIntro(false) } }
+  // Una medida del mismo tipo sobre el mismo elemento reemplaza a la anterior.
+  const target = (v: Intervention) => `${v.type}:${v.type === 'SPEED_LIMIT' ? v.params.edge_ids.join() : v.type === 'TRAFFIC_LIGHT_TIMING' ? v.params.tls_id : v.params.edge_id}`
+  const addAll = (measures: Measure[]) => {
+    const keys = measures.map((m) => target(m.value))
+    edit([...changes.filter((c) => !keys.includes(target(c.value))), ...measures.map((m) => ({ key: crypto.randomUUID(), ...m }))])
+  }
+  const add = (value: Intervention, label: string) => { addAll([{ value, label }]); setType(null) }
 
   const nameOf = (id: string) => data.features.find((f) => f.properties.id === id)?.properties.name ?? id
   // Solo calles con nombre y a la vista del cruce (unos 200 m).
@@ -128,10 +136,9 @@ export default function App() {
   const verdict = tone === 'up' ? 'Mejora la zona' : tone === 'down' ? 'Empeora la zona' : 'Sin cambio relevante'
   const levelName = { low: 'bajo', medium: 'medio', high: 'alto' }
 
-  const travel = (h: Result) => h.comparison.metrics.find((m) => m.key === 'avg_travel_time')
-  // "Mejor" solo con dos o más alternativas del mismo periodo y una mejora real y sin empate.
   const rivals = result ? history.filter((h) => h.period === result.period) : []
-  const best = rivals.length > 1 && !!travel(result!)?.improved && rivals.every((h) => h.id === result!.id || (travel(h)?.delta ?? 0) > travel(result!)!.delta)
+  const effects = result && view === 'changes' && mode === 'traffic' ? Object.fromEntries(impacts.map((e) => [e.edge_id, e.effect])) : null
+  const hasBus = data.features.some((f) => buses.streets[f.properties.id])
 
   const stage = result ? 2 : busy || feature || changes.length ? 1 : 0
   const restart = () => { edit([]); setSelected(null); setType(null); setError('') }
@@ -148,19 +155,22 @@ export default function App() {
 
   return <MotionConfig reducedMotion="user"><main>
     <TrafficMap data={data} edges={edges} selected={selected} onSelect={select} intro={intro} labels={labels}
+      focus={result ? labels : null}
       intervened={changes.flatMap(({ value }) => value.type === 'SPEED_LIMIT' ? value.params.edge_ids : value.type === 'TRAFFIC_LIGHT_TIMING' ? [value.params.tls_id] : [value.params.edge_id])}
-      mode={mode} before={result && view === 'proposed' ? result.baseline : none}
+      mode={mode} before={result && view !== 'baseline' ? result.baseline : none} effects={effects}
       busFlow={Object.fromEntries(Object.entries(buses.streets).map(([id, p]) => [id, p[schedule].busesPerHour]))} />
 
     <AnimatePresence>{intro && <motion.div key="welcome" className="welcome" exit={{ opacity: 0, transition: { duration: .45, delay: .1 } }}>
-      <motion.div className="hero" initial={{ opacity: 0, y: 40, scale: .92 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -30, scale: .96 }} transition={{ type: 'spring', stiffness: 220, damping: 22 }}>
+      <motion.div className="tilt" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -30 }} transition={{ type: 'spring', stiffness: 220, damping: 22 }}>
+        <div className="hero">
         <Logo size={64} />
+        <span className="eyebrow"><Icon name="pin" size={14} />{data.zone.name}</span>
         <h1>Prueba un cambio en la calle antes de hacerlo</h1>
-        <p>{data.zone.name}. Mira dónde está el problema, elige una medida y compara el resultado.</p>
+        <p>Mira dónde está el problema, elige una medida y compara el resultado.</p>
         <ol><li><Icon name="pin" size={20} />Ubica el problema</li><li><Icon name="road" size={20} />Elige una medida</li><li><Icon name="check" size={20} />Compara</li></ol>
         <button className="primary" autoFocus onClick={() => setIntro(false)}>Comenzar<Icon name="arrow" /></button>
         {isMock && <small>Versión de demostración: las cifras de tráfico son ficticias.</small>}
-      </motion.div>
+      </div></motion.div>
     </motion.div>}</AnimatePresence>
     {!intro && <>
       <header className="topbar">
@@ -171,7 +181,7 @@ export default function App() {
         </label>
         {isMock && <b className="badge">Datos ficticios</b>}
       </header>
-      <div className="layers"><Segmented value={mode} options={[['traffic', 'Tráfico'], ['bus', 'Buses']]} onChange={setMode} /></div>
+      {hasBus && <div className="layers"><Segmented value={mode} options={[['traffic', 'Tráfico'], ['bus', 'Buses']]} onChange={setMode} /></div>}
 
       <aside className="panel">
         <Stepper data-stacked="" className="wizard" theme="light" accentColor="#1668ff" frame={false} width="100%" showFooter={false} linear
@@ -215,9 +225,11 @@ export default function App() {
                 <h2 className="title">¿Qué quieres probar en {feature.properties.name ?? feature.properties.id}?</h2>
                 {bus && <p className="fact"><Icon name="bus" size={20} /><span><b>{bus.busesPerHour} buses/h</b> en {bus.routes.length} recorridos<small>GTFS DTPM, programado</small></span></p>}
               </div>
+              <Presets key={selected} zoneId={zoneId} feature={feature} onAdd={(m) => { addAll(m); setType(null) }} />
+              <h2>Ajustar a medida</h2>
               <div className="options">{options.map((c, i) => <motion.div key={c.type} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .08 + i * .07, type: 'spring', stiffness: 320, damping: 24 }}><SpotlightCard theme="light" spotlightColor="#1668ff" intensity={0.5} borderGlow={0.9} className={c.type === type ? 'option open' : 'option'}>
                 <button aria-expanded={c.type === type} onClick={() => setType(c.type === type ? null : c.type)}><i><Icon name={kinds[c.type] ?? 'road'} size={22} /></i><span>{c.label}<small>{c.description}</small></span></button>
-                <AnimatePresence initial={false}>{c.type === type && <motion.div className="reveal" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 30 }}><div className="form"><Editor key={`${type}-${selected}`} zoneId={zoneId} type={c.type} feature={feature} onAdd={add} /></div></motion.div>}</AnimatePresence>
+                <AnimatePresence initial={false}>{c.type === type && <motion.div className="reveal" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 30 }}><div className="form"><Editor key={`${type}-${selected}`} current={changes.find((x) => x.value.type === 'TRAFFIC_LIGHT_TIMING' && x.value.params.tls_id === selected)?.value} zoneId={zoneId} type={c.type} feature={feature} onAdd={add} /></div></motion.div>}</AnimatePresence>
               </SpotlightCard></motion.div>)}</div>
               {light && feature.properties.kind === 'edge' && <button className="link" onClick={() => select(light.properties.id)}>O ajustar el semáforo del cruce</button>}
             </> : <p className="title">Tu propuesta está lista</p>}
@@ -233,7 +245,6 @@ export default function App() {
 
           {result && <>
             <section className={`verdict ${tone}`}>
-              {best && <b className="winner">Mejor de {rivals.length} en tiempo de viaje</b>}
               <h2>{verdict}</h2>
               <p>{result.title}</p>
             </section>
@@ -241,23 +252,17 @@ export default function App() {
               <strong><CountUp value={score.score} /><small>/100</small></strong>
               <span>Puntaje de impacto<small>50 es neutro · Riesgo {levelName[score.risk]} · Complejidad {levelName[score.complexity]}</small></span>
             </div>}
+            {rivals.length > 1 && <div className="block"><h2>Comparar alternativas</h2><Compare items={rivals} shown={result.id} onPick={setShown} /></div>}
             <div className="kpi-cards">{metrics.slice(0, 3).map((m) => <article key={m.key}>
               <span>{m.label}</span>
               <strong><CountUp value={m.proposed} /> <small>{m.unit}</small></strong>
               <em className={m.delta === 0 ? '' : m.improved ? 'good' : 'bad'}>{m.delta_pct == null ? '—' : `${m.delta_pct > 0 ? '▲ +' : m.delta_pct < 0 ? '▼ ' : ''}${m.delta_pct.toLocaleString('es-CL')}%`}</em>
               <s>antes {m.baseline.toLocaleString('es-CL')} {m.unit}</s>
             </article>)}</div>
-            <div className="block"><h2>Ver en el mapa</h2><Segmented value={view} options={[['baseline', 'Antes'], ['proposed', 'Después']]} onChange={setView} /></div>
+            <div className="block"><h2>Ver en el mapa</h2><Segmented value={view} options={[['changes', 'Qué cambia'], ['baseline', 'Antes'], ['proposed', 'Después']]} onChange={setView} /></div>
             <details><summary>Todos los indicadores</summary><Results metrics={metrics} /></details>
             {score && score.rationale.length > 0 && <details><summary>Por qué este puntaje</summary><ul className="why">{score.rationale.map((r) => <li key={r}>{r}</li>)}</ul></details>}
             <details><summary>Calles afectadas ({impacts.length})</summary><Impacts impacts={impacts} onSelect={select} /></details>
-            {history.length > 1 && <div className="block">
-              <h2>Alternativas probadas</h2>
-              {history.map((h) => <button key={h.id} className="street" aria-pressed={h.id === shown} onClick={() => setShown(h.id)}>
-                <span>{h.title}<small>{schedules.find(([v]) => v === h.period)?.[1]}</small></span>
-                <em className={travel(h)?.improved ? 'good' : 'bad'}>{travel(h)?.delta_pct}%</em>
-              </button>)}
-            </div>}
           </>}
 
           {stage < 2 && !busy && <details>
@@ -275,7 +280,7 @@ export default function App() {
         </div>
       </aside>
 
-      <div className="legend">{mode === 'bus' ? <span>Grosor = buses por hora · GTFS DTPM</span> : levels.map((l) => <span key={l.label}><i style={{ background: l.color }} />{l.label}</span>)}</div>
+      <div className="legend">{mode === 'bus' ? <span>Grosor = buses por hora · GTFS DTPM</span> : effects ? <><span><i style={{ background: '#22d39a' }} />Mejora</span><span><i style={{ background: '#ff4d6a' }} />Empeora</span><span><i style={{ background: '#8fa3cf' }} />Sin cambio relevante</span></> : levels.map((l) => <span key={l.label}><i style={{ background: l.color }} />{l.label}</span>)}</div>
     </>}
   </main></MotionConfig>
 }

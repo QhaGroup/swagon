@@ -7,22 +7,23 @@ import { buses } from '../data/buses'
 import { levelOf, levels } from '../levels'
 import { LIGHT, lineOf } from './geometry'
 import { cityLife } from './cityLife'
-import { addJunction } from './junction'
+import { addSignals, type Signal } from './junction'
 import { applyTheme, FOCUS } from './theme'
 import { stopMarker } from '../components/icons'
 
 const ACTION = '#1668ff'
+const EFFECT = { improved: '#22d39a', worsened: '#ff4d6a' }
 setWorkerUrl(workerUrl)
 
 export type MapMode = 'traffic' | 'bus'
-type Props = { data: MapResponse; edges: EdgeMetrics[]; selected: string | null; onSelect: (id: string) => void; intervened: string[]; intro: boolean; labels: string[] | null; before: EdgeMetrics[]; mode: MapMode; busFlow: Record<string, number> }
+type Props = { data: MapResponse; edges: EdgeMetrics[]; selected: string | null; onSelect: (id: string) => void; intervened: string[]; intro: boolean; labels: string[] | null; before: EdgeMetrics[]; mode: MapMode; busFlow: Record<string, number>; effects: Record<string, 'improved' | 'worsened'> | null; focus: string[] | null }
 
-const toGeo = ({ data, edges, selected, intervened, busFlow }: Omit<Props, 'onSelect' | 'mode' | 'before' | 'intro' | 'labels'>) => ({
+const toGeo = ({ data, edges, selected, intervened, busFlow, effects }: Omit<Props, 'onSelect' | 'mode' | 'before' | 'intro' | 'labels' | 'focus'>) => ({
   type: 'FeatureCollection' as const,
   features: data.features.map((f) => ({
     ...f,
     geometry: f.properties.kind === 'edge' ? { type: 'LineString' as const, coordinates: lineOf(f) } : f.geometry,
-    properties: { ...f.properties, congestion: edges.find((e) => e.edge_id === f.properties.id)?.congestion ?? -1, selected: f.properties.id === selected, intervened: intervened.includes(f.properties.id), buses: busFlow[f.properties.id] ?? 0 },
+    properties: { ...f.properties, congestion: edges.find((e) => e.edge_id === f.properties.id)?.congestion ?? -1, selected: f.properties.id === selected, intervened: intervened.includes(f.properties.id), buses: busFlow[f.properties.id] ?? 0, effect: effects?.[f.properties.id] ?? 'same' },
   })),
 }) as never
 
@@ -51,8 +52,7 @@ export function TrafficMap(props: Props) {
   const latest = useRef(props)
   latest.current = props
   const [ready, setReady] = useState(false)
-  const signals = useRef<HTMLElement[]>([])
-  const signalId = useRef('')
+  const signals = useRef<Signal[]>([])
 
   useEffect(() => {
     const m = new MlMap({ container: el.current!, style: 'https://tiles.openfreemap.org/styles/positron', center: zoneCenter(latest.current.data), zoom: 15.4, pitch: 0, bearing: 0, pixelRatio: Math.min(Math.max(window.devicePixelRatio, 1), 1.5), canvasContextAttributes: { antialias: true } })
@@ -82,9 +82,7 @@ export function TrafficMap(props: Props) {
       const tip = new Popup({ closeButton: false, offset: 8 })
       m.on('mouseenter', 'stops', (e) => { tip.setLngLat(e.lngLat).setText(`Paradero · ${e.features?.[0]?.properties.name}`).addTo(m) })
       m.on('mouseleave', 'stops', () => { tip.remove() })
-      const gap = (f: { geometry: { coordinates: unknown } }) => Math.hypot(...(f.geometry.coordinates as number[]).map((v, i) => v - LIGHT[i]))
-      const light = latest.current.data.features.filter((x) => x.properties.kind === 'traffic_light').sort((a, b) => gap(a) - gap(b))[0]
-      if (light && gap(light) < 0.002) { signalId.current = light.properties.id; signals.current = addJunction(m, () => latest.current.onSelect(light.properties.id)) }
+      signals.current = addSignals(m, latest.current.data, (id) => latest.current.onSelect(id))
       for (const layer of ['edges']) {
         m.on('click', layer, (e) => { const id = e.features?.[0]?.properties.id; if (id) latest.current.onSelect(String(id)) })
         m.on('mouseenter', layer, () => { m.getCanvas().style.cursor = 'pointer' })
@@ -100,17 +98,25 @@ export function TrafficMap(props: Props) {
   }, [ready, props])
 
   // Vista de tráfico (color = congestión) o de buses (grosor = buses por hora).
-  const { mode, busFlow, edges, before, data, intervened, intro, labels, selected } = props
+  const { mode, busFlow, edges, before, data, intervened, intro, labels, selected, effects, focus } = props
 
-  // Cámara: vista general en la bienvenida, vuelo al cruce y acercamiento a lo que se elige.
+  // Cámara: acercamiento a lo que se elige y, tras el análisis, a las calles afectadas.
   useEffect(() => {
     const m = map.current
     if (!ready || !m || intro) return
-    const f = data.features.find((x) => x.properties.id === selected)
-    const center = f?.properties.kind === 'edge' ? along(lineOf(f), 70) : zoneCenter(data)
     const wide = m.getContainer().clientWidth > 980
-    m.flyTo({ center, zoom: f ? 17.5 : 17, pitch: 48, bearing: f ? -16 : -8, padding: { left: wide ? 480 : 0, top: 60, right: 0, bottom: 0 }, duration: 1800, essential: false })
-  }, [ready, intro, selected, data])
+    const padding = { left: wide ? 480 : 0, top: 60, right: 0, bottom: 0 }
+    const points = data.features.filter((x) => focus?.includes(x.properties.id)).flatMap((x) => [along(lineOf(x), 0), along(lineOf(x), 60), along(lineOf(x), 110)])
+    if (points.length) {
+      const lons = points.map((p) => p[0]), lats = points.map((p) => p[1])
+      const camera = m.cameraForBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { bearing: -12, padding: { left: wide ? 520 : 20, top: 130, right: 90, bottom: 70 } })
+      if (camera) m.flyTo({ center: camera.center, zoom: Math.max(17, Math.min(18.1, (camera.zoom ?? 17) + 0.2)), pitch: 52, bearing: -12, padding, duration: 2200, essential: false })
+      return
+    }
+    const f = data.features.find((x) => x.properties.id === selected)
+    const center = !f ? zoneCenter(data) : f.properties.kind === 'edge' ? along(lineOf(f), 70) : f.geometry.coordinates as [number, number]
+    m.flyTo({ center, zoom: !f ? 17 : f.properties.kind === 'edge' ? 17.5 : 18, pitch: 48, bearing: f ? -16 : -8, padding, duration: 1800, essential: false })
+  }, [ready, intro, selected, data, focus?.join()])
 
   // Bienvenida: la ciudad en movimiento detrás de la tarjeta.
   useEffect(() => {
@@ -124,7 +130,7 @@ export function TrafficMap(props: Props) {
   // Latido sobre la calle más congestionada.
   useEffect(() => {
     const m = map.current
-    if (!ready || !m || mode === 'bus' || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!ready || !m || effects || mode === 'bus' || matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const focus = labels?.[0] ?? ''
     const dense = data.features.length > 20
     let frame = 0
@@ -139,24 +145,34 @@ export function TrafficMap(props: Props) {
     }
     frame = requestAnimationFrame(beat)
     return () => cancelAnimationFrame(frame)
-  }, [ready, edges, mode, data, labels?.[0]])
+  }, [ready, edges, mode, data, labels?.[0], !effects])
   useEffect(() => {
     const m = map.current
     if (!ready || !m) return
     const byLevel = ['step', ['get', 'congestion'], ACTION, ...levels.flatMap((l) => [l.from, l.color])] as never
     const bus = mode === 'bus'
-    m.setPaintProperty('edges', 'line-color', bus ? ACTION : byLevel)
+    // Vista de cambios: solo se encienden las calles que mejoran (verde) o empeoran (rojo).
+    const changed = ['match', ['get', 'effect'], 'same', false, true]
+    const byEffect = ['match', ['get', 'effect'], 'improved', EFFECT.improved, 'worsened', EFFECT.worsened, '#8fa3cf']
+    m.setPaintProperty('edges', 'line-color', bus ? ACTION : effects ? byEffect as never : byLevel)
     const dense = data.features.length > 20
     m.setPaintProperty('edges', 'line-width', bus ? ['interpolate', ['linear'], ['get', 'buses'], 0, 3, 150, 20] as never : dense ? 3.5 : 7)
     m.setPaintProperty('edge-casing', 'line-width', bus ? ['interpolate', ['linear'], ['get', 'buses'], 0, 7, 150, 25] as never : dense ? 6 : 11)
     m.setPaintProperty('edge-glow', 'line-opacity', bus || dense ? 0 : 0.35)
-    m.setPaintProperty('edge-intervened', 'line-opacity', bus ? 0 : 1)
-  }, [ready, mode, data])
+    m.setPaintProperty('edge-intervened', 'line-opacity', bus || effects ? 0 : 1)
+    m.setPaintProperty('edge-aura', 'line-opacity', effects ? 0 : ['case', ['any', ['get', 'selected'], ['get', 'intervened']], 0.75, 0])
+    if (effects && !bus) {
+      m.setPaintProperty('edges', 'line-width', ['case', changed, dense ? 8 : 10, dense ? 2 : 5] as never)
+      m.setPaintProperty('edge-casing', 'line-width', ['case', changed, dense ? 11 : 14, dense ? 3 : 8] as never)
+      m.setPaintProperty('edge-glow', 'line-color', byEffect as never)
+      m.setPaintProperty('edge-glow', 'line-width', 30)
+      m.setPaintProperty('edge-glow', 'line-opacity', ['case', changed, 0.85, 0] as never)
+    } else m.setPaintProperty('edge-glow', 'line-color', byLevel)
+  }, [ready, mode, data, !effects])
 
   useEffect(() => {
-    const light = signalId.current
-    for (const head of signals.current) head.classList.toggle('active', !!light && (selected === light || intervened.includes(light)))
-  }, [ready, selected, data, intervened.join()])
+    for (const { id, el } of signals.current) el.classList.toggle('active', selected === id || intervened.includes(id))
+  }, [ready, selected, intervened.join()])
 
   // Globos con el nombre de las calles que no tienen etiqueta de datos.
   useEffect(() => {
@@ -186,7 +202,7 @@ export function TrafficMap(props: Props) {
       const name = document.createElement('span'), value = document.createElement('b'), extra = document.createElement('small')
       name.textContent = (f.properties.name ?? 'Calle sin nombre').replace(/^(Av\.|Avenida) /, '')
       if (mode === 'traffic') {
-        chip.style.setProperty('--level', levelOf(traffic!.congestion).color)
+        chip.style.setProperty('--level', effects?.[id] ? EFFECT[effects[id]] : levelOf(traffic!.congestion).color)
         const old = before.find((e) => e.edge_id === id)
         const now = Math.round(traffic!.mean_speed_kmh)
         const diff = old ? now - Math.round(old.mean_speed_kmh) : 0
@@ -203,7 +219,7 @@ export function TrafficMap(props: Props) {
       return [new Marker({ element: chip, anchor: 'bottom', offset: [0, -10] }).setLngLat(along(lineOf(f), id === 'prov_w' ? 150 : 80)).addTo(m)]
     })
     return () => markers.forEach((x) => x.remove())
-  }, [ready, mode, edges, before, busFlow, data, intervened.join(), intro, labels?.join()])
+  }, [ready, mode, edges, before, busFlow, data, intervened.join(), intro, labels?.join(), effects])
 
   return <div ref={el} className="map" />
 }

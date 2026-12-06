@@ -5,6 +5,11 @@ const edge = (id: string, name: string, coordinates: number[][], lanes: number) 
   type: 'Feature' as const, geometry: { type: 'LineString' as const, coordinates },
   properties: { kind: 'edge' as const, id, name, lanes, speed_kmh: 50, allows_bus_lane: lanes > 1 },
 })
+const extraLights: Record<string, { name: string; main: string; cross: string; edge: 'prov_w' | 'prov_e' | 'nueva_prov'; at: number[] }> = {
+  demo_suecia: { name: 'Providencia / Suecia', main: 'Providencia', cross: 'Suecia', edge: 'prov_w', at: [-70.608091, -33.420766] },
+  demo_nueva_suecia: { name: 'Nueva Providencia / Suecia', main: 'Nueva Providencia', cross: 'Suecia', edge: 'nueva_prov', at: [-70.607607, -33.421381] },
+  demo_holanda: { name: 'Providencia / Holanda', main: 'Providencia', cross: 'Holanda', edge: 'prov_e', at: [-70.604247, -33.419308] },
+}
 // Trazado de calles tomado del mapa base (OpenStreetMap). Pistas y velocidades son supuestas.
 const map: MapResponse = {
   zone: { id: 'demo', name: 'Providencia / Los Leones', bbox: [-70.6088, -33.4224, -70.6032, -33.4180], center: C },
@@ -15,6 +20,7 @@ const map: MapResponse = {
     edge('nueva_prov', 'Av. Nueva Providencia', [[-70.60943, -33.42264], [-70.6083, -33.42187], [-70.60761, -33.42138], [-70.60702, -33.42094], [-70.60682, -33.42072], [-70.60657, -33.42038], [-70.60637, -33.42017], [-70.60622, -33.42007], [-70.60585, -33.4199]], 2),
     edge('leones_s', 'Av. Los Leones (sur)', [[-70.60464, -33.4232], [-70.60533, -33.4215], [-70.60562, -33.42067], [-70.60598, -33.41979], [-70.60613, -33.4195]], 2),
     { type: 'Feature', geometry: { type: 'Point', coordinates: [-70.60598, -33.41979] }, properties: { kind: 'traffic_light', id: 'J001311', name: 'Providencia / Los Leones', cycle_seconds: 90 } },
+    ...Object.entries(extraLights).map(([id, l]) => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: l.at }, properties: { kind: 'traffic_light' as const, id, name: l.name, cycle_seconds: 90 } })),
   ],
 }
 const zone: Zone = { id: 'demo', name: 'Providencia / Los Leones', demand_profile: 'Datos ficticios', bbox: map.zone.bbox, center: C, baseline_scenario_id: 'baseline-demo' }
@@ -57,7 +63,10 @@ function edgesFor(k: number, interventions: Intervention[]) {
       const green = (index: number) => i.params.phase_durations.find((p) => p.index === index)?.duration_s ?? 42
       const cycle = green(0) + green(2) + (i.params.phase_durations.find((p) => p.index === 1)?.duration_s ?? 3) + (i.params.phase_durations.find((p) => p.index === 3)?.duration_s ?? 3)
       const factor = (g: number) => (42 / 90 / (g / cycle)) ** 0.9 * (cycle / 90) ** 0.15
-      for (const id of ids) demand[id] *= factor(green(id === 'leones_s' ? 2 : 0))
+      const local = extraLights[i.params.tls_id]
+      // Un semáforo secundario solo afecta a su calle, y menos que el cruce principal.
+      if (local) demand[local.edge] *= factor(green(0)) ** 0.6
+      else for (const id of ids) demand[id] *= factor(green(id === 'leones_s' ? 2 : 0))
     } else {
       const id = i.params.edge_id as StreetId
       if (!(id in streets)) continue
@@ -129,11 +138,11 @@ export const mockApi: Api = {
     { type: 'BUS_LANE', label: 'Pista exclusiva bus', description: 'Reserva una pista para buses.', target_kind: 'edge', complexity: 'medium' },
     { type: 'SPEED_LIMIT', label: 'Cambiar velocidad máxima', description: 'Modifica la velocidad de una calle.', target_kind: 'edge', complexity: 'low' },
   ]),
-  getTrafficLight: (_zone, id) => wait({ id, name: 'Providencia / Los Leones', cycle_seconds: 90, phases: [
-    { index: 0, duration_s: 42, state: 'GGgrrr', description: 'Verde Providencia' },
-    { index: 1, duration_s: 3, state: 'yyyrrr', description: 'Amarillo Providencia' },
-    { index: 2, duration_s: 42, state: 'rrrGGg', description: 'Verde Los Leones' },
-    { index: 3, duration_s: 3, state: 'rrryyy', description: 'Amarillo Los Leones' },
+  getTrafficLight: (_zone, id) => wait({ id, name: extraLights[id]?.name ?? 'Providencia / Los Leones', cycle_seconds: 90, phases: [
+    { index: 0, duration_s: 42, state: 'GGgrrr', description: `Verde ${extraLights[id]?.main ?? 'Providencia'}` },
+    { index: 1, duration_s: 3, state: 'yyyrrr', description: `Amarillo ${extraLights[id]?.main ?? 'Providencia'}` },
+    { index: 2, duration_s: 42, state: 'rrrGGg', description: `Verde ${extraLights[id]?.cross ?? 'Los Leones'}` },
+    { index: 3, duration_s: 3, state: 'rrryyy', description: `Amarillo ${extraLights[id]?.cross ?? 'Los Leones'}` },
   ] }),
   createScenario: (b) => {
     const s = { id: `scn_${scenarios.size + 1}`, zone_id: b.zone_id, name: b.name, is_baseline: false, interventions: b.interventions, created_at: new Date().toISOString(), schedule: b.schedule ?? 'morning_peak' }
