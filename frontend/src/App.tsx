@@ -1,0 +1,281 @@
+import { useEffect, useState } from 'react'
+import { AnimatePresence, MotionConfig, motion } from 'motion/react'
+import Stepper, { Step } from './components/reactbits/Stepper'
+import { api, isMock, waitRun, type Comparison, type EdgeMetrics, type Intervention, type InterventionType, type MapResponse, type Schedule, type Zone } from './api'
+import { TrafficMap, type MapMode } from './map/TrafficMap'
+import { CountUp } from './components/CountUp'
+import { Impacts, Results, Segmented, schedules } from './components/ui'
+import { Editor } from './components/Editor'
+import { examples, interpret } from './ask'
+import { LIGHT } from './map/geometry'
+import { buses } from './data/buses'
+import { Icon } from './components/Icon'
+import { Logo } from './components/Logo'
+import { Loader } from './components/Loader'
+import SpotlightCard from './components/reactbits/SpotlightCard'
+import type { IconName } from './components/icons'
+import { levels, levelOf } from './levels'
+
+type Change = { key: string; label: string; value: Intervention }
+type Result = { id: string; title: string; period: Schedule; comparison: Comparison; proposed: EdgeMetrics[]; baseline: EdgeMetrics[] }
+
+const none: EdgeMetrics[] = []
+const kinds: Record<InterventionType['type'], IconName> = { BUS_LANE: 'bus', LANE_CLOSURE: 'road', SPEED_LIMIT: 'traffic', TRAFFIC_LIGHT_TIMING: 'light' }
+
+export default function App() {
+  const [data, setData] = useState<MapResponse | null>(null)
+  const [zones, setZones] = useState<Zone[]>([])
+  const [zoneId, setZoneId] = useState('')
+  const [schedule, setSchedule] = useState<Schedule>('morning_peak')
+  const [catalog, setCatalog] = useState<InterventionType[]>([])
+  const [type, setType] = useState<InterventionType['type'] | null>(null)
+  const [selected, setSelected] = useState<string | null>(null)
+  const [changes, setChanges] = useState<Change[]>([])
+  const [progress, setProgress] = useState<number | null>(null)
+  const [history, setHistory] = useState<Result[]>([])
+  const [shown, setShown] = useState<string | null>(null)
+  const [today, setToday] = useState<EdgeMetrics[]>([])
+  const [updating, setUpdating] = useState(false)
+  const [question, setQuestion] = useState('')
+  const [mode, setMode] = useState<MapMode>('traffic')
+  const [intro, setIntro] = useState(true)
+  const [step, setStep] = useState(0)
+  const [view, setView] = useState<'baseline' | 'proposed'>('proposed')
+  const [error, setError] = useState('')
+  useEffect(() => {
+    Promise.all([api.listZones(), api.getCatalog()]).then(([z, c]) => {
+      setZones(z); setCatalog(c)
+      // Parte por la zona que contiene el cruce de la demo.
+      const here = z.find(({ bbox }) => LIGHT[0] >= bbox[0] && LIGHT[1] >= bbox[1] && LIGHT[0] <= bbox[2] && LIGHT[1] <= bbox[3])
+      setZoneId((here ?? z[0])?.id ?? '')
+    }, (e: Error) => setError(e.message))
+  }, [])
+  useEffect(() => {
+    if (zoneId) api.getMap(zoneId).then(setData, (e: Error) => setError(e.message))
+  }, [zoneId])
+  const zone = zones.find((z) => z.id === zoneId)
+
+  // Situación actual: se muestra al abrir, antes de proponer nada.
+  useEffect(() => {
+    if (!zone) return
+    let live = true
+    setUpdating(true)
+    // El contrato no tiene periodo: el simulador de demo lo toma del último escenario creado.
+    const ready = isMock ? api.createScenario({ zone_id: zone.id, name: 'Periodo', interventions: [], schedule }) : Promise.resolve()
+    ready.then(() => api.startRun(zone.baseline_scenario_id)).then((r) => waitRun(r.id, () => {})).then((r) => api.getEdges(r.id))
+      .then((e) => { if (live) { setToday(e); setUpdating(false) } }, (e: Error) => { setError(e.message); setUpdating(false) })
+    return () => { live = false }
+  }, [schedule, zone])
+
+  const busy = progress !== null
+  const result = history.find((h) => h.id === shown) ?? null
+  const edit = (next: Change[]) => { setChanges(next); setShown(null); setQuestion('') }
+
+  async function simulate(measures: Change[], title: string) {
+    setError(''); setShown(null); setSelected(null); setType(null); setProgress(0); setStep(0)
+    try {
+      const body = { zone_id: zoneId, name: title.slice(0, 100), interventions: measures.map((c) => c.value) }
+      // `schedule` no está en el contrato: solo se usa con datos simulados.
+      const sc = await api.createScenario(isMock ? { ...body, schedule } : body)
+      setStep(1)
+      const base = await waitRun((await api.startRun(zone!.baseline_scenario_id)).id, (p) => setProgress(p / 2))
+      setStep(2)
+      const run = await waitRun((await api.startRun(sc.id)).id, (p) => setProgress(0.5 + p / 2))
+      setStep(3)
+      const [comparison, proposed, baseline] = await Promise.all([api.getComparison(sc.id), api.getEdges(run.id), api.getEdges(base.id)])
+      setHistory((h) => [{ id: sc.id, title, period: schedule, comparison, proposed, baseline }, ...h].slice(0, 3))
+      setShown(sc.id); setToday(baseline); setView('proposed')
+    } catch (e) {
+      setError((e as Error).message)
+    } finally { setProgress(null) }
+  }
+
+  async function ask(text: string) {
+    if (!text.trim() || !data || busy) return
+    setQuestion(text); setError('')
+    try {
+      const m = await interpret(text, data, zoneId)
+      const next = [{ key: crypto.randomUUID(), ...m }]
+      setChanges(next)
+      await simulate(next, m.label)
+    } catch (e) { setError((e as Error).message) }
+  }
+
+  if (!data) return <main className="center">{error ? <p role="alert">{error}</p> : <div className="loading"><Logo size={48} /><p>Cargando mapa…</p></div>}</main>
+  const feature = data.features.find((f) => f.properties.id === selected)
+  // Datos de bus del GTFS: calzan con los ids de calle de la demo, no con los de otro backend.
+  const bus = selected ? buses.streets[selected]?.[schedule] : undefined
+  const options = catalog.filter((c) => c.target_kind === feature?.properties.kind && (c.type !== 'BUS_LANE' || feature?.properties.allows_bus_lane))
+  const edges = (result ? (view === 'baseline' ? result.baseline : result.proposed) : today)
+  const select = (id: string) => { if (!busy) { setSelected(id); setType(null); setShown(null); setError(''); setIntro(false) } }
+  const add = (value: Intervention, label: string) => { edit([...changes, { key: crypto.randomUUID(), value, label }]); setType(null) }
+
+  const nameOf = (id: string) => data.features.find((f) => f.properties.id === id)?.properties.name ?? id
+  // Solo calles con nombre y a la vista del cruce (unos 200 m).
+  const named = new Set(data.features.filter((f) => f.properties.kind === 'edge' && f.properties.name
+    && (f.geometry.coordinates as number[][]).some(([x, y]) => Math.hypot((x - LIGHT[0]) * 92900, (y - LIGHT[1]) * 111000) < 200)).map((f) => f.properties.id))
+  // Peor primero; se ignoran tramos casi sin vehículos y se deja uno por nombre de calle.
+  const ranking = [...today].filter((e) => named.has(e.edge_id) && (e.vehicles ?? 30) >= 30).sort((x, y) => y.congestion - x.congestion)
+    .filter((e, i, all) => all.findIndex((o) => nameOf(o.edge_id) === nameOf(e.edge_id)) === i)
+  // El problema principal se busca primero entre las avenidas.
+  const worst = ranking.find((e) => /^(Av\.|Avenida)/.test(nameOf(e.edge_id))) ?? ranking[0]
+  const light = data.features.filter((f) => f.properties.kind === 'traffic_light')
+    .map((f) => ({ f, d: Math.hypot(...(f.geometry.coordinates as number[]).map((v, i) => v - LIGHT[i])) })).sort((x, y) => x.d - y.d)[0]?.f
+  const metrics = result?.comparison.metrics ?? []
+  const score = result?.comparison.impact_score
+  const impacts = result?.comparison.edge_impacts ?? []
+  const tone = !score || (score.score >= 48 && score.score <= 52) ? '' : score.score > 52 ? 'up' : 'down'
+  const verdict = tone === 'up' ? 'Mejora la zona' : tone === 'down' ? 'Empeora la zona' : 'Sin cambio relevante'
+  const levelName = { low: 'bajo', medium: 'medio', high: 'alto' }
+
+  const travel = (h: Result) => h.comparison.metrics.find((m) => m.key === 'avg_travel_time')
+  // "Mejor" solo con dos o más alternativas del mismo periodo y una mejora real y sin empate.
+  const rivals = result ? history.filter((h) => h.period === result.period) : []
+  const best = rivals.length > 1 && !!travel(result!)?.improved && rivals.every((h) => h.id === result!.id || (travel(h)?.delta ?? 0) > travel(result!)!.delta)
+
+  const stage = result ? 2 : busy || feature || changes.length ? 1 : 0
+  const restart = () => { edit([]); setSelected(null); setType(null); setError('') }
+  // Ajustar vuelve a las opciones de la calle ya intervenida, sin perder la propuesta.
+  const adjust = () => {
+    const v = changes[0]?.value
+    setShown(null); setType(null)
+    setSelected(!v ? null : v.type === 'SPEED_LIMIT' ? v.params.edge_ids[0] : v.type === 'TRAFFIC_LIGHT_TIMING' ? v.params.tls_id : v.params.edge_id)
+  }
+  const run = () => simulate(changes, changes.map((c) => c.label).join(' + '))
+  // El mapa muestra pocas etiquetas: la calle en foco o el problema; al comparar, las más afectadas.
+  const targets = changes.flatMap(({ value }) => value.type === 'SPEED_LIMIT' ? value.params.edge_ids : value.type === 'TRAFFIC_LIGHT_TIMING' ? [] : [value.params.edge_id])
+  const labels = result ? [...new Set([...targets, ...impacts.map((e) => e.edge_id)])].slice(0, 4) : [selected ?? worst?.edge_id ?? '']
+
+  return <MotionConfig reducedMotion="user"><main>
+    <TrafficMap data={data} edges={edges} selected={selected} onSelect={select} intro={intro} labels={labels}
+      intervened={changes.flatMap(({ value }) => value.type === 'SPEED_LIMIT' ? value.params.edge_ids : value.type === 'TRAFFIC_LIGHT_TIMING' ? [value.params.tls_id] : [value.params.edge_id])}
+      mode={mode} before={result && view === 'proposed' ? result.baseline : none}
+      busFlow={Object.fromEntries(Object.entries(buses.streets).map(([id, p]) => [id, p[schedule].busesPerHour]))} />
+
+    <AnimatePresence>{intro && <motion.div key="welcome" className="welcome" exit={{ opacity: 0, transition: { duration: .45, delay: .1 } }}>
+      <motion.div className="hero" initial={{ opacity: 0, y: 40, scale: .92 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -30, scale: .96 }} transition={{ type: 'spring', stiffness: 220, damping: 22 }}>
+        <Logo size={64} />
+        <h1>Prueba un cambio en la calle antes de hacerlo</h1>
+        <p>{data.zone.name}. Mira dónde está el problema, elige una medida y compara el resultado.</p>
+        <ol><li><Icon name="pin" size={20} />Ubica el problema</li><li><Icon name="road" size={20} />Elige una medida</li><li><Icon name="check" size={20} />Compara</li></ol>
+        <button className="primary" autoFocus onClick={() => setIntro(false)}>Comenzar<Icon name="arrow" /></button>
+        {isMock && <small>Versión de demostración: las cifras de tráfico son ficticias.</small>}
+      </motion.div>
+    </motion.div>}</AnimatePresence>
+    {!intro && <>
+      <header className="topbar">
+        <Logo />
+        <span className="pill"><Icon name="pin" />{zones.length > 1 ? <select aria-label="Zona" value={zoneId} disabled={busy} onChange={(e) => { restart(); setHistory([]); setToday([]); setZoneId(e.target.value) }}>{zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select> : data.zone.name}</span>
+        <label className="pill"><Icon name="clock" />
+          <select hidden={!isMock} aria-label="Periodo" value={schedule} disabled={busy || !isMock} onChange={(e) => { setSchedule(e.target.value as Schedule); setShown(null); setSelected(null); setType(null) }}>{schedules.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>{!isMock && zone?.demand_profile.split(' (')[0]}
+        </label>
+        {isMock && <b className="badge">Datos ficticios</b>}
+      </header>
+      <div className="layers"><Segmented value={mode} options={[['traffic', 'Tráfico'], ['bus', 'Buses']]} onChange={setMode} /></div>
+
+      <aside className="panel">
+        <Stepper data-stacked="" className="wizard" theme="light" accentColor="#1668ff" frame={false} width="100%" showFooter={false} linear
+          step={stage + 1} disableStepIndicators={busy} onStepChange={(n) => { if (n === 1) restart(); else if (n === 2) adjust() }}>
+          <Step title="Problema" /><Step title="Medida" /><Step title="Resultado" />
+        </Stepper>
+
+        <div className="sheet">
+        <AnimatePresence mode="wait" initial={false}>
+        <motion.div className="body" key={busy ? 'busy' : `${stage}${selected}${result?.id}`}
+          initial={{ opacity: 0, x: 36 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -36, transition: { duration: .16 } }} transition={{ type: 'spring', stiffness: 320, damping: 30 }}>
+          {stage === 0 && <>
+            {worst && !updating ? <section className="spot" style={{ ['--sev' as string]: levelOf(worst.congestion).color }}>
+              <span>Lo más urgente en {isMock ? schedules.find(([v]) => v === schedule)?.[1].toLowerCase() : 'punta mañana'}</span>
+              <h2>{nameOf(worst.edge_id)}</h2>
+              <p className="big"><strong><CountUp value={worst.mean_speed_kmh} /></strong> km/h de velocidad media</p>
+              <div className="meter"><i style={{ width: `${worst.congestion * 100}%` }} /></div>
+              <p>Congestión {Math.round(worst.congestion * 100)}% · espera {worst.waiting_time_s.toLocaleString('es-CL')} s</p>
+              <button className="primary" onClick={() => select(worst.edge_id)}>Ver qué puedo cambiar<Icon name="arrow" /></button>
+            </section> : <div className="skeleton" />}
+            <form className="block" onSubmit={(e) => { e.preventDefault(); ask(question) }}>
+              <label htmlFor="q">¿Ya tienes una idea? Escríbela</label>
+              <div className="askbar"><input id="q" placeholder="Pista solo bus en Providencia" value={question} onChange={(e) => { setQuestion(e.target.value); setError('') }} /><button aria-label="Simular" disabled={!question.trim()}><Icon name="arrow" /></button></div>
+              {error && <p role="alert" className="error">{error}</p>}
+              <div className="chips">{(['Bus en Providencia', '30 km/h en Los Leones', 'Más verde'] as const).map((t, i) => <button type="button" key={t} onClick={() => ask(examples[i])}>{t}</button>)}</div>
+            </form>
+            <details>
+              <summary>Ver otras calles</summary>
+              {ranking.slice(0, 6).map((e) => <button key={e.edge_id} className="street" onClick={() => select(e.edge_id)}>
+                <span>{nameOf(e.edge_id)}<small>{e.mean_speed_kmh} km/h</small></span>
+                <b style={{ background: levelOf(e.congestion).color }}>{Math.round(e.congestion * 100)}%</b>
+              </button>)}
+              {light && <button className="street" onClick={() => select(light.properties.id)}><span>Semáforo<small>{light.properties.name} · Ciclo {light.properties.cycle_seconds} s</small></span><Icon name="light" size={20} /></button>}
+            </details>
+          </>}
+
+          {stage === 1 && !busy && <>
+            <button className="back" onClick={restart}>← Volver al problema</button>
+            {feature ? <>
+              <div className="block">
+                <h2 className="title">¿Qué quieres probar en {feature.properties.name ?? feature.properties.id}?</h2>
+                {bus && <p className="fact"><Icon name="bus" size={20} /><span><b>{bus.busesPerHour} buses/h</b> en {bus.routes.length} recorridos<small>GTFS DTPM, programado</small></span></p>}
+              </div>
+              <div className="options">{options.map((c, i) => <motion.div key={c.type} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .08 + i * .07, type: 'spring', stiffness: 320, damping: 24 }}><SpotlightCard theme="light" spotlightColor="#1668ff" intensity={0.5} borderGlow={0.9} className={c.type === type ? 'option open' : 'option'}>
+                <button aria-expanded={c.type === type} onClick={() => setType(c.type === type ? null : c.type)}><i><Icon name={kinds[c.type] ?? 'road'} size={22} /></i><span>{c.label}<small>{c.description}</small></span></button>
+                <AnimatePresence initial={false}>{c.type === type && <motion.div className="reveal" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 30 }}><div className="form"><Editor key={`${type}-${selected}`} zoneId={zoneId} type={c.type} feature={feature} onAdd={add} /></div></motion.div>}</AnimatePresence>
+              </SpotlightCard></motion.div>)}</div>
+              {light && feature.properties.kind === 'edge' && <button className="link" onClick={() => select(light.properties.id)}>O ajustar el semáforo del cruce</button>}
+            </> : <p className="title">Tu propuesta está lista</p>}
+            {changes.length > 0 && <div className="block">
+              <h2>Tu propuesta</h2>
+              <AnimatePresence mode="popLayout">{changes.map((c) => <motion.div layout className="change" key={c.key} initial={{ opacity: 0, scale: .8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, x: 60 }} transition={{ type: 'spring', stiffness: 400, damping: 26 }}><Icon name={kinds[c.value.type]} size={18} /><span>{c.label}</span><button className="icon" aria-label={`Quitar ${c.label}`} onClick={() => edit(changes.filter((x) => x.key !== c.key))}><Icon name="close" /></button></motion.div>)}</AnimatePresence>
+              <p className="muted">Puedes sumar otra: toca otra calle en el mapa.</p>
+            </div>}
+            {error && <p role="alert" className="error">{error}</p>}
+          </>}
+
+          {busy && <Loader progress={progress} step={step} />}
+
+          {result && <>
+            <section className={`verdict ${tone}`}>
+              {best && <b className="winner">Mejor de {rivals.length} en tiempo de viaje</b>}
+              <h2>{verdict}</h2>
+              <p>{result.title}</p>
+            </section>
+            {score && <div className={`score ${tone}`}>
+              <strong><CountUp value={score.score} /><small>/100</small></strong>
+              <span>Puntaje de impacto<small>50 es neutro · Riesgo {levelName[score.risk]} · Complejidad {levelName[score.complexity]}</small></span>
+            </div>}
+            <div className="kpi-cards">{metrics.slice(0, 3).map((m) => <article key={m.key}>
+              <span>{m.label}</span>
+              <strong><CountUp value={m.proposed} /> <small>{m.unit}</small></strong>
+              <em className={m.delta === 0 ? '' : m.improved ? 'good' : 'bad'}>{m.delta_pct == null ? '—' : `${m.delta_pct > 0 ? '▲ +' : m.delta_pct < 0 ? '▼ ' : ''}${m.delta_pct.toLocaleString('es-CL')}%`}</em>
+              <s>antes {m.baseline.toLocaleString('es-CL')} {m.unit}</s>
+            </article>)}</div>
+            <div className="block"><h2>Ver en el mapa</h2><Segmented value={view} options={[['baseline', 'Antes'], ['proposed', 'Después']]} onChange={setView} /></div>
+            <details><summary>Todos los indicadores</summary><Results metrics={metrics} /></details>
+            {score && score.rationale.length > 0 && <details><summary>Por qué este puntaje</summary><ul className="why">{score.rationale.map((r) => <li key={r}>{r}</li>)}</ul></details>}
+            <details><summary>Calles afectadas ({impacts.length})</summary><Impacts impacts={impacts} onSelect={select} /></details>
+            {history.length > 1 && <div className="block">
+              <h2>Alternativas probadas</h2>
+              {history.map((h) => <button key={h.id} className="street" aria-pressed={h.id === shown} onClick={() => setShown(h.id)}>
+                <span>{h.title}<small>{schedules.find(([v]) => v === h.period)?.[1]}</small></span>
+                <em className={travel(h)?.improved ? 'good' : 'bad'}>{travel(h)?.delta_pct}%</em>
+              </button>)}
+            </div>}
+          </>}
+
+          {stage < 2 && !busy && <details>
+            <summary>Origen de los datos y límites</summary>
+            <p>Exploración preliminar: modelo no calibrado; no reemplaza un estudio ni un IMIV.</p>
+            <p>La pregunta se interpreta por reglas (IA aún no conectada).</p>
+            <p>Buses: {buses.source}. Calles: OpenStreetMap. Semáforo J001311: listado UOCT (2023).</p>
+            <p>{isMock ? 'Cifras, fases, pistas y velocidades: supuestas.' : `Cifras del backend de simulación. Demanda: ${zone?.demand_profile}.`}</p>
+          </details>}
+        </motion.div>
+        </AnimatePresence>
+
+        {stage === 1 && !busy && <div className="foot"><button className="primary" disabled={!changes.length} onClick={run}>{changes.length ? `Simular propuesta (${changes.length})` : 'Elige una medida'}<Icon name="arrow" /></button></div>}
+        {result && <div className="foot two"><button onClick={adjust}>Ajustar</button><button className="primary" onClick={restart}>Nueva propuesta</button></div>}
+        </div>
+      </aside>
+
+      <div className="legend">{mode === 'bus' ? <span>Grosor = buses por hora · GTFS DTPM</span> : levels.map((l) => <span key={l.label}><i style={{ background: l.color }} />{l.label}</span>)}</div>
+    </>}
+  </main></MotionConfig>
+}

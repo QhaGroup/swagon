@@ -2,6 +2,19 @@
 
 Mapa de la zona, creación de escenarios, ejecución de simulaciones y visualización de resultados.
 
+React + TypeScript + Vite + MapLibre.
+
+    npm install
+    npm run dev      # http://localhost:5173
+    npm run build
+
+Por defecto usa datos ficticios. Para el backend real: copiar `.env.example` a `.env` y poner `VITE_USE_MOCK=false`.
+
+- `src/api/`  cliente real, simulado y tipos generados desde el contrato
+- `src/map/`  MapLibre
+- `src/components/`  componentes reutilizables
+- Actualizar tipos: `npx openapi-typescript ../contracts/simulation-api.yaml -o src/api/schema.d.ts`
+
 ## Integración
 
 - simulation-api: `http://localhost:8000/api/v1`. Contrato en [`../contracts/simulation-api.yaml`](../contracts/simulation-api.yaml)
@@ -13,3 +26,10 @@ Flujo: `GET /zones` → `GET /zones/{zone_id}/map` → `GET /interventions/catal
 Zonas: usar `GET /zones` (no hardcodear ids). Hoy existe `providencia-oriente` con red real de OSM; las zonas `demo-*` ya no se sirven.
 
 Ver el guion de demo en [`../docs/product-brief.md`](../docs/product-brief.md).
+
+## Pendiente
+- ai-service: la pregunta en texto se interpreta hoy por reglas (`src/ask.ts`).
+- El periodo (punta mañana, mediodía, tarde) solo funciona con datos ficticios.
+- `src/data/buses.json` va vacío hasta revisar las condiciones de uso del GTFS.
+- Los componentes de `src/components/reactbits/` tienen licencia propia (ver `LICENSE.md` en esa carpeta).
+
