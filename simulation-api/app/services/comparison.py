@@ -3,6 +3,8 @@
 Todo es determinista: la IA explica estos números, no los inventa.
 """
 
+from statistics import mean, median
+
 from sqlmodel import Session
 
 from app.catalog import COMPLEXITY_BY_TYPE
@@ -22,6 +24,8 @@ from app.schemas import (
     Metric,
     RunStatus,
     SpeedLimitIntervention,
+    TripAnalysis,
+    TripGroup,
 )
 from app.services.scenarios import get_row, latest_run
 from app.zone import Zone, ZoneRegistry
@@ -35,6 +39,17 @@ SECONDARY_THRESHOLD = 0.15
 RISK_LOW_MAX, RISK_MEDIUM_MAX = 2, 5
 METRIC_CLIP_PCT = 20.0  # un cambio de ±20% en una métrica ya es "máximo" para el score
 LEVELS = ["low", "medium", "high"]
+# Comparación pareada: un viaje "cambia" si varía más que max(15 s, 10%).
+TRIP_MIN_DELTA_S, TRIP_MIN_DELTA_PCT = 15.0, 0.10
+MIN_GROUP_TRIPS = 30
+# Buses: ~10 por semilla en la demanda actual (~28 en 3 semillas). Es el grupo que importa para la pista bus.
+MIN_BUS_TRIPS = 20
+# Con la red real la mediana por viaje es 0 (la mayoría no cambia): las reglas usan el balance
+# (fracción que empeora - fracción que mejora), no la mediana.
+GROUP_DIVERGENCE_SHARE = 0.10
+SIMPSON_MARGIN = 0.02
+MAX_STREET_GROUPS = 5
+LOST_TRIPS_WARN = 0.05  # >5% de los viajes de baseline que ya no terminan (neto de los que ahora sí terminan)
 
 
 def compare(session: Session, zones: ZoneRegistry, scenario_id: str) -> Comparison:
@@ -63,6 +78,11 @@ def compare(session: Session, zones: ZoneRegistry, scenario_id: str) -> Comparis
         _intervened_edges(interventions),
     )
 
+    trip_analysis = _trip_analysis(zone, baseline_run.trips, proposed_run.trips, metrics)
+    score = _impact_score(metrics, edge_impacts, interventions)
+    if trip_analysis and trip_analysis.warnings:
+        score.rationale.append(trip_analysis.warnings[0])
+
     return Comparison(
         scenario=ComparisonScenario(
             id=scenario.id, zone_id=scenario.zone_id, name=scenario.name, interventions=interventions
@@ -70,8 +90,9 @@ def compare(session: Session, zones: ZoneRegistry, scenario_id: str) -> Comparis
         baseline_run_id=baseline_run.id,
         proposed_run_id=proposed_run.id,
         metrics=metrics,
-        impact_score=_impact_score(metrics, edge_impacts, interventions),
+        impact_score=score,
         edge_impacts=edge_impacts,
+        trip_analysis=trip_analysis,
     )
 
 
@@ -195,3 +216,119 @@ def _impact_score(
         worsened_edges=len(secondary),
         rationale=rationale,
     )
+
+
+# ---------- Comparación pareada por viaje ----------
+
+
+def _trip_analysis(
+    zone: Zone, baseline: dict | None, proposed: dict | None, metrics: list[ComparisonMetric]
+) -> TripAnalysis | None:
+    """Empareja (semilla, vehículo) entre baseline y propuesto. None si algún run no guardó viajes.
+
+    El promedio de la zona solo cuenta viajes terminados: si una medida deja vehículos atascados, esos
+    viajes largos salen del promedio y este puede mejorar aunque la medida empeore las cosas.
+    """
+    if not baseline or not proposed:
+        return None
+    pairs = []  # (duración base, duración propuesta, clase, calle de origen)
+    base_done = lost = new = 0
+    for seed, b_trips in baseline.items():
+        p_trips = proposed.get(str(seed), {})
+        base_done += len(b_trips)
+        for veh, (b_dur, cls, origin) in b_trips.items():
+            p = p_trips.get(veh)
+            if p is None:
+                lost += 1
+            else:
+                pairs.append((b_dur, p[0], cls, origin))
+        new += sum(1 for veh in p_trips if veh not in b_trips)
+    if not pairs:
+        return None
+
+    overall = _stats(pairs)
+    groups = _trip_groups(zone, pairs)
+    travel = next((m for m in metrics if m.key == "avg_travel_time"), None)
+    warnings = _trip_warnings(overall, groups, lost, new, base_done, travel)
+    return TripAnalysis(
+        paired_trips=len(pairs),
+        lost_trips=lost,
+        new_trips=new,
+        median_delta_s=overall["median_delta_s"],
+        mean_delta_s=overall["mean_delta_s"],
+        median_delta_pct=overall["median_delta_pct"],
+        share_worse=overall["share_worse"],
+        share_better=overall["share_better"],
+        groups=groups,
+        warnings=warnings,
+    )
+
+
+def _stats(pairs: list[tuple]) -> dict:
+    deltas = [p - b for b, p, *_ in pairs]
+    n = len(pairs)
+    worse = sum(1 for b, p, *_ in pairs if p - b > max(TRIP_MIN_DELTA_S, TRIP_MIN_DELTA_PCT * b))
+    better = sum(1 for b, p, *_ in pairs if b - p > max(TRIP_MIN_DELTA_S, TRIP_MIN_DELTA_PCT * b))
+    pcts = [(p - b) / b * 100 for b, p, *_ in pairs if b > 0]
+    return {
+        "median_delta_s": round(median(deltas), 1),
+        "median_delta_pct": round(median(pcts), 1) if pcts else None,
+        "mean_delta_s": round(mean(deltas), 1),
+        "share_worse": round(worse / n, 3),
+        "share_better": round(better / n, 3),
+    }
+
+
+def _trip_groups(zone: Zone, pairs: list[tuple]) -> list[TripGroup]:
+    def group(key: str, label: str, items: list[tuple]) -> TripGroup:
+        s = _stats(items)
+        return TripGroup(
+            key=key, label=label, paired_trips=len(items), median_delta_s=s["median_delta_s"],
+            mean_delta_s=s["mean_delta_s"], median_delta_pct=s["median_delta_pct"],
+            share_worse=s["share_worse"], share_better=s["share_better"],
+        )  # fmt: skip
+
+    groups = []
+    for key, label, code in (("car", "Autos", "c"), ("bus", "Buses", "b")):
+        items = [t for t in pairs if t[2] == code]
+        if len(items) >= (MIN_BUS_TRIPS if code == "b" else MIN_GROUP_TRIPS):
+            groups.append(group(key, label, items))
+
+    by_street: dict[str, list[tuple]] = {}
+    for t in pairs:
+        name = zone.edges.get(t[3], {}).get("name")
+        if name:
+            by_street.setdefault(name, []).append(t)
+    streets = sorted((kv for kv in by_street.items() if len(kv[1]) >= MIN_GROUP_TRIPS), key=lambda kv: -len(kv[1]))
+    groups += [group(f"street:{name}", f"Salen de {name}", items) for name, items in streets[:MAX_STREET_GROUPS]]
+    return groups
+
+
+def _trip_warnings(
+    overall: dict, groups: list[TripGroup], lost: int, new: int, base_done: int, travel: ComparisonMetric | None
+) -> list[str]:
+    warnings = []
+    balance = overall["share_worse"] - overall["share_better"]
+    if travel and travel.improved and (overall["mean_delta_s"] > 0 or balance > SIMPSON_MARGIN):
+        warnings.append(
+            "El promedio de la zona mejora, pero los mismos viajes comparados uno a uno empeoran: "
+            "el promedio esconde viajes que no terminaron."
+        )
+    # Neto: con la red saturada, ~4% de los viajes cambia de lado por puro caos aun sin efecto real
+    # (medido con SUMO: semáforo casi neutro => 302 perdidos y 402 nuevos de ~8000).
+    net_lost = lost - new
+    if base_done and net_lost / base_done > LOST_TRIPS_WARN:
+        warnings.append(f"{net_lost} viajes que terminaban en la situación actual ya no alcanzan a terminar.")
+    for g in groups:
+        g_balance = g.share_worse - g.share_better
+        if g_balance >= GROUP_DIVERGENCE_SHARE and balance <= 0:
+            warnings.append(
+                f"{g.label}: {round(g.share_worse * 100)}% de los viajes empeora "
+                f"(solo {round(g.share_better * 100)}% mejora), aunque en el total no empeora."
+            )
+        elif g_balance <= -GROUP_DIVERGENCE_SHARE and balance >= 0:
+            warnings.append(
+                f"{g.label}: {round(g.share_better * 100)}% de los viajes mejora "
+                f"(solo {round(g.share_worse * 100)}% empeora), aunque en el total no mejora."
+            )
+    return warnings

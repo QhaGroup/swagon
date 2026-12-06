@@ -30,3 +30,21 @@ def wait_done(client: TestClient, run_id: str, timeout: float = 5.0) -> dict:
             return run
         time.sleep(0.05)
     raise AssertionError(f"run {run_id} did not finish")
+
+
+@pytest.fixture
+def trip_zone():
+    """Zona mínima para el análisis de viajes: solo necesita `edges` con nombre."""
+    from types import SimpleNamespace
+
+    return SimpleNamespace(edges={"a1": {"name": "Alameda"}, "a2": {"name": "Alameda"}, "p1": {"name": "Providencia"}})
+
+
+@pytest.fixture
+def make_trips():
+    """Construye registros {semilla: {veh: [dur, clase, origen]}} a partir de (id, dur, clase, origen)."""
+
+    def build(rows, seed="42"):
+        return {seed: {veh: [dur, cls, origin] for veh, dur, cls, origin in rows}}
+
+    return build

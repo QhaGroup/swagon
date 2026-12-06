@@ -60,7 +60,7 @@ class FakeEngine(SimulationEngine):
         self.delay_s = delay_s
 
     def fingerprint(self, zone_id: str) -> str:
-        return "fake-v2"
+        return "fake-v3"
 
     def run(self, spec: SimulationSpec, on_progress: ProgressCallback) -> SimulationOutput:
         steps = 10
@@ -86,7 +86,33 @@ class FakeEngine(SimulationEngine):
                 values[key] *= rng.uniform(0.99, 1.01)
 
         metrics = [build_metric(k, v) for k, v in values.items()]
-        return SimulationOutput(metrics=metrics, edge_metrics=self._edge_metrics(zone, spec, rng))
+        return SimulationOutput(
+            metrics=metrics,
+            edge_metrics=self._edge_metrics(zone, spec, rng),
+            trips=self._trips(zone, spec, values["avg_travel_time"] / (BASELINE["avg_travel_time"] * load)),
+        )
+
+    # ---------- Viajes por vehículo (comparación pareada) ----------
+
+    def _trips(self, zone: Zone, spec: SimulationSpec, factor: float) -> dict[int, dict[str, list]]:
+        """Mismos vehículos (ids, origen, clase, duración base) en todos los runs de una zona; solo cambia
+        la duración por el efecto de las intervenciones. Con intervenciones, ~8% de los viajes no termina (si empeora)."""
+        edges = sorted(zone.edges) or ["edge"]
+        trips: dict[int, dict[str, list]] = {}
+        for seed in (42, 43, 44):
+            base_rng = _rng(spec.zone_id, "trips", seed)
+            effect_rng = _rng(spec.zone_id, "effect", seed, [iv.model_dump(exclude={"summary"}) for iv in spec.interventions])
+            seed_trips: dict[str, list] = {}
+            for i in range(300):
+                bus = i % 25 == 0
+                base = base_rng.uniform(120, 420) * (1.2 if bus else 1.0)
+                origin = base_rng.choice(edges)
+                noise = effect_rng.uniform(0.9, 1.1) if spec.interventions else 1.0
+                lost = bool(spec.interventions) and factor > 1 and effect_rng.random() < 0.08
+                if not lost:
+                    seed_trips[f"veh{i}"] = [round(base * factor * noise, 1), "b" if bus else "c", origin]
+            trips[seed] = seed_trips
+        return trips
 
     # ---------- Métricas globales ----------
 

@@ -21,6 +21,11 @@ info:
     - `POST /assistant/ask`: pregunta en lenguaje natural; simulation-api la reenvía al servicio de IA y,
       si no responde, contesta con un fallback determinista (`source: fallback`).
     - `ZoneInfo.assumptions`: supuestos y procedencia de los datos de la zona.
+    - `Comparison.trip_analysis` (nullable): comparación pareada por viaje (mismos vehículos en baseline y
+      propuesto). Existe por sesgo de composición: los promedios de la zona solo cuentan viajes terminados,
+      así que una medida que deja vehículos atascados puede "mejorar" el promedio (paradoja de Simpson).
+      Incluye viajes perdidos, mediana, desglose por tipo de vehículo / calle de origen y `warnings`.
+      Es `null` en runs antiguos sin registro de viajes.
 
     **Convenciones**
     - Base path: `/api/v1`
@@ -1047,3 +1052,44 @@ components:
         edge_impacts:
           type: array
           items: { $ref: "#/components/schemas/EdgeImpact" }
+        trip_analysis:
+          description: Comparación pareada por viaje; null si los runs no guardaron viajes.
+          oneOf:
+            - $ref: "#/components/schemas/TripAnalysis"
+            - type: "null"
+
+    TripGroup:
+      type: object
+      required: [key, label, paired_trips, median_delta_s, mean_delta_s, median_delta_pct, share_worse, share_better]
+      properties:
+        key: { type: string, description: "'car', 'bus' o 'street:<nombre>'" }
+        label: { type: string }
+        paired_trips: { type: integer }
+        median_delta_s: { type: number, description: Mediana de (propuesto - base) en segundos; >0 empeora }
+        mean_delta_s: { type: number, description: Promedio de (propuesto - base) en segundos; >0 empeora }
+        median_delta_pct: { type: [number, "null"], description: Mediana del cambio relativo (%) de cada viaje }
+        share_worse: { type: number, minimum: 0, maximum: 1, description: Fracción de viajes que empeoran más de max(15 s, 10%) }
+        share_better: { type: number, minimum: 0, maximum: 1, description: Fracción de viajes que mejoran más de max(15 s, 10%) }
+
+    TripAnalysis:
+      type: object
+      description: |
+        Comparación pareada por vehículo (misma semilla, mismo id). Corrige el sesgo de composición del
+        promedio, que solo cuenta viajes terminados.
+      required: [paired_trips, lost_trips, new_trips, median_delta_s, mean_delta_s, median_delta_pct, share_worse, share_better, groups, warnings]
+      properties:
+        paired_trips: { type: integer, description: Viajes terminados en ambos escenarios }
+        lost_trips: { type: integer, description: Terminaban en baseline y ya no terminan en el propuesto }
+        new_trips: { type: integer, description: No terminaban en baseline y sí en el propuesto }
+        median_delta_s: { type: number }
+        mean_delta_s: { type: number }
+        median_delta_pct: { type: [number, "null"] }
+        share_worse: { type: number, minimum: 0, maximum: 1 }
+        share_better: { type: number, minimum: 0, maximum: 1 }
+        groups:
+          type: array
+          items: { $ref: "#/components/schemas/TripGroup" }
+        warnings:
+          type: array
+          items: { type: string }
+          description: Avisos deterministas en español (promedio engañoso, viajes perdidos, grupos que divergen)

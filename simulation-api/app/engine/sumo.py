@@ -75,7 +75,7 @@ class SumoEngine(SimulationEngine):
             files += [cfg.parent / r.strip() for r in routes.get("value").split(",") if r.strip()]
         key = tuple((str(f), f.stat().st_mtime_ns, f.stat().st_size) for f in files if f.exists())
         if self._fp_cache.get(zone_id, (None,))[0] != key:
-            h = hashlib.sha1(f"seed={SEED};reps={self.replications}".encode())
+            h = hashlib.sha1(f"seed={SEED};reps={self.replications};trips=v1".encode())
             for f in files:
                 if f.exists():
                     h.update(f.read_bytes())
@@ -141,7 +141,7 @@ class SumoEngine(SimulationEngine):
         started = time.monotonic()
         try:
             self._simulate(traci, cmd, label, spec, on_progress, started, run_dir / "sumo.log")
-            output = self._parse_outputs(spec.zone_id, cfg, out)
+            output = self._parse_outputs(spec.zone_id, cfg, out, seed)
             log.info(
                 "SUMO run %s/%s seed=%s done in %.1fs (teleports=%s)",
                 spec.zone_id, spec.scenario_id, seed, time.monotonic() - started, _teleports(out["stats"]),
@@ -182,12 +182,20 @@ class SumoEngine(SimulationEngine):
 
     # ---------- Outputs -> métricas ----------
 
-    def _parse_outputs(self, zone_id: str, cfg: Path, out: dict[str, Path]) -> SimulationOutput:
+    def _parse_outputs(self, zone_id: str, cfg: Path, out: dict[str, Path], seed: int = SEED) -> SimulationOutput:
         durations, waits, speeds, co2_mg = [], [], [], 0.0
+        trips: dict[str, list] = {}
         for _, el in ET.iterparse(out["tripinfo"]):
             if el.tag == "tripinfo":
                 d = float(el.get("duration"))
                 durations.append(d)
+                # Registro compacto por viaje para la comparación pareada (mismo vehículo en ambos runs).
+                lane = el.get("departLane", "")
+                trips[el.get("id")] = [
+                    round(d, 1),
+                    "b" if "bus" in el.get("vType", "") else "c",
+                    lane.rsplit("_", 1)[0] if "_" in lane else lane,
+                ]
                 waits.append(float(el.get("waitingTime")))
                 if d > 0:
                     speeds.append(float(el.get("routeLength")) / d * 3.6)
@@ -225,7 +233,9 @@ class SumoEngine(SimulationEngine):
             build_metric("pending_trips", pending),
             build_metric("co2_total", co2_mg / 1e6),
         ]
-        return SimulationOutput(metrics=metrics, edge_metrics=self._edge_metrics(zone_id, cfg, out["edges"]))
+        return SimulationOutput(
+            metrics=metrics, edge_metrics=self._edge_metrics(zone_id, cfg, out["edges"]), trips={seed: trips}
+        )
 
     def _edge_metrics(self, zone_id: str, cfg: Path, edges_file: Path) -> list[EdgeMetrics]:
         limits = self._speed_limits(zone_id, cfg)
@@ -339,7 +349,10 @@ def _average(outputs: list[SimulationOutput]) -> SimulationOutput:
                 vehicles=round(sum(e.vehicles for e in items) / n),
             )
         )
-    return SimulationOutput(metrics=metrics, edge_metrics=edges)
+    trips: dict[int, dict[str, list]] = {}
+    for o in outputs:
+        trips.update(o.trips or {})  # una entrada por semilla
+    return SimulationOutput(metrics=metrics, edge_metrics=edges, trips=trips or None)
 
 
 def _teleports(stats_file: Path) -> str:

@@ -95,6 +95,7 @@ docs/
 - **Caché con fingerprint**: cada run guarda un hash de la red + demanda de la zona. Si se recalibra la demanda, los resultados viejos dejan de servirse y la comparación exige baseline y propuesta con la misma versión (si no, `409`).
 - **Réplicas**: cada simulación SUMO corre N semillas en paralelo y se promedia; sin eso, el ruido de la red saturada tapaba el efecto de las intervenciones (detalle en `docs/architecture.md`).
 - **Impact Score determinista** (`services/comparison.py`): la IA lo explica, no lo calcula.
+- **Comparación pareada por viaje** (`trip_analysis`): el promedio de la zona solo cuenta viajes terminados, así que una medida mala (ej. cerrar una pista) puede dejar vehículos atascados y *mejorar* el promedio (paradoja de Simpson / sesgo de composición). Por eso cada run guarda la duración de cada viaje por semilla y la comparación empareja el mismo vehículo en baseline y propuesto: viajes perdidos, mediana, % que empeora/mejora, desglose por autos/buses y calle de origen, y `warnings` deterministas. Es `null` en runs antiguos (el fingerprint cambió, así que se vuelven a simular al arrancar).
 - **Efectos secundarios**: la comparación incluye `edge_impacts` (calles que mejoran/empeoran).
 - **Engine fake determinista**: mismas intervenciones → mismos números. Es el respaldo de la demo.
 - Las zonas `demo-*` ficticias quedaron solo para los tests; la API sirve las zonas reales de `app/data/zones/`.
