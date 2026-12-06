@@ -17,6 +17,7 @@ import { buses } from './data/buses'
 import { Icon } from './components/Icon'
 import { Logo } from './components/Logo'
 import { Loader } from './components/Loader'
+import { Pitch } from './components/Pitch'
 import SpotlightCard from './components/reactbits/SpotlightCard'
 import type { IconName } from './components/icons'
 import { levels, levelOf } from './levels'
@@ -217,12 +218,13 @@ export default function App() {
         <div className="hero">
         <Logo size={64} />
         {zones.length < 2 && <span className="eyebrow"><Icon name="pin" size={14} />{data.zone.name}</span>}
-        <h1>Prueba un cambio en la calle antes de hacerlo</h1>
-        <p>Toca una calle, cámbiale algo y mira qué pasa.</p>
+        <h1 className="sr">Swagon: prueba un cambio en la calle antes de hacerlo</h1>
         {zones.length > 1 ? <ZoneCards zones={zones} onPick={(id) => { setIntro(false); changeZone(id) }} />
           : <button className="primary" autoFocus onClick={() => setIntro(false)}>Comenzar<Icon name="arrow" /></button>}
+        <p className="hint">Toca una calle, cámbiale algo y mira qué pasa.</p>
         {isMock && <small>Versión de demostración: las cifras de tráfico son ficticias.</small>}
       </div></motion.div>
+      <Pitch />
     </motion.div>}</AnimatePresence>
     {!intro && <>
       <header className="topbar">
