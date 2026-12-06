@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Digital Twin Movilidad - Simulation API
-  version: 0.4.0
+  version: 0.5.0
   description: |
     API del backend de simulación (FastAPI + SUMO).
 
@@ -26,6 +26,10 @@ info:
       así que una medida que deja vehículos atascados puede "mejorar" el promedio (paradoja de Simpson).
       Incluye viajes perdidos, mediana, desglose por tipo de vehículo / calle de origen y `warnings`.
       Es `null` en runs antiguos sin registro de viajes.
+
+    **Changelog 0.5.0** (aditivo, no rompe)
+    - `GET /scenarios/{scenario_id}/report?format=pdf|html`: informe del escenario (resumen, mapa de impacto,
+      métricas, calles, análisis por viaje, supuestos). PDF descargable o HTML autocontenido.
 
     **Convenciones**
     - Base path: `/api/v1`
@@ -510,6 +514,45 @@ paths:
                     is_intervened: false
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/RunNotDone" }
+
+  /scenarios/{scenario_id}/report:
+    parameters:
+      - $ref: "#/components/parameters/ScenarioId"
+    get:
+      tags: [scenarios]
+      operationId: getScenarioReport
+      summary: Informe del escenario contra su baseline (PDF o HTML)
+      description: |
+        Mismo contenido que `getComparison` más mapa de impacto, resumen automático (determinista, sin llamar a la IA),
+        recomendación y supuestos de la zona.
+
+        - `format=pdf` (default): `Content-Disposition: attachment; filename="swagon-<nombre-del-escenario>.pdf"`.
+          Si el servidor no tiene las librerías de WeasyPrint responde 501 `PDF_UNAVAILABLE`.
+        - `format=html`: documento autocontenido (CSS inline), siempre disponible.
+        - 422 si el escenario es el baseline (no hay nada que comparar) o `format` es inválido.
+      parameters:
+        - name: format
+          in: query
+          required: false
+          schema: { type: string, enum: [pdf, html], default: pdf }
+      responses:
+        "200":
+          description: Informe
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+            text/html:
+              schema: { type: string }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/RunNotDone" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "501":
+          description: PDF no disponible en este servidor (faltan librerías del sistema); usar `format=html`
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example:
+                error: { code: PDF_UNAVAILABLE, message: "El PDF no está disponible en este servidor. Usa format=html o corre la API en Docker." }
 
   /assistant/ask:
     post:

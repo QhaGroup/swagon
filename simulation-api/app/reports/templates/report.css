@@ -1,0 +1,39 @@
+/* Diseño provisional: se puede reemplazar entero por el CSS de diseño. */
+@page {
+  size: A4;
+  margin: 18mm 15mm 20mm 15mm;
+  @bottom-left { content: "Swagon · Informe de escenario"; font-size: 8pt; color: #6b7280; }
+  @bottom-right { content: "Página " counter(page) " de " counter(pages); font-size: 8pt; color: #6b7280; }
+}
+:root { --ink: #1b2430; --muted: #6b7280; --line: #e5e7eb; --good: #0f7f70; --bad: #b83232; --accent: #1b2430; --bg-soft: #f4f6f8; }
+* { box-sizing: border-box; }
+body { font-family: "DejaVu Sans", "Helvetica Neue", Arial, sans-serif; font-size: 9.5pt; line-height: 1.45; color: var(--ink); margin: 0; }
+h1 { font-size: 22pt; margin: 0 0 4pt; }
+h2 { font-size: 13pt; margin: 0 0 8pt; padding-bottom: 4pt; border-bottom: 2px solid var(--ink); }
+h3 { font-size: 10.5pt; margin: 12pt 0 4pt; }
+section { margin-bottom: 18pt; }
+section.page-break { break-before: page; }
+.muted { color: var(--muted); }
+.kicker { text-transform: uppercase; letter-spacing: .08em; font-size: 8pt; color: var(--muted); }
+.cover-meta { margin: 6pt 0 14pt; color: var(--muted); }
+.cards { display: flex; gap: 8pt; margin: 10pt 0; }
+.card { flex: 1; border: 1px solid var(--line); border-radius: 6pt; padding: 8pt 10pt; background: var(--bg-soft); break-inside: avoid; }
+.card .label { font-size: 8pt; color: var(--muted); text-transform: uppercase; }
+.card .value { font-size: 20pt; font-weight: bold; }
+.card .value small { font-size: 9pt; font-weight: normal; color: var(--muted); }
+.box { border: 1px solid var(--line); border-left: 4px solid var(--ink); border-radius: 4pt; padding: 8pt 10pt; margin: 10pt 0; background: var(--bg-soft); break-inside: avoid; }
+.box.warn { border-left-color: #c77d0a; background: #fff8ec; }
+.box.not { border-left-color: var(--bad); background: #fdf2f2; }
+.box ul { margin: 4pt 0 0; padding-left: 14pt; }
+table { width: 100%; border-collapse: collapse; margin: 6pt 0; break-inside: avoid; }
+th, td { text-align: left; padding: 4pt 6pt; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 8pt; text-transform: uppercase; color: var(--muted); }
+td.n, th.n { text-align: right; white-space: nowrap; }
+tr { break-inside: avoid; }
+.good { color: var(--good); font-weight: bold; }
+.bad { color: var(--bad); font-weight: bold; }
+.map { text-align: center; break-inside: avoid; }
+.map svg { width: 100%; height: auto; border: 1px solid var(--line); background: #fff; }
+.legend { display: flex; flex-wrap: wrap; gap: 4pt 14pt; margin-top: 6pt; font-size: 8.5pt; }
+.legend i { display: inline-block; width: 18pt; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: 4pt; }
+.legend i.dot { width: 7pt; height: 7pt; border: 1px solid var(--ink); border-radius: 50%; background: #f2b705; }

@@ -123,6 +123,19 @@ curl -s localhost:8000/api/v1/assistant/ask -H 'content-type: application/json' 
   -d '{"question":"¿Qué pasa?","zone_id":"providencia-oriente","scenario_id":"<id>"}'
 ```
 
+## Informe (`GET /api/v1/scenarios/{id}/report?format=pdf|html`)
+
+Informe del escenario contra su baseline (resumen, mapa de impacto, métricas, calles, análisis por viaje, supuestos).
+`html` siempre funciona; `pdf` (default) se renderiza con WeasyPrint desde el mismo HTML y se descarga como
+`swagon-<nombre>.pdf`. Sin las librerías del sistema responde 501 `PDF_UNAVAILABLE`. Baseline -> 422, sin run terminado -> 409.
+
+- **Iterar el diseño**: abrir `http://localhost:8000/api/v1/scenarios/<id>/report?format=html` en el navegador y recargar.
+- **PDF**: en Docker funciona (el Dockerfile instala pango). En el Mac solo con `brew install pango`.
+- **Dónde está**: `app/reports/templates/report.html.j2` + `report.css` (se inlinea al renderizar). El contrato de
+  variables está en el comentario al inicio de la plantilla; el HTML de un diseñador puede reemplazarla mientras
+  use esas variables. Datos en `app/reports/data.py`, mapa SVG en `app/reports/map_svg.py`.
+- La explicación es el resumen determinista del asistente (no llama a la IA externa).
+
 ## Pendiente
 
 - [x] `SumoEngine` real

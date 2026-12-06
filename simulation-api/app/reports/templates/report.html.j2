@@ -1,0 +1,168 @@
+{#
+  CONTRATO DE DATOS DEL INFORME (objeto `d` = app.reports.data.ReportData; `css` y `colors` los pone render.py).
+  Para reemplazar el diseño basta con mantener estas variables:
+
+  d.scenario_name, d.scenario_description, d.zone_name, d.demand_profile, d.generated_at (texto ya en español)
+  d.interventions[]: .type_label, .summary
+  d.comparison.impact_score: .score (0-100, 50 neutro), .stars (1-5), .complexity/.risk ("low"|"medium"|"high"),
+                             .worsened_edges, .rationale[]
+  d.comparison.metrics[]: .label, .unit, .baseline, .proposed, .delta, .delta_pct (puede ser None), .improved, .better
+  d.comparison.edge_impacts[]: .name (puede ser None), .edge_id, .effect ("improved"|"worsened"), .is_intervened,
+                               .baseline_congestion, .proposed_congestion (0-1), .delta_congestion,
+                               .baseline_speed_kmh, .proposed_speed_kmh, .delta_speed_kmh
+  d.comparison.trip_analysis (puede ser None): .paired_trips, .lost_trips, .new_trips, .mean_delta_s, .median_delta_s,
+                               .share_worse, .share_better (fracciones 0-1), .warnings[],
+                               .groups[]: .label, .paired_trips, .mean_delta_s, .median_delta_pct, .share_worse, .share_better
+  d.map_svg (SVG como string, usar con |safe), colors.{improved,worsened,intervened,other} (colores del mapa)
+  d.explanation, d.explanation_source, d.recommendation, d.assumptions[]
+
+  Filtros: num(decimales) -> 1.234,5 | signed(decimales) -> +1,5 / −1,5 | arrow -> ▲/▼ | pct(decimales) sobre fracción 0-1.
+#}
+{%- set levels = {"low": "Baja", "medium": "Media", "high": "Alta"} -%}
+{%- set risks = {"low": "Bajo", "medium": "Medio", "high": "Alto"} -%}
+{%- set ta = d.comparison.trip_analysis -%}
+{%- set sc = d.comparison.impact_score -%}
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Informe Swagon · {{ d.scenario_name }}</title>
+<style>{{ css|safe }}</style>
+</head>
+<body>
+
+<section>
+  <div class="kicker">Swagon · Gemelo digital de movilidad</div>
+  <h1>{{ d.scenario_name }}</h1>
+  <div class="cover-meta">{{ d.zone_name }} · {{ d.demand_profile }}<br>Generado el {{ d.generated_at }}</div>
+  {% if d.scenario_description %}<p>{{ d.scenario_description }}</p>{% endif %}
+
+  <h3>Intervenciones evaluadas</h3>
+  <ul>{% for iv in d.interventions %}<li><strong>{{ iv.type_label }}:</strong> {{ iv.summary }}</li>{% endfor %}</ul>
+
+  <h2>1. Resumen ejecutivo</h2>
+  <div class="cards">
+    <div class="card"><div class="label">Impact Score</div>
+      <div class="value">{{ sc.score }}<small> / 100</small></div>
+      <div class="muted">50 = neutro · &gt;50 mejora · &lt;50 empeora</div></div>
+    <div class="card"><div class="label">Valoración</div>
+      <div class="value" aria-label="{{ sc.stars }} de 5 estrellas">{{ "★" * sc.stars }}{{ "☆" * (5 - sc.stars) }}</div>
+      <div class="muted">{{ sc.stars }} de 5</div></div>
+    <div class="card"><div class="label">Complejidad</div><div class="value">{{ levels[sc.complexity] }}</div>
+      <div class="muted">de implementación</div></div>
+    <div class="card"><div class="label">Riesgo</div><div class="value">{{ risks[sc.risk] }}</div>
+      <div class="muted">{{ sc.worsened_edges }} calle(s) empeoran</div></div>
+  </div>
+  <h3>Por qué este puntaje</h3>
+  <ul>{% for r in sc.rationale %}<li>{{ r }}</li>{% endfor %}</ul>
+  {% if ta and ta.warnings %}
+  <div class="box warn"><strong>⚠ Advertencias sobre los promedios</strong>
+    <ul>{% for w in ta.warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>
+  {% endif %}
+</section>
+
+<section class="page-break">
+  <h2>2. Mapa de impacto</h2>
+  <div class="map">{{ d.map_svg|safe }}</div>
+  <div class="legend">
+    <span><i style="border-color:{{ colors.intervened }}; border-top-width:5px"></i>Calle intervenida</span>
+    <span><i style="border-color:{{ colors.worsened }}"></i>▲ Empeora (más congestión)</span>
+    <span><i style="border-color:{{ colors.improved }}"></i>▼ Mejora (menos congestión)</span>
+    <span><i style="border-color:{{ colors.other }}"></i>Sin cambio significativo</span>
+    <span><i class="dot"></i>Semáforo</span>
+  </div>
+</section>
+
+<section>
+  <h2>3. Métricas globales</h2>
+  <table>
+    <thead><tr><th>Métrica</th><th class="n">Base</th><th class="n">Propuesto</th><th class="n">Cambio</th><th class="n">Cambio %</th><th>Resultado</th></tr></thead>
+    <tbody>
+    {% for m in d.comparison.metrics %}
+      <tr>
+        <td>{{ m.label }} <span class="muted">({{ m.unit }})</span></td>
+        <td class="n">{{ m.baseline|num(1) }}</td>
+        <td class="n">{{ m.proposed|num(1) }}</td>
+        <td class="n">{{ m.delta|arrow }} {{ m.delta|signed(1) }}</td>
+        <td class="n">{% if m.delta_pct is none %}—{% else %}{{ m.delta_pct|signed(1) }} %{% endif %}</td>
+        <td>{% if m.delta == 0 %}Sin cambio{% elif m.improved %}<span class="good">✔ Mejora</span>{% else %}<span class="bad">✖ Empeora</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>4. Efectos por calle</h2>
+  {% if d.comparison.edge_impacts %}
+  <table>
+    <thead><tr><th>Calle</th><th>Efecto</th><th class="n">Congestión base</th><th class="n">Congestión propuesta</th><th class="n">Velocidad base (km/h)</th><th class="n">Velocidad propuesta (km/h)</th></tr></thead>
+    <tbody>
+    {% for e in d.comparison.edge_impacts %}
+      <tr>
+        <td>{{ e.name or e.edge_id }}{% if e.is_intervened %} <span class="muted">(intervenida)</span>{% else %}{% if e.effect == "worsened" %} <span class="muted">(efecto secundario)</span>{% endif %}{% endif %}</td>
+        <td>{% if e.effect == "worsened" %}<span class="bad">▲ Empeora</span>{% else %}<span class="good">▼ Mejora</span>{% endif %}</td>
+        <td class="n">{{ (e.baseline_congestion * 100)|num(0) }} %</td>
+        <td class="n">{{ (e.proposed_congestion * 100)|num(0) }} % ({{ (e.delta_congestion * 100)|signed(0) }} pts)</td>
+        <td class="n">{{ e.baseline_speed_kmh|num(1) }}</td>
+        <td class="n">{{ e.proposed_speed_kmh|num(1) }} ({{ e.delta_speed_kmh|signed(1) }})</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted">Solo calles con cambio de congestión de 5 puntos o más y tráfico suficiente; máximo 20.</p>
+  {% else %}
+  <p>No se detectan calles con cambios significativos.</p>
+  {% endif %}
+</section>
+
+{% if ta %}
+<section>
+  <h2>5. Análisis viaje por viaje</h2>
+  <p>Compara los <em>mismos vehículos</em> en el escenario base y en el propuesto, para no confundir una mejora real con un cambio en qué viajes alcanzan a terminar.</p>
+  <div class="cards">
+    <div class="card"><div class="label">Viajes pareados</div><div class="value">{{ ta.paired_trips|num }}</div></div>
+    <div class="card"><div class="label">Viajes perdidos</div><div class="value">{{ ta.lost_trips|num }}</div><div class="muted">terminaban en la base y ya no</div></div>
+    <div class="card"><div class="label">Viajes nuevos</div><div class="value">{{ ta.new_trips|num }}</div><div class="muted">no terminaban y ahora sí</div></div>
+  </div>
+  <p>Cambio medio por viaje: <strong>{{ ta.mean_delta_s|arrow }} {{ ta.mean_delta_s|signed(1) }} s</strong> (mediana {{ ta.median_delta_s|signed(1) }} s; positivo = el viaje demora más).
+     Empeoran <strong>{{ ta.share_worse|pct(1) }}</strong> de los viajes y mejoran <strong>{{ ta.share_better|pct(1) }}</strong> (cambio mayor a 15 s y 10 %).</p>
+  {% if ta.groups %}
+  <table>
+    <thead><tr><th>Grupo</th><th class="n">Viajes</th><th class="n">Cambio medio (s)</th><th class="n">Cambio mediano %</th><th class="n">Empeoran</th><th class="n">Mejoran</th></tr></thead>
+    <tbody>
+    {% for g in ta.groups %}
+      <tr><td>{{ g.label }}</td><td class="n">{{ g.paired_trips|num }}</td>
+        <td class="n">{{ g.mean_delta_s|arrow }} {{ g.mean_delta_s|signed(1) }}</td>
+        <td class="n">{% if g.median_delta_pct is none %}—{% else %}{{ g.median_delta_pct|signed(1) }} %{% endif %}</td>
+        <td class="n">{{ g.share_worse|pct(1) }}</td><td class="n">{{ g.share_better|pct(1) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+{% endif %}
+
+<section>
+  <h2>{{ 6 if ta else 5 }}. Explicación y recomendación</h2>
+  <div class="box"><strong>{{ d.explanation_source }}</strong><br>{{ d.explanation }}</div>
+  <div class="box"><strong>Recomendación</strong><br>{{ d.recommendation }}</div>
+</section>
+
+<section>
+  <h2>{{ 7 if ta else 6 }}. Supuestos y metodología</h2>
+  <p>Cada escenario se simula con SUMO bajo la misma red y la misma demanda de la zona; el informe compara el resultado propuesto contra el escenario base. El Impact Score (0-100, 50 = neutro) se calcula de forma determinista a partir de las métricas, los efectos por calle y la complejidad; no lo genera una IA.</p>
+  {% if d.assumptions %}
+  <h3>Supuestos de la zona</h3>
+  <ul>{% for a in d.assumptions %}<li>{{ a }}</li>{% endfor %}</ul>
+  {% endif %}
+  <div class="box not"><strong>Qué NO dice este informe</strong>
+    <ul>
+      <li>No es un pronóstico observado: es una simulación, no una medición en terreno.</li>
+      <li>La comparación es válida bajo supuestos comunes (misma demanda, misma red); no predice el tráfico real de un día cualquiera.</li>
+      <li>Los flujos de SECTRA son estimaciones de capacidad, no conteos de vehículos observados.</li>
+    </ul></div>
+</section>
+
+</body>
+</html>
