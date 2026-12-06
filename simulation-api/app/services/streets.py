@@ -146,7 +146,8 @@ def search(
         match = StreetMatch(
             name=name, comuna=comuna_name, center=center, edge_ids=[e.edge_id for e in edges[:MAX_EDGE_IDS]],
             lanes_max=max(e.lanes for e in edges), allows_bus_lane=any(e.allows_bus_lane for e in edges),
-            zone_ids=[zid for zid, bbox in ready_bboxes if contains(bbox, center)],
+            # Una calle larga cruza zonas aunque su centro quede fuera: basta un tramo dentro del bbox.
+            zone_ids=[zid for zid, bbox in ready_bboxes if any(contains(bbox, [e.lon, e.lat]) for e in edges)],
         )  # fmt: skip
         out.append(((not starts, _dist2(c.lon, c.lat, near) if near else 0, -len(edges), name_norm), match))
     out.sort(key=lambda t: t[0])
