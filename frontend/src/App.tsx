@@ -110,7 +110,14 @@ export default function App() {
   const busy = progress !== null
   const result = history.find((h) => h.id === shown) ?? null
   // Ancho del panel derecho: el que eligió el usuario o, si no, el que pide el contenido (más ancho con un resultado y sus gráficos).
-  const maxDw = () => Math.max(360, Math.round(window.innerWidth / (Number(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1)) - 560)
+  // Tope del ancho: el panel no puede taparle el botón «Escenarios» al deck de arriba a la izquierda (si no está a la vista, deja 560 px de mapa).
+  const maxDw = () => {
+    const ui = Number(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1
+    const right = document.querySelector('.deck .fold')?.getBoundingClientRect().right ?? 560 * ui
+    // También le deja su sitio a la tarjeta de vista del mapa, que va pegada al panel.
+    const legend = document.querySelector('.maplegend')?.getBoundingClientRect().width ?? 0
+    return Math.max(340, Math.round((window.innerWidth - right - legend - 40) / ui))
+  }
   const dw = Math.min(dwPref ?? (result && !busy ? 480 : 340), maxDw())
   const [streetFilter, setStreetFilter] = useState<'all' | 'improved' | 'worsened'>('all')
   const [tab, setTab] = useState<DossierTab>('resumen')
@@ -310,9 +317,9 @@ export default function App() {
       <aside className="panel status" aria-label="Estado de la zona">
         <DrawerGrip width={dw} onChange={setDwPref} onReset={() => setDwPref(null)} max={maxDw} />
         <div className="sheet">
-          {result && !busy && <DossierNav tab={tab} onTab={setTab} tabs={dossierTabs(!!trip, social.worse.length)} zone={data.zone.name} period={isMock ? schedules.find(([v]) => v === result.period)![1] : 'Punta mañana'} title={result.title} />}
+          {result && !busy && <DossierNav tab={tab} onTab={setTab} tabs={dossierTabs(!!trip, social.worse.length)} zone={data.zone.name} period={isMock ? schedules.find(([v]) => v === result.period)![1] : (zone?.demand_profile.split(' (')[0] ?? 'Punta mañana')} title={result.title} />}
           <div className="body">
-          {busy ? <Loader progress={progress} step={step} /> : result ? <Dossier tab={tab} result={result} zone={zone} zoneName={data.zone.name} periodLabel={isMock ? schedules.find(([v]) => v === result.period)![1] : 'Punta mañana'}
+          {busy ? <Loader progress={progress} step={step} /> : result ? <Dossier tab={tab} result={result} zone={zone} zoneName={data.zone.name} periodLabel={isMock ? schedules.find(([v]) => v === result.period)![1] : (zone?.demand_profile.split(' (')[0] ?? 'Punta mañana')}
             verdict={verdict} tone={tone} conflict={conflict} conclusion={conclusion(impacts)} perTrip={perTrip} hours={hours} better={better} worse={worse}
             streetFilter={streetFilter} onFilter={setStreetFilter} view={view} onSelect={select} social={social} servicesTotal={services.length} warnings={warnings} sectra={sectra}
             rivals={rivals} onPick={setShown} onSuggest={tone !== 'up' ? suggest : null} onPrint={() => setReport(true)} /> : <>
@@ -386,7 +393,7 @@ export default function App() {
         note={mode === 'bus' ? 'El grosor de la calle es proporcional a los buses por hora (GTFS DTPM, programado).' : undefined}
         items={effects ? [{ label: 'Mejora', color: '#22d39a' }, { label: 'Empeora', color: '#ff4d6a' }, { label: 'Sin cambio relevante', color: '#8fa3cf' }] : legendOf(layer) ?? levels.map((l) => ({ label: l.label, color: l.color }))} />
       </div>
-      <AnimatePresence>{report && result && <Report zone={data.zone.name} period={isMock ? schedules.find(([v]) => v === result.period)![1] : 'Punta mañana'} title={result.title} conclusion={conclusion(impacts)} comparison={result.comparison}
+      <AnimatePresence>{report && result && <Report zone={data.zone.name} period={isMock ? schedules.find(([v]) => v === result.period)![1] : (zone?.demand_profile.split(' (')[0] ?? 'Punta mañana')} title={result.title} conclusion={conclusion(impacts)} comparison={result.comparison}
         note={isMock ? 'Cifras ficticias de demostración.' : `Cifras del backend de simulación (puede ser un motor simulado). Demanda: ${zone?.demand_profile}. ${sectra} ${warnings.join(' ')}`} onClose={() => setReport(false)} />}</AnimatePresence>
     </>}
   </main></MotionConfig>
