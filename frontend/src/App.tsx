@@ -256,7 +256,7 @@ export default function App() {
         {isMock && <b className="badge">Datos ficticios</b>}
       </header>
 
-      {presets.length > 0 && <nav className="scenarios" aria-label="Escenarios preparados">
+      {presets.length > 0 && <nav className="scenarios" aria-label="Escenarios preparados" onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY }}>
         <span className="lbl">Escenarios listos<small>Un clic ejecuta la simulación</small></span>
         {presets.map((p) => <button key={p.id} disabled={busy} title={`${p.description ?? p.name}. Ejecuta la simulación.`} aria-pressed={result?.id === p.id} onClick={() => runPreset(p)}><Icon name={presetIcon(p.interventions[0]?.type)} size={15} />{p.name}</button>)}
       </nav>}
