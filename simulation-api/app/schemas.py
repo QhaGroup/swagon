@@ -229,6 +229,34 @@ class ImpactScore(BaseModel):
     rationale: list[str] = Field(description="Razones legibles del score (deterministas, no IA)")
 
 
+class TripGroup(BaseModel):
+    key: str = Field(description="Identificador del grupo: 'car', 'bus' o 'street:<nombre>'")
+    label: str
+    paired_trips: int
+    median_delta_s: float = Field(description="Mediana de (propuesto - base) en segundos; >0 = empeora")
+    median_delta_pct: float | None = Field(description="Mediana del cambio relativo (%) de cada viaje")
+    share_worse: float = Field(description="Fracción (0-1) de viajes que empeoran más de max(15 s, 10%)")
+    share_better: float = Field(description="Fracción (0-1) de viajes que mejoran más de max(15 s, 10%)")
+
+
+class TripAnalysis(BaseModel):
+    """Comparación pareada por vehículo: los mismos viajes en baseline y propuesto.
+
+    Corrige el sesgo de composición: el promedio de la zona solo cuenta viajes terminados, así que una
+    medida que deja vehículos atascados puede 'mejorar' el promedio (paradoja de Simpson)."""
+
+    paired_trips: int = Field(description="Viajes terminados en ambos escenarios")
+    lost_trips: int = Field(description="Terminaban en baseline y ya no terminan en el propuesto")
+    new_trips: int = Field(description="No terminaban en baseline y sí en el propuesto")
+    median_delta_s: float
+    mean_delta_s: float
+    median_delta_pct: float | None
+    share_worse: float
+    share_better: float
+    groups: list[TripGroup] = Field(description="Desglose por tipo de vehículo y por calle de origen")
+    warnings: list[str] = Field(description="Avisos deterministas sobre el sesgo de los promedios")
+
+
 class ComparisonScenario(BaseModel):
     id: str
     zone_id: str
@@ -244,4 +272,7 @@ class Comparison(BaseModel):
     impact_score: ImpactScore
     edge_impacts: list[EdgeImpact] = Field(
         description="Calles con cambio significativo, ordenadas por magnitud (efectos secundarios incluidos)"
+    )
+    trip_analysis: TripAnalysis | None = Field(
+        default=None, description="Comparación pareada por viaje; null si los runs no guardaron viajes"
     )

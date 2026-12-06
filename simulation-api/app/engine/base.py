@@ -22,6 +22,9 @@ class SimulationSpec:
 class SimulationOutput:
     metrics: list[Metric]
     edge_metrics: list[EdgeMetrics] = field(default_factory=list)
+    # Viajes completados por semilla: {semilla: {veh_id: [duración_s, "c"|"b", calle_origen]}}.
+    # Se guardan por semilla porque la comparación empareja baseline-42 con propuesto-42, etc.
+    trips: dict[int, dict[str, list]] | None = None
 
 
 class SimulationError(Exception):

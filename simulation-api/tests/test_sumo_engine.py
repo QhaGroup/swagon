@@ -44,6 +44,7 @@ def run(root, interventions, replications=1):
     )
     assert progress[-1] == 1
     assert not list((root / "grid" / "runs").glob("*/*.xml")), "outputs deben limpiarse"
+    run.last_output = out
     return {m.key: m.value for m in out.metrics}, out.edge_metrics
 
 
@@ -87,3 +88,12 @@ def test_replications_average_seeds_and_survive_consecutive_batches(grid_zone):
     assert first == second  # promedio determinista
     assert first != single  # otras semillas => otro promedio
     assert edges and all(0 <= e.congestion <= 1 for e in edges)
+
+
+def test_trip_records_per_seed(grid_zone):
+    run(grid_zone, [], replications=3)
+    trips = run.last_output.trips
+    assert set(trips) == {42, 43, 44}
+    dur, cls, origin = next(iter(trips[42].values()))
+    assert dur > 0 and cls in ("c", "b") and origin.startswith(("A", "B", "C", "D")) and "_" not in origin
+    assert trips[42].keys() != trips[43].keys() or trips[42] != trips[43]  # semillas distintas, registros propios
