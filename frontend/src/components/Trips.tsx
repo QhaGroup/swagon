@@ -1,3 +1,4 @@
+import { Collapse } from './Dropdown'
 import { display, num } from '../format'
 import type { TripAnalysis } from '../api'
 
@@ -19,11 +20,10 @@ export function Trips({ t }: { t: TripAnalysis }) {
       {t.lost_trips > 0 && <> · <b className="bad">{num(t.lost_trips, 0)} viajes ya no alcanzan a terminar</b></>}
       {t.new_trips > 0 && <> · {num(t.new_trips, 0)} que antes no terminaban ahora sí</>}</p>
     {t.warnings.map((w) => <p key={w} className="fine warn">{w}</p>)}
-    {(vehicles.length > 0 || streets.length > 0) && <details>
-      <summary>Por tipo de vehículo y calle de origen</summary>
+    {(vehicles.length > 0 || streets.length > 0) && <Collapse title="Por tipo de vehículo y calle de origen">
       <table><thead><tr><th>Grupo</th><th>Viajes</th><th>Mediana</th><th>Peor</th><th>Mejor</th></tr></thead>
         <tbody>{[...vehicles, ...streets].map((g) => <tr key={g.key}><th scope="row">{g.label}</th><td>{num(g.paired_trips, 0)}</td><td>{signed(g.median_delta_s)}</td><td className="bad">{pct(g.share_worse)}</td><td className="good">{pct(g.share_better)}</td></tr>)}</tbody></table>
       <small>Las calles se ordenan por la parte de sus viajes que empeora.</small>
-    </details>}
+    </Collapse>}
   </section>
 }

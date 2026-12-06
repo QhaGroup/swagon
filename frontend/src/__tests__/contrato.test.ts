@@ -1,6 +1,6 @@
 /* Contraste con el backend real: si simulation-api no está levantada, estas pruebas se omiten. */
 import { describe, expect, it } from 'vitest'
-import { nearbyFrom } from '../map/context'
+import { nearChange } from '../map/social'
 import { paintFor, speedRatio } from '../layers'
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:8000/api/v1'
@@ -47,7 +47,7 @@ describe.skipIf(!up)('contrato con simulation-api', () => {
     const map = await get<{ features: Feature[] }>(`/zones/${zone.id}/map`)
     const e = map.features.find((f) => f.properties.kind === 'edge')!
     const line = e.geometry.coordinates as number[][]
-    const out = nearbyFrom([{ name: 'Punto en la calle', subclass: 'school', coordinates: line[0] }], [line])
+    const out = nearChange([{ name: 'Punto en la calle', kind: 'Colegio', group: 'educacion', coordinates: line[0] }], [line])
     expect(out[0]?.metres).toBeLessThan(1)
   })
 })

@@ -8,6 +8,7 @@ export const icons = {
   clock: soft('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z') + line('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7.5V12l3.2 2'),
   arrow: line('M4.5 12h15M13.5 6l6 6-6 6'),
   check: line('M5 12.5l4.5 4.5L19 7.5'),
+  chevron: line('M6 9l6 6 6-6'),
   close: line('M6.5 6.5l11 11M17.5 6.5l-11 11'),
   light: soft('M8 4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2Z') + line('M8 4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2ZM12 19v3M5 6h3M16 6h3M5 12h3M16 12h3') + dot(12, 6) + dot(12, 10.5) + dot(12, 15),
   road: soft('M8.5 3h7L20 21H4Z') + line('M8.5 3 4 21M15.5 3 20 21M12 4.5v2.5M12 10.5v3M12 17v3'),
