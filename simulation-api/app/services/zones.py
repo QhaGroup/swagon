@@ -25,7 +25,7 @@ from app.schemas import ZoneBuild, ZoneBuildFailure, ZoneInfo
 from app.services.jobs import KIND_RUN, KIND_ZONE_BUILD, JobQueue
 from app.services.runs import RunService
 from app.services.scenarios import as_utc, ensure_baselines, ensure_presets
-from app.zone import Zone, ZoneRegistry, baseline_id
+from app.zone import Zone, ZoneRegistry, baseline_id, bbox_polygon
 
 log = logging.getLogger(__name__)
 
@@ -130,7 +130,7 @@ class ZoneService:
         else:  # BUILDING / FAILED, o READY construida por otro proceso que este aún no carga
             base = ZoneInfo(
                 id=row.id, name=row.name, demand_profile="En construcción", bbox=row.bbox, center=row.center,
-                baseline_scenario_id=baseline_id(row.id),
+                baseline_scenario_id=baseline_id(row.id), polygon=bbox_polygon(row.bbox),
             )  # fmt: skip
         build = None
         if row.kind == "explored":

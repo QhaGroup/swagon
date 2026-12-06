@@ -63,8 +63,8 @@ no como dato de tráfico real.
 | Variable | Default | Descripción |
 |---|---|---|
 | `APP_ENGINE` | `auto` | `auto` (SUMO en zonas con red, fake en el resto o si SUMO no está), `fake` o `sumo` |
-| `APP_SIM_TIMEOUT_S` | `180` | Máximo de segundos reales por simulación |
-| `APP_SIM_REPLICATIONS` | `3` | Semillas por simulación SUMO (se promedian para quitar ruido) |
+| `APP_SIM_TIMEOUT_S` | `600` | Máximo de segundos reales por simulación |
+| `APP_SIM_REPLICATIONS` | `12` | Semillas por simulación SUMO (se promedian y dan el IC 95%) |
 | `APP_KEEP_SIM_OUTPUTS` | `false` | Conservar los XML de SUMO de cada run (depuración) |
 | `APP_DATABASE_URL` | `sqlite:///./data/app.db` | SQLite local, o PostgreSQL (`postgresql+psycopg://usuario:clave@host:5432/db`; también acepta `postgresql://`) |
 | `APP_WORKER_MODE` | `embedded` | `embedded` (hilos de worker dentro de la API), `external` (la API solo encola; `python -m app.worker` en otro proceso, requiere PostgreSQL) u `off` |
@@ -73,7 +73,9 @@ no como dato de tráfico real.
 | `APP_DATA_DIR` | `./data` | Zonas exploradas en `<data_dir>/zones/<id>/` (en compose, volumen `sim-db`) |
 | `APP_CITY_DIR` | `./sim-data/city` | Red ciudad: `city.net.xml.gz`, `city.json`, `streets.jsonl` (sin ellos: `/city` → `available:false`, `/zones/explore` → 503) |
 | `APP_FAKE_ENGINE_DELAY_S` | `3` | Cuánto "tarda" el engine fake |
-| `APP_SIM_DURATION_S` | `900` | Segundos simulados |
+| `APP_SIM_WARMUP_S` | `900` | Calentamiento sin medir (la red parte vacía) |
+| `APP_SIM_DURATION_S` | `1800` | Ventana de medición (s) |
+| `APP_SIM_COOLDOWN_S` | `900` | Margen para que terminen los viajes medidos |
 | `APP_SUMO_ROOT` | `./sim-data/zones` | Red y demanda SUMO, una carpeta por zona |
 | `APP_ZONES_DIR` | `app/data/zones` | Una carpeta por zona: `zone.json` + `map.json` + `traffic_lights.json` |
 

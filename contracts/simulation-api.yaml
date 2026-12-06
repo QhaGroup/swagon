@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Digital Twin Movilidad - Simulation API
-  version: 0.7.0
+  version: 0.8.0
   description: |
     API del backend de simulación (FastAPI + SUMO).
 
@@ -31,6 +31,15 @@ info:
     - `GET /scenarios/{scenario_id}/report?format=pdf|html`: informe del escenario (resumen, mapa de impacto,
       métricas, calles, análisis por viaje, supuestos). PDF descargable o HTML autocontenido.
 
+    **Changelog 0.6.0** (aditivo, no rompe; cambian los valores)
+    - Intervalos de confianza 95%: `ComparisonMetric.ci95_low/ci95_high/significant` y
+      `TripAnalysis`/`TripGroup.mean_delta_ci95_low_s/mean_delta_ci95_high_s/mean_delta_significant`.
+      `significant: false` = el cambio no se distingue del ruido de la simulación; mostrarlo así, no como mejora/empeora.
+    - `Comparison.method`: réplicas, nivel de confianza y ventana (calentamiento, medición, margen).
+    - El Impact Score ignora (cuenta como 0) las métricas con `significant: false`.
+    - Los valores cambian: 15 min de calentamiento sin medir + 30 min de medición + 15 min de margen, 12 réplicas,
+      tiempo de viaje desde la salida programada (incluye la espera para entrar a la red) y demanda SECTRA × 0,4.
+
     **Changelog 0.7.0** (aditivo, no rompe; Santiago por zonas, ver `docs/santiago.md`)
     - `ZoneInfo` agrega `kind` (`curated`|`explored`), `status` (`BUILDING`|`READY`|`FAILED`), `area_km2` y
       `build` (avance de la construcción). Los defaults (`curated`, `READY`) son los de las zonas de siempre.
@@ -44,14 +53,10 @@ info:
     - `AssistantAnswer` agrega `zone_id` y `zone_status` (`READY`|`BUILDING`).
     - Errores nuevos: `ZONE_NOT_READY` (409), `OUTSIDE_CITY` (422), `CITY_NOT_AVAILABLE` (503).
 
-    **Changelog 0.6.0** (aditivo, no rompe; cambian los valores)
-    - Intervalos de confianza 95%: `ComparisonMetric.ci95_low/ci95_high/significant` y
-      `TripAnalysis`/`TripGroup.mean_delta_ci95_low_s/mean_delta_ci95_high_s/mean_delta_significant`.
-      `significant: false` = el cambio no se distingue del ruido de la simulación; mostrarlo así, no como mejora/empeora.
-    - `Comparison.method`: réplicas, nivel de confianza y ventana (calentamiento, medición, margen).
-    - El Impact Score ignora (cuenta como 0) las métricas con `significant: false`.
-    - Los valores cambian: 15 min de calentamiento sin medir + 30 min de medición + 15 min de margen, 8 réplicas,
-      tiempo de viaje desde la salida programada (incluye la espera para entrar a la red) y demanda SECTRA × 0,4.
+    **Changelog 0.8.0** (aditivo, no rompe)
+    - `ZoneInfo.polygon` y `MapResponse.zone.polygon`: GeoJSON `Polygon` con el área exacta que cubre la simulación.
+      El Impact Score, los IC y `trip_analysis` corresponden a esa área completa: el front la dibuja tal cual y no
+      recorta calles por su cuenta. Las zonas son preconstruidas; no se puede enviar un polígono propio.
 
     **Convenciones**
     - Base path: `/api/v1`
@@ -109,6 +114,9 @@ paths:
                   demand_profile: Punta mañana 08:00-09:00
                   bbox: [-70.656, -33.446, -70.644, -33.440]
                   center: [-70.650, -33.443]
+                  polygon:
+                    type: Polygon
+                    coordinates: [[[-70.656, -33.446], [-70.644, -33.446], [-70.644, -33.440], [-70.656, -33.440], [-70.656, -33.446]]]
                   baseline_scenario_id: baseline-demo-centro
                   assumptions:
                     - Red vial de OpenStreetMap.
@@ -232,6 +240,9 @@ paths:
                   name: Centro - Alameda
                   bbox: [-70.656, -33.446, -70.644, -33.440]
                   center: [-70.650, -33.443]
+                  polygon:
+                    type: Polygon
+                    coordinates: [[[-70.656, -33.446], [-70.644, -33.446], [-70.644, -33.440], [-70.656, -33.440], [-70.656, -33.446]]]
                 type: FeatureCollection
                 features:
                   - type: Feature
@@ -788,9 +799,29 @@ components:
                   field: { type: string }
                   message: { type: string }
 
+    GeoJsonPolygon:
+      type: object
+      description: |
+        Área exacta que cubre la simulación (GeoJSON Polygon, coordenadas `[lon, lat]`). El primer anillo es el borde
+        exterior, cerrado (primer punto = último). Todas las métricas, IC y `trip_analysis` corresponden a esta área.
+        En `providencia-oriente` es el rectángulo del `bbox`, porque la red SUMO se recortó por ese rectángulo.
+      required: [type, coordinates]
+      properties:
+        type: { type: string, const: Polygon }
+        coordinates:
+          type: array
+          items:
+            type: array
+            minItems: 4
+            items:
+              type: array
+              items: { type: number }
+              minItems: 2
+              maxItems: 2
+
     ZoneInfo:
       type: object
-      required: [id, name, demand_profile, bbox, center, baseline_scenario_id]
+      required: [id, name, demand_profile, bbox, center, polygon, baseline_scenario_id]
       properties:
         id: { type: string }
         name: { type: string }
@@ -808,6 +839,7 @@ components:
           items: { type: number }
           minItems: 2
           maxItems: 2
+        polygon: { $ref: "#/components/schemas/GeoJsonPolygon" }
         baseline_scenario_id: { type: string }
         assumptions:
           type: array
@@ -934,7 +966,7 @@ components:
       properties:
         zone:
           type: object
-          required: [id, name, bbox, center]
+          required: [id, name, bbox, center, polygon]
           properties:
             id: { type: string }
             name: { type: string }
@@ -950,6 +982,7 @@ components:
               items: { type: number }
               minItems: 2
               maxItems: 2
+            polygon: { $ref: "#/components/schemas/GeoJsonPolygon" }
         type: { type: string, const: FeatureCollection }
         features:
           type: array

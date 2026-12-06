@@ -172,3 +172,39 @@ def test_comparison_without_run_is_409(client):
     res = client.get(f"{API}/scenarios/{scenario['id']}/comparison")
     assert res.status_code == 409
     assert res.json()["error"]["code"] == "RUN_NOT_DONE"
+
+
+def test_zone_polygon_defaults_to_bbox(client):
+    zones = client.get(f"{API}/zones").json()
+    for z in zones:
+        poly = z["polygon"]
+        assert poly["type"] == "Polygon"
+        ring = poly["coordinates"][0]
+        w, s, e, n = z["bbox"]
+        assert ring == [[w, s], [e, s], [e, n], [w, n], [w, s]]
+        assert client.get(f"{API}/zones/{z['id']}/map").json()["zone"]["polygon"] == poly
+
+
+def test_zone_polygon_explicit_is_kept(tmp_path):
+    import json
+    import shutil
+
+    from fastapi.testclient import TestClient
+
+    from app.config import Settings
+    from app.main import create_app
+    from tests.conftest import FIXTURE_ZONES
+
+    zones = tmp_path / "zones"
+    shutil.copytree(FIXTURE_ZONES, zones)
+    zone_json = zones / ZONE / "zone.json"
+    meta = json.loads(zone_json.read_text())
+    w, s, e, n = meta["bbox"]
+    triangle = {"type": "Polygon", "coordinates": [[[w, s], [e, s], [w, n], [w, s]]]}
+    meta["polygon"] = triangle
+    zone_json.write_text(json.dumps(meta))
+    settings = Settings(database_url=f"sqlite:///{tmp_path}/t.db", fake_engine_delay_s=0, engine="fake", zones_dir=zones)
+    with TestClient(create_app(settings)) as c:
+        z = next(z for z in c.get(f"{API}/zones").json() if z["id"] == ZONE)
+        assert z["polygon"] == triangle
+        assert c.get(f"{API}/zones/{ZONE}/map").json()["zone"]["polygon"] == triangle

@@ -42,6 +42,8 @@ Evaluar una alternativa hoy toma semanas (modelar, simular, informar), así que 
 | Ventana: 15 min calentamiento + 30 min medidos + 15 min margen | ✅ Real | `APP_SIM_WARMUP_S`, `APP_SIM_DURATION_S`, `APP_SIM_COOLDOWN_S` |
 | 4 escenarios precargados | ✅ Se simulan al arrancar | `GET /scenarios?zone_id=providencia-oriente` |
 | Comparación + Impact Score + efectos por calle | ✅ | `GET /scenarios/{id}/comparison` |
+| Polígono de la zona (`polygon`) | ✅ Backend (contrato 0.8.0) | `GET /zones`, `GET /zones/{id}/map` |
+| Dibujar un polígono propio y simularlo | ❌ No existe | Las zonas son preconstruidas: **no prometerlo** |
 | Análisis viaje a viaje (`trip_analysis`) | ✅ Backend | Campo en la comparación |
 | Informe PDF/HTML | ✅ Backend (diseño provisorio) | `GET /scenarios/{id}/report` |
 | Puente con la IA (`POST /assistant/ask`) | ✅ Backend, con fallback | Campo `source`: `llm` o `fallback` |
@@ -86,6 +88,9 @@ Front ──POST /assistant/ask──▶ simulation-api ──POST /ask──▶
 
 **¿La red es real?**
 Sí. Calles, pistas, sentidos y semáforos vienen de **OpenStreetMap**, para un recorte de ~1,1 × 1,0 km en Providencia (entorno Los Leones / Providencia / Andrés Bello / Nueva Providencia / Suecia / Lota).
+
+**¿Qué es el polígono de la zona?**
+El área exacta que cubre la simulación (`polygon` en `GET /zones` y en el mapa, GeoJSON). El Impact Score, los intervalos de confianza y el análisis viaje a viaje se calculan sobre **todo** lo que está dentro: el front lo dibuja tal cual y no recorta calles por su cuenta, porque un recorte en pantalla no cambiaría los números. En todas las zonas (prioritarias y exploradas) es el rectángulo del bbox, porque la red se recorta así; una forma libre exigiría reconstruir la red y recalibrar, y cambiarían todas las cifras de este FAQ. No se puede dibujar un polígono nuevo y simularlo en vivo: generar y calibrar una zona toma minutos y necesita revisión.
 
 **¿Tenemos el mapa de todo Santiago?**
 Sí, la **red**; no la simulamos entera. `scripts/build_city.py` construye (una vez, ~3 min tras bajar el extracto) la red de autos del Gran Santiago (bbox `-70.85,-33.65,-70.45,-33.30`: ~43 comunas tocadas, ~308 mil edges) desde el extracto de Chile de **Geofabrik** (OpenStreetMap, ODbL) con `osmium` + `netconvert`, con las mismas opciones que las zonas a mano. Se eligió Geofabrik y no Overpass porque Overpass respondió «at capacity» en las pruebas y los límites comunales necesitan relaciones completas. Además genera el índice de calles (`streets.jsonl`, comuna por punto en polígono), las comunas (OSM `admin_level=8`) y baja la capa SECTRA completa. Todo vive en `sim-data/city/` y **no se versiona**.
