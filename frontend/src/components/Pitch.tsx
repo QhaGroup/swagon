@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import BlurText from './reactbits/BlurText'
-import ShinyText from './reactbits/ShinyText'
 
-const SECONDS = 3.5
+const SECONDS = 6
+// Una sola curva para todo (rápida al inicio, se asienta suave): el texto se siente de una pieza y no suelto palabra por palabra.
+const EASE = [.16, 1, .3, 1] as const
+const group = { show: { transition: { staggerChildren: .12, delayChildren: .04 } }, out: { opacity: 0, transition: { duration: .3, ease: 'easeIn' as const } } }
+const rise = { hidden: { y: '108%' }, show: { y: 0, transition: { duration: .85, ease: EASE } } }
+const fade = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: .8, ease: EASE } } }
+const slide = { hidden: { opacity: 0, x: -10 }, show: { opacity: 1, x: 0, transition: { duration: .7, ease: EASE } } }
 /** Cada frase describe algo que el producto ya hace; ninguna promete datos que no tenemos. */
 const lines = [
   { tag: 'Antes de construir', soft: 'Prueba el cambio.', bold: 'Evita el error.', body: <>Simula una <b>pista de bus</b>, un <b>cierre</b> o un <b>semáforo</b> sobre la red de calles de la zona y compáralo con la situación actual.</> },
@@ -25,13 +29,13 @@ export function Pitch() {
   const l = lines[i]
   return <div className="pitch" aria-live="off">
     <AnimatePresence mode="wait">
-      <motion.div key={i} className="pitch-body" exit={{ opacity: 0, y: -10, filter: 'blur(6px)', transition: { duration: .22 } }}>
-        <span className="pitch-tag"><ShinyText text={l.tag} color="#8db4f5" shineColor="#ffffff" speed={2.2} delay={.4} shineWidth={34} /></span>
+      <motion.div key={i} className="pitch-body" variants={group} initial="hidden" animate="show" exit="out">
+        <motion.span className="pitch-tag" variants={slide}>{l.tag}</motion.span>
         <div className="pitch-h" role="heading" aria-level={2}>
-          <BlurText className="soft" text={l.soft} trigger="load" animateBy="words" direction="top" delay={70} stepDuration={.26} blur={9} distance={26} />
-          <BlurText className="bold" text={l.bold} trigger="load" animateBy="words" direction="top" delay={70} stepDuration={.26} blur={9} distance={26} />
+          <span className="mask"><motion.p className="soft" variants={rise}>{l.soft}</motion.p></span>
+          <span className="mask"><motion.p className="bold" variants={rise}>{l.bold}</motion.p></span>
         </div>
-        <motion.p initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ delay: .28 + (l.soft.split(' ').length + l.bold.split(' ').length) * .07, duration: .4, ease: [.22, 1, .36, 1] }}>{l.body}</motion.p>
+        <motion.p variants={fade}>{l.body}</motion.p>
       </motion.div>
     </AnimatePresence>
     <div className="pitch-dots" aria-hidden="true">{lines.map((x, n) => <button key={x.tag} tabIndex={-1} className={n === i ? 'on' : ''} onClick={() => setI(n)}><i style={n === i && !still ? { animationDuration: `${SECONDS}s` } : undefined} /></button>)}</div>

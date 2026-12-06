@@ -1245,3 +1245,7 @@ body:has(.dw-grip[data-drag]){user-select:none;cursor:col-resize}
 /* Móvil: el panel es una hoja inferior; los controles quedan abajo a la derecha. En pantallas táctiles el zoom se hace pellizcando. */
 @media(max-width:980px){.maplibregl-ctrl-top-right{top:auto;right:14px;bottom:20px;translate:none}}
 @media(pointer:coarse){.maplibregl-ctrl-zoom-in,.maplibregl-ctrl-zoom-out{display:none!important}}
+
+/* Titular de la bienvenida: cada línea sube desde una máscara (sin desenfoque ni palabra por palabra). */
+.pitch .pitch-h .mask{display:block;overflow:hidden;padding-bottom:.14em;margin-bottom:-.14em}
+.pitch .pitch-h .mask p{will-change:transform}
