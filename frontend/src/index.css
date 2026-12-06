@@ -1147,3 +1147,13 @@ body:has(.report) .deck{visibility:hidden}
   .panel.status>.sheet{flex:1 1 auto;min-height:0}
 }
 .maplegend .mv-now{max-width:140px}.maplegend>.lg-bar{flex-wrap:wrap}.maplegend .mapview{margin-left:auto}
+
+/* Plegar y desplegar los contenedores superiores */
+.fold{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border:0;border-radius:99px;background:rgba(255,255,255,.08);color:#d6d6dd;font:600 12px/1 inherit;font-family:inherit;cursor:pointer;white-space:nowrap}
+.fold:hover{background:rgba(255,255,255,.15);color:#fff}
+.fold:focus-visible{outline:2px solid #8ab4ff;outline-offset:2px}
+.fold svg{flex:none;transition:transform .2s}.fold[aria-expanded=true] svg{transform:rotate(180deg)}
+.fold.icon{width:30px;padding:0;justify-content:center}
+.deck>.topbar .fold{margin-left:auto}
+.maplegend>.lg-bar .fold{flex:none}
+.maplegend>.lg-bar:has(.fold){padding-right:10px}
