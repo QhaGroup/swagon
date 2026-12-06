@@ -37,7 +37,7 @@ info:
       `significant: false` = el cambio no se distingue del ruido de la simulación; mostrarlo así, no como mejora/empeora.
     - `Comparison.method`: réplicas, nivel de confianza y ventana (calentamiento, medición, margen).
     - El Impact Score ignora (cuenta como 0) las métricas con `significant: false`.
-    - Los valores cambian: 15 min de calentamiento sin medir + 30 min de medición + 15 min de margen, 8 réplicas,
+    - Los valores cambian: 15 min de calentamiento sin medir + 30 min de medición + 15 min de margen, 12 réplicas,
       tiempo de viaje desde la salida programada (incluye la espera para entrar a la red) y demanda SECTRA × 0,4.
 
     **Convenciones**

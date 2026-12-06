@@ -15,9 +15,9 @@
   ],
   "assumptions": [
     "Red vial de OpenStreetMap (zona de ~1 km² en Providencia).",
-    "Demanda calibrada con flujos SECTRA, que son estimaciones de capacidad, no conteos observados; escala 0,6 por criterio.",
+    "Demanda calibrada con flujos SECTRA, que son estimaciones de capacidad, no conteos observados; escala 0,4 (la demanda más alta que la red sostiene sin colapsar).",
     "Orígenes y destinos de los viajes son estimados.",
-    "Punta mañana, 15 minutos simulados, promedio de 3 réplicas SUMO."
+    "Punta mañana con demanda constante: 15 min de calentamiento sin medir, 30 min medidos y 15 min de margen; 12 réplicas SUMO con intervalo de confianza 95%."
   ],
   "assumption_limits": [
     "el número de pistas y los giros permitidos dependen de OSM y pueden no coincidir con la demarcación vigente ni con obras en curso.",
