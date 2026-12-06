@@ -208,6 +208,11 @@ class ComparisonMetric(BaseModel):
     delta: float
     delta_pct: float | None
     improved: bool
+    ci95_low: float | None = Field(default=None, description="IC 95% de delta (t de Student, pareado por semilla)")
+    ci95_high: float | None = None
+    significant: bool | None = Field(
+        default=None, description="True si el IC 95% excluye el 0; False = no se distingue del ruido"
+    )
 
 
 class EdgeImpact(BaseModel):
@@ -241,6 +246,9 @@ class TripGroup(BaseModel):
     median_delta_pct: float | None = Field(description="Mediana del cambio relativo (%) de cada viaje")
     share_worse: float = Field(description="Fracción (0-1) de viajes que empeoran más de max(15 s, 10%)")
     share_better: float = Field(description="Fracción (0-1) de viajes que mejoran más de max(15 s, 10%)")
+    mean_delta_ci95_low_s: float | None = Field(default=None, description="IC 95% de mean_delta_s")
+    mean_delta_ci95_high_s: float | None = None
+    mean_delta_significant: bool | None = None
 
 
 class TripAnalysis(BaseModel):
@@ -257,6 +265,9 @@ class TripAnalysis(BaseModel):
     median_delta_pct: float | None
     share_worse: float
     share_better: float
+    mean_delta_ci95_low_s: float | None = Field(default=None, description="IC 95% de mean_delta_s")
+    mean_delta_ci95_high_s: float | None = None
+    mean_delta_significant: bool | None = None
     groups: list[TripGroup] = Field(description="Desglose por tipo de vehículo y por calle de origen")
     warnings: list[str] = Field(description="Avisos deterministas sobre el sesgo de los promedios")
 
@@ -266,6 +277,14 @@ class ComparisonScenario(BaseModel):
     zone_id: str
     name: str
     interventions: list[Intervention]
+
+
+class ComparisonMethod(BaseModel):
+    replications: int = Field(description="Réplicas (semillas) comunes a baseline y propuesto")
+    confidence: float = 0.95
+    warmup_s: int
+    measure_s: int
+    cooldown_s: int
 
 
 class Comparison(BaseModel):
@@ -280,6 +299,7 @@ class Comparison(BaseModel):
     trip_analysis: TripAnalysis | None = Field(
         default=None, description="Comparación pareada por viaje; null si los runs no guardaron viajes"
     )
+    method: ComparisonMethod | None = None
 
 
 # ---------- Asistente ----------

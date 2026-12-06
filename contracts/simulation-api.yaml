@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Digital Twin Movilidad - Simulation API
-  version: 0.5.0
+  version: 0.6.0
   description: |
     API del backend de simulación (FastAPI + SUMO).
 
@@ -30,6 +30,15 @@ info:
     **Changelog 0.5.0** (aditivo, no rompe)
     - `GET /scenarios/{scenario_id}/report?format=pdf|html`: informe del escenario (resumen, mapa de impacto,
       métricas, calles, análisis por viaje, supuestos). PDF descargable o HTML autocontenido.
+
+    **Changelog 0.6.0** (aditivo, no rompe; cambian los valores)
+    - Intervalos de confianza 95%: `ComparisonMetric.ci95_low/ci95_high/significant` y
+      `TripAnalysis`/`TripGroup.mean_delta_ci95_low_s/mean_delta_ci95_high_s/mean_delta_significant`.
+      `significant: false` = el cambio no se distingue del ruido de la simulación; mostrarlo así, no como mejora/empeora.
+    - `Comparison.method`: réplicas, nivel de confianza y ventana (calentamiento, medición, margen).
+    - El Impact Score ignora (cuenta como 0) las métricas con `significant: false`.
+    - Los valores cambian: 15 min de calentamiento sin medir + 30 min de medición + 15 min de margen, 8 réplicas,
+      tiempo de viaje desde la salida programada (incluye la espera para entrar a la red) y demanda SECTRA × 0,4.
 
     **Convenciones**
     - Base path: `/api/v1`
@@ -1040,7 +1049,18 @@ components:
         proposed: { type: number }
         delta: { type: number, description: proposed - baseline }
         delta_pct: { type: [number, "null"], description: "% respecto al baseline; null si baseline = 0" }
-        improved: { type: boolean }
+        improved: { type: boolean, description: "Dirección del cambio. Mirar `significant` antes de afirmar que mejora o empeora" }
+        ci95_low:
+          type: [number, "null"]
+          description: |
+            Límite inferior del intervalo de confianza 95% de `delta` (mismas unidades). t de Student sobre la
+            diferencia pareada por semilla (propuesto_s - baseline_s). null si hay menos de 2 réplicas comunes.
+        ci95_high: { type: [number, "null"], description: Límite superior del IC 95% de `delta` }
+        significant:
+          type: [boolean, "null"]
+          description: |
+            true si el IC 95% no incluye el 0: el cambio se distingue del ruido de la simulación.
+            false = "sin diferencia distinguible". null si no hay réplicas suficientes para decirlo.
 
     EdgeImpact:
       type: object
@@ -1070,7 +1090,9 @@ components:
         rationale:
           type: array
           items: { type: string }
-          description: Razones legibles del score (deterministas, no IA)
+          description: |
+            Razones legibles del score (deterministas, no IA). Solo cuentan para el score las métricas con
+            `significant` distinto de false: un cambio dentro del ruido aporta 0 (neutro).
 
     Comparison:
       type: object
@@ -1100,6 +1122,21 @@ components:
           oneOf:
             - $ref: "#/components/schemas/TripAnalysis"
             - type: "null"
+        method:
+          description: Cómo se obtuvieron los números (para mostrar junto a los resultados). null en runs antiguos.
+          oneOf:
+            - $ref: "#/components/schemas/ComparisonMethod"
+            - type: "null"
+
+    ComparisonMethod:
+      type: object
+      required: [replications, confidence, warmup_s, measure_s, cooldown_s]
+      properties:
+        replications: { type: integer, description: Réplicas (semillas) comunes a baseline y propuesto }
+        confidence: { type: number, description: Nivel de los intervalos de confianza (0.95) }
+        warmup_s: { type: integer, description: Calentamiento sin medir (la red parte vacía) }
+        measure_s: { type: integer, description: Ventana de medición; se miden los viajes con salida programada en ella }
+        cooldown_s: { type: integer, description: Simulación extra para que los viajes medidos alcancen a terminar }
 
     TripGroup:
       type: object
@@ -1113,6 +1150,9 @@ components:
         median_delta_pct: { type: [number, "null"], description: Mediana del cambio relativo (%) de cada viaje }
         share_worse: { type: number, minimum: 0, maximum: 1, description: Fracción de viajes que empeoran más de max(15 s, 10%) }
         share_better: { type: number, minimum: 0, maximum: 1, description: Fracción de viajes que mejoran más de max(15 s, 10%) }
+        mean_delta_ci95_low_s: { type: [number, "null"], description: "IC 95% de mean_delta_s (t de Student sobre el promedio por semilla); null con < 2 réplicas" }
+        mean_delta_ci95_high_s: { type: [number, "null"] }
+        mean_delta_significant: { type: [boolean, "null"], description: "true si el IC 95% de mean_delta_s no incluye el 0" }
 
     TripAnalysis:
       type: object
@@ -1129,6 +1169,9 @@ components:
         median_delta_pct: { type: [number, "null"] }
         share_worse: { type: number, minimum: 0, maximum: 1 }
         share_better: { type: number, minimum: 0, maximum: 1 }
+        mean_delta_ci95_low_s: { type: [number, "null"], description: "IC 95% de mean_delta_s (t de Student sobre el promedio por semilla); null con < 2 réplicas" }
+        mean_delta_ci95_high_s: { type: [number, "null"] }
+        mean_delta_significant: { type: [boolean, "null"], description: "true si el IC 95% de mean_delta_s no incluye el 0" }
         groups:
           type: array
           items: { $ref: "#/components/schemas/TripGroup" }

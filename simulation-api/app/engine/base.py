@@ -15,7 +15,7 @@ class SimulationSpec:
     scenario_id: str
     zone_id: str
     interventions: list[Intervention]
-    duration_s: int
+    duration_s: int  # ventana de medición (el motor puede agregar calentamiento antes y margen después)
 
 
 @dataclass
@@ -25,6 +25,10 @@ class SimulationOutput:
     # Viajes completados por semilla: {semilla: {veh_id: [duración_s, "c"|"b", calle_origen]}}.
     # Se guardan por semilla porque la comparación empareja baseline-42 con propuesto-42, etc.
     trips: dict[int, dict[str, list]] | None = None
+    # Métricas de cada réplica: {semilla: {key: valor}}. Permiten intervalos de confianza pareados por semilla.
+    replicate_metrics: dict[int, dict[str, float]] | None = None
+    # Ventana efectivamente simulada: {"warmup_s", "measure_s", "cooldown_s"}; None si el motor no la define.
+    window: dict[str, int] | None = None
 
 
 class SimulationError(Exception):

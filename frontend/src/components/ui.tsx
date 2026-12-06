@@ -3,6 +3,7 @@ import { motion } from 'motion/react'
 import type { Comparison, Schedule } from '../api'
 import { CountUp } from './CountUp'
 import { display, num } from '../format'
+import { ciText, isNoise, methodText, NOISE, toneOf } from '../significance'
 
 export function Segmented<T extends string>({ value, options, onChange, disabled }: { value: T; options: [T, string][]; onChange: (v: T) => void; disabled?: boolean }) {
   const id = useId()
@@ -15,23 +16,31 @@ const n = (v: number) => v.toLocaleString('es-CL')
 const signed = (v: number) => `${v > 0 ? '+' : ''}${n(v)}`
 
 export function Results({ metrics }: { metrics: Comparison['metrics'] }) {
-  const changed = metrics.filter((m) => m.delta !== 0)
+  // Lo que el backend marca como ruido (contrato 0.6.0) no cuenta como mejora ni como empeora.
+  const noise = metrics.filter((m) => isNoise(m.significant))
+  const changed = metrics.filter((m) => m.delta !== 0 && !isNoise(m.significant))
   return <>
     <h2>Indicadores de la zona</h2>
-    <p className="muted">Mejoran: {changed.filter((m) => m.improved).length} · Empeoran: {changed.filter((m) => !m.improved).length} · Sin cambio: {metrics.length - changed.length}</p>
+    <p className="muted">Mejoran: {changed.filter((m) => m.improved).length} · Empeoran: {changed.filter((m) => !m.improved).length} · Sin cambio: {metrics.length - changed.length - noise.length}{noise.length > 0 && ` · Dentro del ruido: ${noise.length}`}</p>
     <div className="kpis">{metrics.slice(0, 3).map((m) => <div key={m.key}>
-      <strong className={m.delta === 0 ? '' : m.improved ? 'good' : 'bad'}>{m.delta_pct == null ? '—' : `${signed(m.delta_pct)}%`}</strong>
-      <span>{m.label}</span>
+      <strong className={toneOf(m)}>{m.delta_pct == null ? '—' : `${signed(m.delta_pct)}%`}</strong>
+      <span>{m.label}{isNoise(m.significant) && <small className="noise">{NOISE}</small>}</span>
     </div>)}</div>
     <table>
       <thead><tr><th>Indicador</th><th>Base</th><th>Prop.</th><th>Δ %</th></tr></thead>
       <tbody>{metrics.map((m) => <tr key={m.key}>
         <th scope="row">{m.label}<small>{display(m.baseline, m.unit).unit} · mejor si {m.better === 'lower' ? 'baja' : 'sube'}</small></th>
         <td>{num(display(m.baseline, m.unit).value)}</td><td><b>{num(display(m.proposed, m.unit).value)}</b></td>
-        <td className={m.delta === 0 ? '' : m.improved ? 'good' : 'bad'}>{m.delta_pct == null ? '—' : signed(m.delta_pct)}</td>
+        <td className={toneOf(m)} title={ciText(m.ci95_low, m.ci95_high, m.unit) ?? undefined}>{m.delta_pct == null ? '—' : signed(m.delta_pct)}{isNoise(m.significant) && <small>ruido</small>}</td>
       </tr>)}</tbody>
     </table>
   </>
+}
+
+/** Cómo se obtuvieron las cifras (contrato 0.6.0). Nada si el run es antiguo. */
+export function Method({ method }: { method: Comparison['method'] }) {
+  const text = methodText(method)
+  return text ? <p className="muted method">{text}</p> : null
 }
 
 /** Calles cuya congestión cambia, según la comparación del backend. */
@@ -54,12 +63,12 @@ export function Compare({ items, shown, onPick }: { items: Alternative[]; shown:
   return <div className="compare" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
     {[...items].reverse().map((a, i) => {
       const { stars, score: value, risk: level } = a.comparison.impact_score
-      const travel = a.comparison.metrics.find((m) => m.key === 'avg_travel_time')?.delta_pct
+      const tm = a.comparison.metrics.find((m) => m.key === 'avg_travel_time'), travel = tm?.delta_pct
       return <button key={a.id} className={a === best ? 'best' : ''} aria-pressed={a.id === shown} title={a.title} onClick={() => onPick(a.id)}>
         <b>{String.fromCharCode(65 + i)}{a === best && <em>Mejor</em>}</b>
         <strong className={value > 52 ? 'good' : value < 48 ? 'bad' : ''}><CountUp value={value} /></strong>
         <span className="stars" aria-label={`${stars} de 5 estrellas`}>{'★'.repeat(stars)}<i>{'★'.repeat(5 - stars)}</i></span>
-        <small>Viaje {travel == null ? '—' : `${signed(travel)}%`}</small>
+        <small>Viaje {travel == null ? '—' : isNoise(tm?.significant) ? '≈ ruido' : `${signed(travel)}%`}</small>
         <small>Riesgo {risk[level]}</small>
         <span className="what">{a.title}</span>
       </button>

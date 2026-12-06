@@ -609,7 +609,20 @@ export interface components {
             delta: number;
             /** @description % respecto al baseline; null si baseline = 0 */
             delta_pct: number | null;
+            /** @description Dirección del cambio. Mirar `significant` antes de afirmar que mejora o empeora */
             improved: boolean;
+            /**
+             * @description Límite inferior del intervalo de confianza 95% de `delta` (mismas unidades). t de Student sobre la
+             *     diferencia pareada por semilla (propuesto_s - baseline_s). null si hay menos de 2 réplicas comunes.
+             */
+            ci95_low?: number | null;
+            /** @description Límite superior del IC 95% de `delta` */
+            ci95_high?: number | null;
+            /**
+             * @description true si el IC 95% no incluye el 0: el cambio se distingue del ruido de la simulación.
+             *     false = "sin diferencia distinguible". null si no hay réplicas suficientes para decirlo.
+             */
+            significant?: boolean | null;
         };
         EdgeImpact: {
             edge_id: string;
@@ -633,7 +646,10 @@ export interface components {
             risk: components["schemas"]["Level"];
             /** @description Calles no intervenidas que empeoran (efectos secundarios) */
             worsened_edges: number;
-            /** @description Razones legibles del score (deterministas, no IA) */
+            /**
+             * @description Razones legibles del score (deterministas, no IA). Solo cuentan para el score las métricas con
+             *     `significant` distinto de false: un cambio dentro del ruido aporta 0 (neutro).
+             */
             rationale: string[];
         };
         Comparison: {
@@ -650,6 +666,20 @@ export interface components {
             edge_impacts: components["schemas"]["EdgeImpact"][];
             /** @description Comparación pareada por viaje; null si los runs no guardaron viajes. */
             trip_analysis?: components["schemas"]["TripAnalysis"] | null;
+            /** @description Cómo se obtuvieron los números (para mostrar junto a los resultados). null en runs antiguos. */
+            method?: components["schemas"]["ComparisonMethod"] | null;
+        };
+        ComparisonMethod: {
+            /** @description Réplicas (semillas) comunes a baseline y propuesto */
+            replications: number;
+            /** @description Nivel de los intervalos de confianza (0.95) */
+            confidence: number;
+            /** @description Calentamiento sin medir (la red parte vacía) */
+            warmup_s: number;
+            /** @description Ventana de medición; se miden los viajes con salida programada en ella */
+            measure_s: number;
+            /** @description Simulación extra para que los viajes medidos alcancen a terminar */
+            cooldown_s: number;
         };
         TripGroup: {
             /** @description 'car', 'bus' o 'street:<nombre>' */
@@ -666,6 +696,11 @@ export interface components {
             share_worse: number;
             /** @description Fracción de viajes que mejoran más de max(15 s */
             share_better: number;
+            /** @description IC 95% de mean_delta_s (t de Student sobre el promedio por semilla); null con < 2 réplicas */
+            mean_delta_ci95_low_s?: number | null;
+            mean_delta_ci95_high_s?: number | null;
+            /** @description true si el IC 95% de mean_delta_s no incluye el 0 */
+            mean_delta_significant?: boolean | null;
         };
         /**
          * @description Comparación pareada por vehículo (misma semilla, mismo id). Corrige el sesgo de composición del
@@ -683,6 +718,11 @@ export interface components {
             median_delta_pct: number | null;
             share_worse: number;
             share_better: number;
+            /** @description IC 95% de mean_delta_s (t de Student sobre el promedio por semilla); null con < 2 réplicas */
+            mean_delta_ci95_low_s?: number | null;
+            mean_delta_ci95_high_s?: number | null;
+            /** @description true si el IC 95% de mean_delta_s no incluye el 0 */
+            mean_delta_significant?: boolean | null;
             groups: components["schemas"]["TripGroup"][];
             /** @description Avisos deterministas en español (promedio engañoso, viajes perdidos, grupos que divergen) */
             warnings: string[];

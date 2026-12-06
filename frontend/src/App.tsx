@@ -3,11 +3,12 @@ import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { api, isMock, waitRun, type Comparison, type EdgeMetrics, type Intervention, type InterventionType, type MapResponse, type Run, type Scenario, type Schedule, type Zone } from './api'
 import { TrafficMap, type MapMode } from './map/TrafficMap'
 import { CountUp } from './components/CountUp'
-import { Compare, Impacts, Results, Segmented, schedules } from './components/ui'
+import { Compare, Impacts, Method, Results, Segmented, schedules } from './components/ui'
 import { Editor } from './components/Editor'
 import { Presets, type Measure } from './components/Presets'
 import { examplesFor, interpret, isQuestion, shortName } from './ask'
 import { display, num } from './format'
+import { ciText, isNoise, NOISE, toneOf } from './significance'
 import { layerOptions, legendOf, type Layer } from './layers'
 import { groups, type Nearby } from './map/context'
 import { Surroundings } from './components/Surroundings'
@@ -193,12 +194,15 @@ export default function App() {
   const trip = result?.comparison.trip_analysis ?? null
   const perTrip = trip ? -trip.mean_delta_s : tm ? tm.baseline - tm.proposed : 0
   const hours = trip ? (perTrip * trip.paired_trips) / 3600 : tm && done ? (perTrip * done.baseline) / 3600 : 0
+  // Contrato 0.6.0: si el backend dice que ese cambio no se distingue del ruido, no se presenta como ahorro ni pérdida.
+  const noisy = isNoise(trip ? trip.mean_delta_significant : tm?.significant)
+  const perTripCi = trip ? ciText(trip.mean_delta_ci95_low_s, trip.mean_delta_ci95_high_s, 's') : tm ? ciText(tm.ci95_low, tm.ci95_high, tm.unit) : null
   const score = result?.comparison.impact_score
   const impacts = result?.comparison.edge_impacts ?? []
   const warnings = [...caveats(metrics, impacts), ...(trip?.warnings ?? [])]
   // El promedio de la zona y las calles se contradicen: no se presenta como ahorro (sesgo de composición).
   const better = impacts.filter((e) => e.effect === 'improved').length, worse = impacts.length - better
-  const conflict = !!tm && tm.delta !== 0 && (tm.improved ? better === 0 && worse > 0 : worse === 0 && better > 0)
+  const conflict = !!tm && tm.delta !== 0 && !noisy && (tm.improved ? better === 0 && worse > 0 : worse === 0 && better > 0)
   const tone = !score || (score.score >= 48 && score.score <= 52) ? '' : score.score > 52 ? 'up' : 'down'
   const verdict = tone === 'up' ? 'Mejora la zona' : tone === 'down' ? 'Empeora la zona' : 'Sin cambio relevante'
   const levelName = { low: 'bajo', medium: 'medio', high: 'alto' }
@@ -308,12 +312,16 @@ export default function App() {
             </header>}
             {result && tab === 'resumen' && <section className={`verdict ${tone}`}><h2>{verdict}</h2><p className="lead">{conclusion(impacts)}</p></section>}
             {!result && !updating && stopped > 0 && <section className="lead-stat"><strong>{stopped}<small> %</small></strong><span>del viaje se pierde detenido</span><small>Promedio de la zona · {display(travel, 's').text} por viaje</small></section>}
-            {result && tab === 'resumen' && tm && tm.delta !== 0 && <section className={`impact ${conflict ? 'mixed' : !tone ? 'flat' : tm.improved ? 'up' : 'down'}`}>
-              {conflict ? <>
+            {result && tab === 'resumen' && tm && tm.delta !== 0 && <section className={`impact ${conflict ? 'mixed' : !tone || noisy ? 'flat' : tm.improved ? 'up' : 'down'}`}>
+              {noisy ? <>
+                <p><strong>{NOISE}</strong></p>
+                <small>El promedio por viaje cambia {display(Math.abs(perTrip), 's').text}, dentro del margen de la simulación{perTripCi && ` (${perTripCi})`}. No lo tomes como ahorro ni como pérdida.</small>
+              </> : conflict ? <>
                 <p><strong>No concluyente</strong></p>
                 <small>El promedio por viaje cambia {display(Math.abs(perTrip), 's').text}, pero las calles apuntan al lado contrario. No lo tomes como {tm.improved ? 'ahorro' : 'pérdida'}: revisa el aviso.</small>
               </> : <>
                 <p><strong>{display(Math.abs(perTrip), 's').text}</strong> {tm.improved ? 'menos' : 'más'} por viaje</p>
+                {perTripCi && <small>Cambio por viaje, {perTripCi}</small>}
                 {trip ? <small>≈ {num(Math.abs(hours))} horas de viaje {hours >= 0 ? 'ahorradas' : 'perdidas'} entre los {num(trip.paired_trips, 0)} viajes comparados uno a uno</small> : done && <small>≈ {num(Math.abs(hours))} horas de viaje {tm.improved ? 'ahorradas' : 'perdidas'} entre los {num(done.baseline, 0)} viajes simulados · estimado</small>}
               </>}
               <div className="tally"><b className="good">{better} calles mejoran</b><b className="bad">{worse} empeoran</b></div>
@@ -331,12 +339,13 @@ export default function App() {
               {result ? metrics.slice(0, 3).map((m) => <div key={m.key}>
                 <dt>{m.label}</dt>
                 <dd><strong><CountUp value={display(m.proposed, m.unit).value} /></strong> <small>{display(m.proposed, m.unit).unit}</small></dd>
-                <dd className={m.delta === 0 ? 'was' : m.improved ? 'was good' : 'was bad'}>antes {display(m.baseline, m.unit).text}{m.delta_pct != null && m.delta !== 0 && ` · ${m.delta_pct > 0 ? '+' : ''}${m.delta_pct.toLocaleString('es-CL')}%`}</dd>
+                <dd className={`was ${toneOf(m)}`}>antes {display(m.baseline, m.unit).text}{isNoise(m.significant) ? ' · dentro del ruido' : m.delta_pct != null && m.delta !== 0 && ` · ${m.delta_pct > 0 ? '+' : ''}${m.delta_pct.toLocaleString('es-CL')}%`}</dd>
               </div>) : todayMetrics.slice(0, 3).map((m) => <div key={m.key}>
                 <dt>{m.label}</dt>
                 <dd><strong><CountUp value={display(m.value, m.unit).value} /></strong> <small>{display(m.value, m.unit).unit}</small></dd>
                               </div>)}
             </dl>}
+            {result && tab === 'resumen' && <Method method={result.comparison.method} />}
             {at('resumen') && warnings.length > 0 && <details className="caveat" open={!result || conflict}><summary>Antes de concluir · {warnings.length} {warnings.length === 1 ? 'aviso' : 'avisos'}</summary>{warnings.map((w) => <p key={w}>{w}</p>)}</details>}
             {!result && worst && !updating && <div className="crit"><small>Calles críticas · toca una para ver el detalle</small>
               {[worst, ...ranking.filter((e) => e !== worst)].slice(0, 3).map((e, k) => <button key={e.edge_id} style={{ ['--sev' as string]: levelOf(e.congestion).color }} onClick={() => select(e.edge_id)}>

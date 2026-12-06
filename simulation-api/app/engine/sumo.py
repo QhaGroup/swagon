@@ -8,6 +8,12 @@
   Con la red saturada SUMO es caótico: un cambio de 1 s en un semáforo mueve las métricas ±4% y
   "empeora" calles al azar. Promediar semillas separa el efecto real del ruido.
 - Mismas semillas en todos los runs: baseline y propuesto son comparables.
+- Ventana de medición: la red parte vacía, así que los primeros `warmup_s` no se miden (calentamiento).
+  Se miden los viajes cuya salida programada cae en [warmup, warmup + duration) y se sigue simulando
+  `cooldown_s` más (con demanda) para que esos viajes alcancen a terminar. Así el promedio no excluye
+  justo los viajes largos y las filas alcanzan su régimen de punta.
+- Por réplica se guardan las métricas (`replicate_metrics`): la comparación calcula intervalos de
+  confianza con la diferencia pareada por semilla.
 
 Red de cada zona: <sumo_root>/<zone_id>/osm.sumocfg (generada por scripts/build_zone.py).
 """
@@ -45,11 +51,15 @@ START_ATTEMPTS = 3
 
 
 class SumoEngine(SimulationEngine):
-    def __init__(self, sumo_root: Path, timeout_s: float = 180, keep_outputs: bool = False, replications: int = 1):
+    def __init__(self, sumo_root: Path, timeout_s: float = 180, keep_outputs: bool = False, replications: int = 1,
+                 warmup_s: int = 0, cooldown_s: int = 0):  # fmt: skip
         sumo_home()  # fija SUMO_HOME si viene del paquete pip
         self.sumo_root = Path(sumo_root)
         self.timeout_s = timeout_s
         self.replications = max(1, replications)
+        self.warmup_s = max(0, warmup_s)
+        self.cooldown_s = max(0, cooldown_s)
+        self._departs: dict[str, tuple] = {}
         self.keep_outputs = keep_outputs  # True para depurar: deja los XML en sim-data/zones/<id>/runs/
         self._edge_speeds: dict[str, dict[str, float]] = {}
         self._fp_cache: dict[str, tuple] = {}
@@ -75,7 +85,9 @@ class SumoEngine(SimulationEngine):
             files += [cfg.parent / r.strip() for r in routes.get("value").split(",") if r.strip()]
         key = tuple((str(f), f.stat().st_mtime_ns, f.stat().st_size) for f in files if f.exists())
         if self._fp_cache.get(zone_id, (None,))[0] != key:
-            h = hashlib.sha1(f"seed={SEED};reps={self.replications};trips=v1".encode())
+            h = hashlib.sha1(
+                f"seed={SEED};reps={self.replications};warmup={self.warmup_s};cooldown={self.cooldown_s};trips=v2".encode()
+            )
             for f in files:
                 if f.exists():
                     h.update(f.read_bytes())
@@ -87,7 +99,9 @@ class SumoEngine(SimulationEngine):
     def run(self, spec: SimulationSpec, on_progress: ProgressCallback) -> SimulationOutput:
         n = self.replications
         if n == 1:
-            return self._run_once(spec, SEED, on_progress)
+            out = self._run_once(spec, SEED, on_progress)
+            out.window = self.window(spec)
+            return out
         progress = [0.0] * n
         lock = threading.Lock()
 
@@ -101,7 +115,12 @@ class SumoEngine(SimulationEngine):
                 pool.submit(self._run_once, spec, SEED + i, lambda p, i=i: report(i, p)) for i in range(n)
             ]
             outputs = [f.result() for f in futures]  # si una réplica falla, falla el run
-        return _average(outputs)
+        out = _average(outputs)
+        out.window = self.window(spec)
+        return out
+
+    def window(self, spec: SimulationSpec) -> dict[str, int]:
+        return {"warmup_s": self.warmup_s, "measure_s": spec.duration_s, "cooldown_s": self.cooldown_s}
 
     def _run_once(self, spec: SimulationSpec, seed: int, on_progress: ProgressCallback) -> SimulationOutput:
         import traci
@@ -110,21 +129,22 @@ class SumoEngine(SimulationEngine):
         if not cfg.exists():
             raise SimulationError(f"Zone {spec.zone_id} has no SUMO network ({cfg})")
 
+        window = (self.warmup_s, self.warmup_s + spec.duration_s)
+        end = window[1] + self.cooldown_s
         run_dir = cfg.parent / "runs" / f"{spec.scenario_id}-s{seed}-{uuid4().hex[:6]}"
         run_dir.mkdir(parents=True, exist_ok=True)
-        out = {name: run_dir / f"{name}.xml" for name in ("tripinfo", "summary", "queue", "edges", "stats")}
+        out = {name: run_dir / f"{name}.xml" for name in ("tripinfo", "queue", "edges", "stats")}
         additional = run_dir / "additional.xml"
         additional.write_text(
-            f'<additional><edgeData id="edges" file="{out["edges"].name}" begin="0" '
-            f'end="{spec.duration_s}" excludeEmpty="true"/></additional>'
+            f'<additional><edgeData id="edges" file="{out["edges"].name}" begin="{window[0]}" '
+            f'end="{window[1]}" excludeEmpty="true"/></additional>'
         )
 
         cmd = [
             binary("sumo"), "-c", str(cfg),
-            "--begin", "0", "--end", str(spec.duration_s),
+            "--begin", "0", "--end", str(end),
             "--seed", str(seed),
             "--tripinfo-output", str(out["tripinfo"]),
-            "--summary-output", str(out["summary"]),
             "--queue-output", str(out["queue"]),
             "--statistic-output", str(out["stats"]),
             "--additional-files", str(additional),
@@ -140,8 +160,8 @@ class SumoEngine(SimulationEngine):
         label = f"run-{uuid4().hex[:8]}"
         started = time.monotonic()
         try:
-            self._simulate(traci, cmd, label, spec, on_progress, started, run_dir / "sumo.log")
-            output = self._parse_outputs(spec.zone_id, cfg, out, seed)
+            self._simulate(traci, cmd, label, end, on_progress, started, run_dir / "sumo.log", spec.interventions)
+            output = self._parse_outputs(spec.zone_id, cfg, out, seed, window)
             log.info(
                 "SUMO run %s/%s seed=%s done in %.1fs (teleports=%s)",
                 spec.zone_id, spec.scenario_id, seed, time.monotonic() - started, _teleports(out["stats"]),
@@ -151,14 +171,14 @@ class SumoEngine(SimulationEngine):
             if not self.keep_outputs:
                 shutil.rmtree(run_dir, ignore_errors=True)
 
-    def _simulate(self, traci, cmd: list, label: str, spec: SimulationSpec, on_progress: ProgressCallback,
-                  started: float, log_file: Path) -> None:  # fmt: skip
+    def _simulate(self, traci, cmd: list, label: str, end: float, on_progress: ProgressCallback,
+                  started: float, log_file: Path, interventions: list[Intervention]) -> None:  # fmt: skip
         conn, proc = _start(traci, cmd, label, log_file)
         closed = False
         try:
-            _apply_interventions(conn, spec.interventions)
+            _apply_interventions(conn, interventions)
             for i in range(1, PROGRESS_CHUNKS + 1):
-                conn.simulationStep(spec.duration_s * i / PROGRESS_CHUNKS)
+                conn.simulationStep(end * i / PROGRESS_CHUNKS)
                 on_progress(i / PROGRESS_CHUNKS)
                 if time.monotonic() - started > self.timeout_s:
                     raise SimulationError(f"Simulation exceeded {self.timeout_s:g}s", code="SIMULATION_TIMEOUT")
@@ -182,12 +202,42 @@ class SumoEngine(SimulationEngine):
 
     # ---------- Outputs -> métricas ----------
 
-    def _parse_outputs(self, zone_id: str, cfg: Path, out: dict[str, Path], seed: int = SEED) -> SimulationOutput:
+    def scheduled_departures(self, cfg: Path, window: tuple[float, float]) -> int:
+        """Vehículos de la demanda con salida programada dentro de la ventana (cacheado por archivos)."""
+        root = ET.parse(cfg).getroot()
+        routes = root.find("input/route-files")
+        files = [cfg.parent / r.strip() for r in routes.get("value").split(",") if r.strip()] if routes is not None else []
+        key = (tuple((str(f), f.stat().st_mtime_ns) for f in files if f.exists()), window)
+        if self._departs.get(str(cfg), (None,))[0] != key:
+            n = 0
+            for f in files:
+                for _, el in ET.iterparse(f):
+                    if el.tag in ("vehicle", "trip") and window[0] <= float(el.get("depart", -1)) < window[1]:
+                        n += 1
+                    if el.tag in ("vehicle", "trip"):
+                        el.clear()
+            self._departs[str(cfg)] = (key, n)
+        return self._departs[str(cfg)][1]
+
+    def _parse_outputs(
+        self, zone_id: str, cfg: Path, out: dict[str, Path], seed: int = SEED, window: tuple[float, float] | None = None
+    ) -> SimulationOutput:
+        """Métricas de los viajes con salida programada en `window`.
+
+        Tiempo de viaje = desde la salida programada hasta la llegada (incluye la espera para entrar a la red:
+        si una medida bloquea los accesos, ese costo no desaparece del promedio). Lo mismo para la demora.
+        """
+        lo, hi = window if window is not None else (0.0, float("inf"))
         durations, waits, speeds, co2_mg = [], [], [], 0.0
         trips: dict[str, list] = {}
         for _, el in ET.iterparse(out["tripinfo"]):
             if el.tag == "tripinfo":
-                d = float(el.get("duration"))
+                delay = float(el.get("departDelay", 0))
+                scheduled = float(el.get("depart")) - delay
+                if not lo <= scheduled < hi:
+                    el.clear()
+                    continue
+                d = float(el.get("duration")) + delay
                 durations.append(d)
                 # Registro compacto por viaje para la comparación pareada (mismo vehículo en ambos runs).
                 lane = el.get("departLane", "")
@@ -196,7 +246,7 @@ class SumoEngine(SimulationEngine):
                     "b" if "bus" in el.get("vType", "") else "c",
                     lane.rsplit("_", 1)[0] if "_" in lane else lane,
                 ]
-                waits.append(float(el.get("waitingTime")))
+                waits.append(float(el.get("waitingTime")) + delay)
                 if d > 0:
                     speeds.append(float(el.get("routeLength")) / d * 3.6)
                 em = el.find("emissions")
@@ -206,18 +256,15 @@ class SumoEngine(SimulationEngine):
         if not durations:
             raise SimulationError("No vehicle completed its trip; check the zone demand")
 
-        last_step = None
-        for _, el in ET.iterparse(out["summary"]):
-            if el.tag == "step":
-                last_step = dict(el.attrib)
-                el.clear()
-        pending = int(last_step.get("running", 0)) + int(last_step.get("waiting", 0)) if last_step else 0
+        # Pendientes: viajes programados en la ventana que no llegaron al final (incluye los que ni entraron).
+        pending = max(0, self.scheduled_departures(cfg, (lo, hi)) - len(durations)) if window else 0
 
         step_max_queue = []
         for _, el in ET.iterparse(out["queue"]):
             if el.tag == "data":
-                lengths = [float(lane.get("queueing_length", 0)) for lane in el.iter("lane")]
-                step_max_queue.append(max(lengths, default=0.0))
+                if lo <= float(el.get("timestep", 0)) < hi:
+                    lengths = [float(lane.get("queueing_length", 0)) for lane in el.iter("lane")]
+                    step_max_queue.append(max(lengths, default=0.0))
                 el.clear()
 
         def mean(xs: list[float]) -> float:
@@ -234,7 +281,10 @@ class SumoEngine(SimulationEngine):
             build_metric("co2_total", co2_mg / 1e6),
         ]
         return SimulationOutput(
-            metrics=metrics, edge_metrics=self._edge_metrics(zone_id, cfg, out["edges"]), trips={seed: trips}
+            metrics=metrics,
+            edge_metrics=self._edge_metrics(zone_id, cfg, out["edges"]),
+            trips={seed: trips},
+            replicate_metrics={seed: {m.key: m.value for m in metrics}},
         )
 
     def _edge_metrics(self, zone_id: str, cfg: Path, edges_file: Path) -> list[EdgeMetrics]:
@@ -350,9 +400,11 @@ def _average(outputs: list[SimulationOutput]) -> SimulationOutput:
             )
         )
     trips: dict[int, dict[str, list]] = {}
+    replicates: dict[int, dict[str, float]] = {}
     for o in outputs:
         trips.update(o.trips or {})  # una entrada por semilla
-    return SimulationOutput(metrics=metrics, edge_metrics=edges, trips=trips or None)
+        replicates.update(o.replicate_metrics or {})
+    return SimulationOutput(metrics=metrics, edge_metrics=edges, trips=trips or None, replicate_metrics=replicates or None)
 
 
 def _teleports(stats_file: Path) -> str:

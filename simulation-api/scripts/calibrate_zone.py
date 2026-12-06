@@ -1,6 +1,6 @@
 """Calibra la demanda de autos de una zona con los flujos vehiculares de SECTRA (routeSampler de SUMO).
 
-    uv run python scripts/calibrate_zone.py --id providencia-oriente [--scale 0.6]
+    uv run python scripts/calibrate_zone.py --id providencia-oriente [--scale 0.4] [--duration 3600]
 
 Fuente: capa ArcGIS "Flujo Vehicular en el Área Metropolitana de Santiago" (fuente original SECTRA,
 publicada por el Observatorio de Ciudades UC, licencia CC BY-NC 4.0). Campos usados:
@@ -14,7 +14,9 @@ Pasos:
   2. Empareja cada tramo con edges SUMO cercanos de nombre y sentido compatibles
   3. Escribe conteos objetivo por edge para el periodo simulado -> sectra_counts.xml
   4. Genera rutas candidatas (randomTrips) y corre routeSampler -> cars.rou.xml calibrado
-     (el anterior queda en cars.random.rou.xml; buses.rou.xml no se toca; la red NO se regenera)
+     (el anterior queda en cars.random.rou.xml; la red NO se regenera)
+  5. Si buses.rou.xml cubre menos que el periodo, repite su patrón (misma frecuencia y recorridos)
+     hasta cubrirlo: demanda estacionaria de punta, igual que los autos
 """
 
 import argparse
@@ -172,11 +174,39 @@ def ensure_vtype(routes: Path, vtype: str) -> None:
     routes.write_text(text[:i] + f'\n    <vType id="{vtype}" vClass="passenger"/>' + text[i:])
 
 
+def extend_buses(buses: Path, duration: int) -> int:
+    """Repite el patrón de buses (desplazado en el tiempo) hasta cubrir `duration`. Devuelve cuántos agregó."""
+    tree = ET.parse(buses)
+    root = tree.getroot()
+    original = [v for v in root.iter("vehicle") if "_rep" not in v.get("id")]
+    if not original:
+        return 0
+    period = max(float(v.get("depart")) for v in original)
+    period = (period // 60 + 1) * 60  # p. ej. último bus en 840 s => patrón de 900 s
+    for v in [v for v in root.iter("vehicle") if "_rep" in v.get("id")]:
+        root.remove(v)
+    added, k = 0, 1
+    while k * period < duration:
+        for v in original:
+            depart = float(v.get("depart")) + k * period
+            if depart >= duration:
+                continue
+            clone = ET.fromstring(ET.tostring(v))
+            clone.set("id", f"{v.get('id')}_rep{k}")
+            clone.set("depart", f"{depart:.2f}")
+            root.append(clone)
+            added += 1
+        k += 1
+    ET.indent(tree)
+    tree.write(buses, encoding="utf-8", xml_declaration=True)
+    return added
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--id", required=True)
-    parser.add_argument("--duration", type=int, default=900)
-    parser.add_argument("--scale", type=float, default=0.6, help="factor sobre flujos SECTRA (1.0 satura la red: son estimaciones por capacidad)")
+    parser.add_argument("--duration", type=int, default=3600, help="debe cubrir calentamiento + medición + margen (APP_SIM_*)")
+    parser.add_argument("--scale", type=float, default=0.4, help="factor sobre flujos SECTRA. 0.4 = la demanda más alta que la red sostiene sin una fila que crece sin fin (0.45 ya la acumula; ver docs/faq.md §4)")
     parser.add_argument("--candidates-per-hour", type=int, default=30000, help="rutas candidatas para routeSampler")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--refresh", action="store_true", help="volver a descargar SECTRA")
@@ -235,6 +265,9 @@ def main() -> None:
         leftover.unlink(missing_ok=True)
     summary = [ln for ln in log.splitlines() if any(k in ln for k in ("GEH", "Wrote", "deficit", "Sampled", "count"))]
     print("  " + "\n  ".join(summary[-8:]))
+    buses = sim_dir / "buses.rou.xml"
+    if buses.exists():
+        print(f"  buses: +{extend_buses(buses, args.duration)} repeticiones del patrón hasta {args.duration}s")
     n = sum(1 for _ in ET.parse(cars).getroot().iter("vehicle"))
     print(f"\n✅ {n} autos calibrados en {cars.relative_to(ROOT)} (anterior en {backup.name}).")
     print("   Revertir: cp sim-data/zones/<id>/cars.random.rou.xml sim-data/zones/<id>/cars.rou.xml")

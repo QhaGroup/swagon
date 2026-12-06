@@ -21,6 +21,7 @@ _ADDED_COLUMNS = [
     ("scenarios", "is_preset", "BOOLEAN NOT NULL DEFAULT 0"),
     ("simulation_runs", "fingerprint", "VARCHAR"),
     ("simulation_runs", "trips", "JSON"),
+    ("simulation_runs", "replicate_metrics", "JSON"),
 ]
 
 

@@ -158,26 +158,30 @@ def _answer_from_comparison(session: Session, zones: ZoneRegistry, zone: Zone, c
 def _best_preset(
     session: Session, zones: ZoneRegistry, zone: Zone, exclude_id: str | None, current_score: int | None
 ) -> AssistantRecommendation | None:
-    """Preset de la zona con mayor score (con run DONE), que supere al actual (o a 50 = neutro)."""
+    """Preset de la zona con mayor score (con run DONE), que supere al actual (o a 50 = neutro).
+
+    Empates (frecuentes: un cambio dentro del ruido da 50) se resuelven por menor riesgo de efectos secundarios."""
     presets = session.exec(
         select(ScenarioRow).where(ScenarioRow.zone_id == zone.id, ScenarioRow.is_preset == True)  # noqa: E712
     ).all()
-    best: tuple[int, ScenarioRow] | None = None
+    best: tuple[tuple[int, int], ScenarioRow] | None = None
     for row in presets:
         if row.id == exclude_id:
             continue
         try:
-            s = compare(session, zones, row.id).impact_score.score
+            sc = compare(session, zones, row.id).impact_score
         except ApiError:
             continue  # sin run terminado
-        if best is None or s > best[0]:
-            best = (s, row)
+        key = (sc.score, -["low", "medium", "high"].index(sc.risk))
+        if best is None or key > best[0]:
+            best = (key, row)
     threshold = current_score if current_score is not None else 50
-    if best is None or best[0] <= threshold:
+    if best is None or best[0][0] <= threshold:
         return None
-    score, row = best
+    (score, _), row = best
+    neutral = " (neutro: no empeora la zona, pero tampoco la mejora de forma distinguible)" if score == 50 else ""
     if current_score is None:
         text = f"Prueba «{row.name}»: obtiene {score} puntos (50 es neutro)."
     else:
-        text = f"Prueba «{row.name}»: obtiene {score} puntos frente a {current_score}."
+        text = f"Prueba «{row.name}»: obtiene {score} puntos{neutral} frente a {current_score}."
     return AssistantRecommendation(text=text, scenario_id=row.id)

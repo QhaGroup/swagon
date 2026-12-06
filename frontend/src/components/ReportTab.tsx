@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { isMock, type Comparison, type ReportFormat } from '../api'
 import { deliverReport } from '../report'
 import { display, num } from '../format'
-import { Results } from './ui'
+import { Method, Results } from './ui'
+import { ciText, isNoise, NOISE, toneOf } from '../significance'
 
 const levels = { low: 'bajo', medium: 'medio', high: 'alto' }
 const pct = (v: number) => `${Math.round(v * 100)} %`
@@ -18,10 +19,10 @@ type Props = {
 const Sec = ({ n, title, children }: { n: number; title: string; children: React.ReactNode }) =>
   <section className="rp-sec"><h4><i>{n}</i>{title}</h4>{children}</section>
 
-/** Barra que sale del centro: hacia la derecha sube, hacia la izquierda baja; el color dice si es bueno o malo. */
-const Diverge = ({ value, max, good }: { value: number; max: number; good: boolean }) => {
+/** Barra que sale del centro: hacia la derecha sube, hacia la izquierda baja; el color dice si es bueno, malo o ruido. */
+const Diverge = ({ value, max, tone }: { value: number; max: number; tone: string }) => {
   const w = Math.min(50, (Math.abs(value) / max) * 50)
-  return <span className="rp-div" aria-hidden><i className={good ? 'good' : 'bad'} style={value >= 0 ? { left: '50%', width: `${w}%` } : { right: '50%', width: `${w}%` }} /></span>
+  return <span className="rp-div" aria-hidden><i className={tone || 'good'} style={value >= 0 ? { left: '50%', width: `${w}%` } : { right: '50%', width: `${w}%` }} /></span>
 }
 
 /** Informe dentro del drawer: la decisión primero, luego la evidencia y el sustento técnico; la descarga, al final. */
@@ -37,6 +38,8 @@ export function ReportTab({ scenarioId, zone, period, title, measures, verdict, 
   const maxPts = Math.max(0.05, ...[...worse, ...better].map((e) => Math.abs(e.delta_congestion)))
   const same = trip ? Math.max(0, 1 - trip.share_worse - trip.share_better) : 0
   const flags = conflict ? 'No concluyente' : verdict
+  const anyNoise = metrics.some((m) => isNoise(m.significant))
+  const tripCi = trip ? ciText(trip.mean_delta_ci95_low_s, trip.mean_delta_ci95_high_s, 's') : null
 
   async function get(format: ReportFormat) {
     setBusy(format); setNote('')
@@ -66,11 +69,12 @@ export function ReportTab({ scenarioId, zone, period, title, measures, verdict, 
     <Sec n={3} title="Impacto medido en la zona">
       <ul className="rp-rows">{metrics.map((m) => <li key={m.key}>
         <span className="lbl">{m.label}</span>
-        <Diverge value={m.delta_pct!} max={maxPct} good={m.delta === 0 ? true : m.improved} />
-        <b className={m.delta === 0 ? '' : m.improved ? 'good' : 'bad'}>{m.delta === 0 ? '0 %' : `${sgn(m.delta_pct!)} %`}</b>
-        <small>{display(m.baseline, m.unit).text} → {display(m.proposed, m.unit).text}</small>
+        <Diverge value={m.delta_pct!} max={maxPct} tone={toneOf(m)} />
+        {isNoise(m.significant) ? <b className="noise">Dentro del ruido</b> : <b className={toneOf(m)}>{m.delta === 0 ? '0 %' : `${sgn(m.delta_pct!)} %`}</b>}
+        <small>{display(m.baseline, m.unit).text} → {display(m.proposed, m.unit).text}{isNoise(m.significant) && ` (${sgn(m.delta_pct!)} %)`}{ciText(m.ci95_low, m.ci95_high, m.unit) && ` · ${ciText(m.ci95_low, m.ci95_high, m.unit)}`}</small>
       </li>)}</ul>
-      <p className="rp-fine">Variación frente a la situación actual. Barra a la derecha: sube; a la izquierda: baja. Verde es favorable y rojo, desfavorable.</p>
+      <p className="rp-fine">Variación frente a la situación actual. Barra a la derecha: sube; a la izquierda: baja. Verde es favorable y rojo, desfavorable.{anyNoise && ` Gris: ${NOISE.toLowerCase()} de la simulación; no se cuenta como mejora ni empeora.`}</p>
+      <Method method={comparison.method} />
     </Sec>
 
     {trip && <Sec n={4} title="Viaje a viaje">
@@ -78,6 +82,9 @@ export function ReportTab({ scenarioId, zone, period, title, measures, verdict, 
         <i className="bad" style={{ flex: trip.share_worse }} /><i style={{ flex: same }} /><i className="good" style={{ flex: trip.share_better }} />
       </div>
       <div className="rp-split"><span className="bad">{pct(trip.share_worse)} demora más</span><span>{pct(same)} igual</span><span className="good">{pct(trip.share_better)} demora menos</span></div>
+      {trip.mean_delta_significant != null && (isNoise(trip.mean_delta_significant)
+        ? <p className="rp-fine noise">Promedio por viaje: {NOISE.toLowerCase()} ({sgn(trip.mean_delta_s)} s{tripCi && `; ${tripCi}`}).</p>
+        : <p className="rp-fine">Promedio por viaje: <b>{sgn(trip.mean_delta_s)} s</b>{tripCi && ` (${tripCi})`}.</p>)}
       <p className="rp-fine">{num(trip.paired_trips, 0)} viajes comparados uno a uno (mismos vehículos, misma semilla). Viaje típico: {sgn(trip.median_delta_s, 0)} s.
         {trip.lost_trips > 0 && <> <b>{num(trip.lost_trips, 0)} viajes ya no alcanzan a terminar</b>, y el promedio no los cuenta.</>}</p>
     </Sec>}
@@ -86,7 +93,7 @@ export function ReportTab({ scenarioId, zone, period, title, measures, verdict, 
       {worse.length + better.length === 0 ? <p className="rp-fine">Ninguna calle cambia de forma significativa.</p> : <ul className="rp-rows streets">
         {[...worse, ...better].map((e) => <li key={e.edge_id}>
           <span className="lbl">{e.name ?? e.edge_id}{e.is_intervened && <em> · intervenida</em>}</span>
-          <Diverge value={e.delta_congestion} max={maxPts} good={e.effect === 'improved'} />
+          <Diverge value={e.delta_congestion} max={maxPts} tone={e.effect === 'improved' ? 'good' : 'bad'} />
           <b className={e.effect === 'improved' ? 'good' : 'bad'}>{sgn(Math.round(e.delta_congestion * 100), 0)} pts</b>
           <small>{num(e.baseline_speed_kmh)} → {num(e.proposed_speed_kmh)} km/h</small>
         </li>)}

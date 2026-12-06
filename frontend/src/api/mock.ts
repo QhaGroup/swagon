@@ -1,5 +1,5 @@
 /* Backend simulado. Geometría APROXIMADA y cifras ficticias: no son resultados de SUMO. */
-import type { Api, EdgeMetrics, Intervention, MapResponse, Run, Scenario, Comparison, Schedule, Zone, EdgeImpact } from './types'
+import type { Api, EdgeMetrics, Intervention, MapResponse, Run, Scenario, Comparison, Schedule, Zone, EdgeImpact, TripAnalysis, TripGroup } from './types'
 /* Zonas de demostración. Trazado de calles tomado del mapa base (OpenStreetMap); pistas, velocidades,
    semáforos secundarios y TODAS las cifras de tráfico son supuestas.
    congestion: situación actual · weight: peso en la zona · busRelief: cuánto ayuda sacar los buses del flujo. */
@@ -67,13 +67,19 @@ const runs = new Map<string, { scenario: string; start: number }>()
 let current: Schedule = 'morning_peak'
 const wait = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(v)), 150))
 const load: Record<Schedule, number> = { morning_peak: 1, off_peak: 0.55, evening_peak: 0.9 }
+/* El último valor es el ruido inventado entre réplicas (semiancho del IC 95% como fracción del valor base). */
 const defs = [
-  ['avg_travel_time', 'Tiempo de viaje', 's', 340, 'lower'],
-  ['avg_waiting_time', 'Tiempo de espera', 's', 96, 'lower'],
-  ['avg_queue_length', 'Cola promedio', 'm', 48, 'lower'],
-  ['throughput', 'Viajes completados', 'veh', 1840, 'higher'],
-  ['co2_total', 'Emisiones CO₂', 'kg', 498, 'lower'],
+  ['avg_travel_time', 'Tiempo de viaje', 's', 340, 'lower', 0.03],
+  ['avg_waiting_time', 'Tiempo de espera', 's', 96, 'lower', 0.06],
+  ['avg_queue_length', 'Cola promedio', 'm', 48, 'lower', 0.08],
+  ['throughput', 'Viajes completados', 'veh', 1840, 'higher', 0.04],
+  ['co2_total', 'Emisiones CO₂', 'kg', 498, 'lower', 0.05],
 ] as const
+/** En la demo no hay réplicas reales: `method` va en null para no mostrar un método que no se aplicó (AGENTS.md). */
+const method = null
+const round1 = (v: number) => Math.round(v * 10) / 10
+/** IC 95% inventado alrededor de un delta: significativo si no incluye el 0, como en el backend. */
+const interval = (delta: number, half: number) => ({ low: round1(delta - half), high: round1(delta + half), significant: delta - half > 0 || delta + half < 0 })
 
 /* Modelo INVENTADO para la demo: solo busca que cada medida responda distinto y en un sentido creíble. */
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
@@ -147,7 +153,8 @@ function impactFor(zoneId: string, k: number, interventions: Intervention[], met
       baseline_congestion: b.congestion, proposed_congestion: a.congestion, delta_congestion: delta, baseline_speed_kmh: b.mean_speed_kmh, proposed_speed_kmh: a.mean_speed_kmh,
       delta_speed_kmh: a.mean_speed_kmh - b.mean_speed_kmh, is_intervened: touched.includes(a.edge_id) }]
   }).sort((x, y) => Math.abs(y.delta_congestion) - Math.abs(x.delta_congestion))
-  const gain = metrics.slice(0, 3).reduce((sum, m) => sum + clamp((m.improved ? 1 : -1) * Math.abs(m.delta_pct ?? 0), -20, 20), 0) / 3
+  // Como el backend: un cambio que no se distingue del ruido aporta 0.
+  const gain = metrics.slice(0, 3).reduce((sum, m) => sum + (m.significant === false ? 0 : clamp((m.improved ? 1 : -1) * Math.abs(m.delta_pct ?? 0), -20, 20)), 0) / 3
   const score = Math.round(clamp(50 + gain * 2.5, 0, 100))
   const worsened_edges = edge_impacts.filter((e) => e.effect === 'worsened' && !e.is_intervened && e.delta_congestion >= 0.1).length
   return { edge_impacts, impact_score: {
@@ -156,6 +163,23 @@ function impactFor(zoneId: string, k: number, interventions: Intervention[], met
     risk: worsened_edges === 0 ? 'low' as const : worsened_edges <= 2 ? 'medium' as const : 'high' as const, worsened_edges,
     rationale: edge_impacts.slice(0, 2).map((e) => `${e.name}: congestión ${e.delta_congestion > 0 ? '+' : ''}${Math.round(e.delta_congestion * 100)} puntos`),
   } }
+}
+/** Misma forma que `trip_analysis`: mismos vehículos antes y después, con IC 95% del promedio. Cifras inventadas. */
+function tripsFor(zoneId: string, k: number, interventions: Intervention[], metrics: Comparison['metrics']): TripAnalysis {
+  const travel = metrics.find((m) => m.key === 'avg_travel_time')!, done = metrics.find((m) => m.key === 'throughput')!
+  const before = edgesFor(zoneId, k, []), after = edgesFor(zoneId, k, interventions)
+  const paired = Math.round(Math.min(done.baseline, done.proposed) * 0.9)
+  const group = (key: string, label: string, share: number, mean: number, noise: number): TripGroup => {
+    const ci = interval(mean, travel.baseline * noise)
+    return { key, label, paired_trips: Math.round(paired * share), mean_delta_s: round1(mean), median_delta_s: Math.round(mean * 0.6), median_delta_pct: round1((mean * 60) / travel.baseline),
+      share_worse: Math.round(clamp(0.18 + mean / 400, 0.02, 0.8) * 100) / 100, share_better: Math.round(clamp(0.18 - mean / 400, 0.02, 0.8) * 100) / 100,
+      mean_delta_ci95_low_s: ci.low, mean_delta_ci95_high_s: ci.high, mean_delta_significant: ci.significant }
+  }
+  const all = group('all', 'Todos', 1, travel.delta, 0.04)
+  const streets = Object.values(demos[zoneId].streets).map((st, n) => group(`street:${st.name}`, `Salen de ${st.name}`, st.weight, travel.delta + (after[n].congestion - before[n].congestion) * 200, 0.09))
+  const { key: _key, label: _label, ...summary } = all
+  return { ...summary, lost_trips: Math.max(0, -done.delta), new_trips: Math.max(0, done.delta), warnings: [],
+    groups: [group('car', 'Autos', 0.97, travel.delta, 0.04), group('bus', 'Buses', 0.03, travel.delta * 1.3, 0.25), ...streets] }
 }
 const runInfo = (id: string): Run => {
   const r = runs.get(id)!
@@ -200,11 +224,14 @@ export const mockApi: Api = {
     const s = scenarios.get(id)!
     const k = load[s.schedule]
     const changes = changesFor(s.zone_id, k, s.interventions)
-    const metrics: Comparison['metrics'] = defs.map(([key, label, unit, v, better]) => {
+    const metrics: Comparison['metrics'] = defs.map(([key, label, unit, v, better, noise]) => {
       // Tiempos y colas son parecidos entre zonas; viajes y emisiones crecen con el tamaño.
       const baseline = Math.round(v * k * (key === 'throughput' || key === 'co2_total' ? demos[s.zone_id].scale : 1)), proposed = Math.round(baseline * (1 + changes[key])), delta = proposed - baseline
-      return { key, label, unit, better, baseline, proposed, delta, delta_pct: Math.round((delta / baseline) * 1000) / 10, improved: better === 'lower' ? delta < 0 : delta > 0 }
+      const ci = interval(delta, baseline * noise)
+      return { key, label, unit, better, baseline, proposed, delta, delta_pct: Math.round((delta / baseline) * 1000) / 10, improved: better === 'lower' ? delta < 0 : delta > 0,
+        ci95_low: ci.low, ci95_high: ci.high, significant: ci.significant }
     })
-    return wait({ scenario: { id, zone_id: s.zone_id, name: s.name, interventions: s.interventions }, baseline_run_id: 'baseline', proposed_run_id: 'proposed', metrics, ...impactFor(s.zone_id, k, s.interventions, metrics) })
+    return wait({ scenario: { id, zone_id: s.zone_id, name: s.name, interventions: s.interventions }, baseline_run_id: 'baseline', proposed_run_id: 'proposed', metrics,
+      ...impactFor(s.zone_id, k, s.interventions, metrics), trip_analysis: tripsFor(s.zone_id, k, s.interventions, metrics), method })
   },
 }

@@ -1,7 +1,7 @@
 import { motion } from 'motion/react'
 import type { Comparison } from '../api'
 import { Icon } from './Icon'
-import { Impacts, Results } from './ui'
+import { Impacts, Method, Results } from './ui'
 
 type Props = { zone: string; period: string; title: string; conclusion: string; comparison: Comparison; note: string; onClose: () => void }
 
@@ -17,6 +17,7 @@ export function Report({ zone, period, title, conclusion, comparison, note, onCl
     <p className="lead">{conclusion}</p>
     <p><b>{s.score}/100</b> de impacto (50 es neutro) · Riesgo {levels[s.risk]} · Complejidad {levels[s.complexity]}</p>
     <Results metrics={comparison.metrics} />
+    <Method method={comparison.method} />
     <h2>Calles afectadas</h2>
     <Impacts impacts={comparison.edge_impacts} onSelect={() => {}} />
     <p className="limits">{note} Exploración preliminar: modelo no calibrado; no reemplaza un estudio ni un IMIV.</p>
