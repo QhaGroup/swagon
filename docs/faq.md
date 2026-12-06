@@ -188,6 +188,23 @@ Incluso un cambio casi neutro "pierde" ~4% de viajes y "gana" otros tantos por e
 **Ejemplo real para explicar Simpson en la demo:**
 En el cierre de pista en Lota, **el CO₂ "mejora" 4,5%**. ¿Cerrar una pista contamina menos? No: **232 vehículos menos alcanzan a completar su viaje** en los 15 minutos, y las emisiones se cuentan por viaje terminado. Es exactamente el tipo de promedio engañoso que el análisis viaje a viaje desarma.
 
+### Mensaje para la presentación: "los promedios mienten"
+
+**Rol en el pitch:** argumento de **credibilidad**, no eje principal. El eje sigue siendo *"el problema no se resuelve, se mueve"*. Esto responde la pregunta implícita *"¿por qué confiar en sus números?"* y nos diferencia: ninguno de los referentes del benchmark (§12) compara los mismos vehículos; todos muestran promedios antes/después.
+
+**Frase:** *"Los promedios mienten; nosotros seguimos a cada vehículo."* Nombrar "paradoja de Simpson" una sola vez, como respaldo técnico, no como titular.
+
+**Texto para la demo (20–30 s, justo después de la mala idea):**
+> "Fíjense: el CO₂ mejora. ¿Cerrar una pista contamina menos? No: 232 autos ya no alcanzan a llegar, y lo que no llega no se cuenta. Por eso Swagon compara los mismos vehículos uno a uno: 695 viajes que hoy terminan dejan de terminar, y el 18 % de los viajes empeora."
+
+**Lo que NO hay que decir:**
+- ❌ "Detectamos la paradoja de Simpson en Providencia." En los 4 escenarios actuales, cuando el promedio empeora, los viajes uno a uno también empeoran: no hay inversión pura. El caso del CO₂ es **sesgo de composición** (primo cercano), y así hay que llamarlo si preguntan.
+- ❌ Explicar la estadística en detalle frente a un jurado no técnico. Basta el ejemplo del CO₂.
+
+**Si un jurado técnico pregunta:** *"Simpson es cuando el total muestra una tendencia y los grupos la contraria, porque cambia la composición. En tráfico pasa porque el promedio solo cuenta los viajes que terminan: si una medida atasca autos, salen del promedio. Lo corregimos emparejando cada vehículo consigo mismo (misma semilla, mismo id) y separando por tipo de vehículo y calle de origen."*
+
+**En curso:** se está buscando una intervención con inversión real (el promedio mejora, pero los viajes uno a uno empeoran) para un 5.º escenario precargado, "el promedio engaña". Si no aparece, el ejemplo del CO₂ basta.
+
 ---
 
 ## 8. La IA
@@ -202,12 +219,12 @@ No simula, no calcula métricas, no recalcula ni contradice el Impact Score, no 
 El backend responde con un resumen determinista armado desde la comparación y lo marca `source: "fallback"`. Si responde la IA: `source: "llm"`.
 
 **¿Puede la IA inventar datos?**
-Las cifras deben salir de `GET /comparison`. Los **supuestos los reemplaza siempre el backend** por la lista oficial de la zona. El ejemplo inicial de César decía "calibrado con Google": eso es falso para nosotros y el backend lo pisa.
+Las cifras deben salir de `GET /comparison`. Los **supuestos los reemplaza siempre el backend** por la lista oficial de la zona. El ejemplo inicial de César decía "calibrado con Google": es cierto para **su** simulador, pero falso para el nuestro (SECTRA), y el backend lo pisa.
 
 **Contrato acordado con César:**
 `POST /ask` recibe `{question, zone_id, selected_edge_id?, scenario_id?}` y responde `{answer, scenario_id, recommendation{text, scenario_id}, affected_edges[], assumptions[]}`.
 
-**Estado:** el servicio de César **no existe aún**. Para probar el ciclo hay una IA simulada: `simulation-api/scripts/fake_ai_service.py`.
+**Estado (2026-12-06):** conectado. El servicio de César vive en `ai-service/` (Express + OpenAI gpt-4.1) y expone `POST /ask`, que **lee los números de simulation-api** (comparación, Impact Score, viaje a viaje) y solo redacta. Sin `scenario_id`, traduce la pregunta a una intervención del catálogo (cierre de pista, pista bus, velocidad), la crea y la simula **en simulation-api** (~17 s). La recomendación se valida: solo un preset con mejor score. Fuera del catálogo (p. ej. semáforos) responde 422 y simulation-api muestra el motivo. Su SUMO propio (red y demanda calibrada con Google Routes) sigue en el repo pero **no se usa** en `/ask`. Sin `OPENAI_API_KEY` o con la IA caída, simulation-api responde con su resumen determinista (`source: fallback`). Costo: cada pregunta nueva son 1–2 llamadas a gpt-4.1 (centavos); las repetidas salen de caché.
 
 ---
 
