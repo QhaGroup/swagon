@@ -1,0 +1,5 @@
+<meandata><interval begin="900" end="4500" id="measure">
+  <edge id="777#0" sampledSeconds="5000" speed="4.0" entered="400" departed="20"/>
+  <edge id="55555#1" sampledSeconds="10" speed="1.0" entered="2" departed="0"/>
+  <edge id="98765#0" sampledSeconds="9000" speed="25" entered="3000" departed="0"/>
+</interval></meandata>

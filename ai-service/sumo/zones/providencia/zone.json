@@ -1,0 +1,500 @@
+{
+  "id": "providencia",
+  "label": "Providencia con Los Leones",
+  "center": {
+    "lat": -33.419875,
+    "lon": -70.606011
+  },
+  "bbox": [
+    -70.6114,
+    -33.4244,
+    -70.6006,
+    -33.4154
+  ],
+  "viewBbox": [
+    -70.6088,
+    -33.4224,
+    -70.6032,
+    -33.418
+  ],
+  "calibrated": true,
+  "networks": [
+    {
+      "id": "base",
+      "label": "Red actual"
+    }
+  ],
+  "demandProfiles": [
+    {
+      "id": "punta_manana",
+      "label": "Punta mañana (7:30–8:30)",
+      "file": "demand.rou.xml",
+      "scale": 1.1
+    },
+    {
+      "id": "valle",
+      "label": "Valle (11:00–12:00)",
+      "file": "demand.rou.xml",
+      "scale": 0.8
+    },
+    {
+      "id": "punta_tarde",
+      "label": "Punta tarde (18:00–19:00)",
+      "file": "demand.rou.xml",
+      "scale": 1.2
+    }
+  ],
+  "demandEndSec": 4500,
+  "trafficLights": [
+    {
+      "uoctId": "J001311",
+      "tlsId": "GS_cluster_1547127122_334697380_334697401",
+      "label": "Providencia con Los Leones",
+      "note": "En OSM, Av. Los Leones pasa bajo nivel (túnel) en este cruce; el semáforo de superficie controla Providencia, Nueva Providencia, Vitacura y el ramal de conexión. Confirmar en terreno."
+    }
+  ],
+  "sources": {
+    "network": "OpenStreetMap (descargado con osmGet.py, ver osm/), convertido con netconvert. Ver build.sh",
+    "speeds": "maxspeed de OSM cuando existe; si no, 50 km/h (límite urbano en Chile)",
+    "demand": "Sintética: randomTrips.py desde el borde de la zona, ~3.000 autos/hora en punta mañana. NO calibrada."
+  },
+  "build": "scripts/build-zone.sh providencia \"-70.6114,-33.4244,-70.6006,-33.4154\"",
+  "nodeAliases": {
+    "_comment": "Nombres extra para cruces de la red. En OSM, Los Leones pasa en túnel bajo este cruce, así que la red no lo nombra; el alias permite ubicar 'Providencia con Los Leones'.",
+    "cluster_1547127122_334697380_334697401": [
+      "Avenida Los Leones"
+    ]
+  },
+  "calibration": {
+    "method": "Google Routes API (tiempos de viaje con tráfico para un día típico) + ajuste del volumen en SUMO",
+    "date": "2026-12-08",
+    "calibratedAt": "2026-12-06T00:26:21+00:00",
+    "corridors": [
+      "Avenida Andrés Bello",
+      "Avenida Los Leones",
+      "Avenida Providencia",
+      "Avenida Nueva Providencia",
+      "Avenida Santa María",
+      "Avenida Suecia",
+      "Lota",
+      "Avenida Holanda"
+    ],
+    "profiles": {
+      "punta_manana": {
+        "departure": "2026-12-08T08:00:00-03:00",
+        "scale": 1.1,
+        "fitErrorPct": 33.8,
+        "validationErrorPct": 28.6,
+        "probes": [
+          {
+            "name": "Avenida Los Leones",
+            "from": "Nueva Los Leones",
+            "to": "borde",
+            "lengthM": 601,
+            "googleSec": 63.0,
+            "googleStaticSec": 77.0,
+            "googleCongestion": 0.82,
+            "sumoSec": 78.8,
+            "sumoFreeSec": 62.4,
+            "sumoCongestion": 1.26,
+            "use": "fit"
+          },
+          {
+            "name": "Avenida Los Leones",
+            "from": "borde",
+            "to": "Nueva Los Leones",
+            "lengthM": 594,
+            "googleSec": 221.0,
+            "googleStaticSec": 92.0,
+            "googleCongestion": 2.4,
+            "sumoSec": 58.3,
+            "sumoFreeSec": 52.9,
+            "sumoCongestion": 1.1,
+            "use": "validation"
+          },
+          {
+            "name": "Avenida Providencia",
+            "from": "Avenida Nueva Providencia, Avenida Vitacura",
+            "to": "Avenida Apoquindo, Avenida Nueva Providencia",
+            "lengthM": 385,
+            "googleSec": 146.0,
+            "googleStaticSec": 90.0,
+            "googleCongestion": 1.62,
+            "sumoSec": 106.6,
+            "sumoFreeSec": 71.2,
+            "sumoCongestion": 1.5,
+            "use": "fit"
+          },
+          {
+            "name": "Avenida Providencia",
+            "from": "Avenida Nueva Providencia, Avenida Vitacura",
+            "to": "borde",
+            "lengthM": 633,
+            "googleSec": 192.0,
+            "googleStaticSec": 167.0,
+            "googleCongestion": 1.15,
+            "sumoSec": 71.2,
+            "sumoFreeSec": 71.2,
+            "sumoCongestion": 1.0,
+            "use": "validation"
+          },
+          {
+            "name": "Avenida Nueva Providencia",
+            "from": "borde",
+            "to": "Avenida Providencia, Avenida Vitacura",
+            "lengthM": 692,
+            "googleSec": 213.0,
+            "googleStaticSec": 172.0,
+            "googleCongestion": 1.24,
+            "sumoSec": 102.4,
+            "sumoFreeSec": 92.0,
+            "sumoCongestion": 1.11,
+            "use": "fit"
+          },
+          {
+            "name": "Avenida Santa María",
+            "from": "Avenida El Cerro",
+            "to": "borde",
+            "lengthM": 534,
+            "googleSec": 176.0,
+            "googleStaticSec": 127.0,
+            "googleCongestion": 1.39,
+            "sumoSec": 103.2,
+            "sumoFreeSec": 91.8,
+            "sumoCongestion": 1.12,
+            "use": "validation"
+          },
+          {
+            "name": "Avenida Santa María",
+            "from": "borde",
+            "to": "borde",
+            "lengthM": 535,
+            "googleSec": 166.0,
+            "googleStaticSec": 101.0,
+            "googleCongestion": 1.64,
+            "sumoSec": 105.7,
+            "sumoFreeSec": 106.1,
+            "sumoCongestion": 1.0,
+            "use": "fit"
+          },
+          {
+            "name": "Avenida Suecia",
+            "from": "Avenida Santa María, El Gobernador",
+            "to": "borde",
+            "lengthM": 1023,
+            "googleSec": 295.0,
+            "googleStaticSec": 278.0,
+            "googleCongestion": 1.06,
+            "sumoSec": 151.9,
+            "sumoFreeSec": 151.0,
+            "sumoCongestion": 1.01,
+            "use": "validation"
+          },
+          {
+            "name": "Lota",
+            "from": "Avenida Ricardo Lyon, Coyancura",
+            "to": "borde",
+            "lengthM": 906,
+            "googleSec": 304.0,
+            "googleStaticSec": 225.0,
+            "googleCongestion": 1.35,
+            "sumoSec": 135.4,
+            "sumoFreeSec": 139.7,
+            "sumoCongestion": 0.97,
+            "use": "fit"
+          },
+          {
+            "name": "Avenida Holanda",
+            "from": "Avenida Vitacura, Nueva Tobalaba",
+            "to": "borde",
+            "lengthM": 768,
+            "googleSec": 167.0,
+            "googleStaticSec": 176.0,
+            "googleCongestion": 0.95,
+            "sumoSec": 91.4,
+            "sumoFreeSec": 89.3,
+            "sumoCongestion": 1.02,
+            "use": "validation"
+          }
+        ]
+      },
+      "valle": {
+        "departure": "2026-12-08T11:30:00-03:00",
+        "scale": 0.8,
+        "fitErrorPct": 14.3,
+        "validationErrorPct": 12.2,
+        "probes": [
+          {
+            "name": "Avenida Los Leones",
+            "from": "Nueva Los Leones",
+            "to": "borde",
+            "lengthM": 601,
+            "googleSec": 90.0,
+            "googleStaticSec": 77.0,
+            "googleCongestion": 1.17,
+            "sumoSec": 73.6,
+            "sumoFreeSec": 62.4,
+            "sumoCongestion": 1.18,
+            "use": "fit"
+          },
+          {
+            "name": "Avenida Los Leones",
+            "from": "borde",
+            "to": "Nueva Los Leones",
+            "lengthM": 594,
+            "googleSec": 114.0,
+            "googleStaticSec": 92.0,
+            "googleCongestion": 1.24,
+            "sumoSec": 58.1,
+            "sumoFreeSec": 52.9,
+            "sumoCongestion": 1.1,
+            "use": "validation"
+          },
+          {
+            "name": "Avenida Providencia",
+            "from": "Avenida Nueva Providencia, Avenida Vitacura",
+            "to": "Avenida Apoquindo, Avenida Nueva Providencia",
+            "lengthM": 385,
+            "googleSec": 110.0,
+            "googleStaticSec": 90.0,
+            "googleCongestion": 1.22,
+            "sumoSec": 86.9,
+            "sumoFreeSec": 71.2,
+            "sumoCongestion": 1.22,
+            "use": "fit"
+          },
+          {
+            "name": "Avenida Providencia",
+            "from": "Avenida Nueva Providencia, Avenida Vitacura",
+            "to": "borde",
+            "lengthM": 633,
+            "googleSec": 201.0,
+            "googleStaticSec": 167.0,
+            "googleCongestion": 1.2,
+            "sumoSec": 73.9,
+            "sumoFreeSec": 71.2,
+            "sumoCongestion": 1.04,
+            "use": "validation"
+          },
+          {
+            "name": "Avenida Nueva Providencia",
+            "from": "borde",
+            "to": "Avenida Providencia, Avenida Vitacura",
+            "lengthM": 692,
+            "googleSec": 257.0,
+            "googleStaticSec": 172.0,
+            "googleCongestion": 1.49,
+            "sumoSec": 98.0,
+            "sumoFreeSec": 92.0,
+            "sumoCongestion": 1.07,
+            "use": "fit"
+          },
+          {
+            "name": "Avenida Santa María",
+            "from": "Avenida El Cerro",
+            "to": "borde",
+            "lengthM": 534,
+            "googleSec": 136.0,
+            "googleStaticSec": 127.0,
+            "googleCongestion": 1.07,
+            "sumoSec": 99.7,
+            "sumoFreeSec": 91.8,
+            "sumoCongestion": 1.09,
+            "use": "validation"
+          },
+          {
+            "name": "Avenida Santa María",
+            "from": "borde",
+            "to": "borde",
+            "lengthM": 535,
+            "googleSec": 120.0,
+            "googleStaticSec": 101.0,
+            "googleCongestion": 1.19,
+            "sumoSec": 101.2,
+            "sumoFreeSec": 106.1,
+            "sumoCongestion": 0.95,
+            "use": "fit"
+          },
+          {
+            "name": "Avenida Suecia",
+            "from": "Avenida Santa María, El Gobernador",
+            "to": "borde",
+            "lengthM": 1023,
+            "googleSec": 323.0,
+            "googleStaticSec": 278.0,
+            "googleCongestion": 1.16,
+            "sumoSec": 154.0,
+            "sumoFreeSec": 151.0,
+            "sumoCongestion": 1.02,
+            "use": "validation"
+          },
+          {
+            "name": "Lota",
+            "from": "Avenida Ricardo Lyon, Coyancura",
+            "to": "borde",
+            "lengthM": 906,
+            "googleSec": 234.0,
+            "googleStaticSec": 225.0,
+            "googleCongestion": 1.04,
+            "sumoSec": 131.7,
+            "sumoFreeSec": 139.7,
+            "sumoCongestion": 0.94,
+            "use": "fit"
+          },
+          {
+            "name": "Avenida Holanda",
+            "from": "Avenida Vitacura, Nueva Tobalaba",
+            "to": "borde",
+            "lengthM": 768,
+            "googleSec": 204.0,
+            "googleStaticSec": 176.0,
+            "googleCongestion": 1.16,
+            "sumoSec": 88.0,
+            "sumoFreeSec": 89.3,
+            "sumoCongestion": 0.99,
+            "use": "validation"
+          }
+        ]
+      },
+      "punta_tarde": {
+        "departure": "2026-12-08T18:30:00-03:00",
+        "scale": 1.2,
+        "fitErrorPct": 31.8,
+        "validationErrorPct": 44.9,
+        "probes": [
+          {
+            "name": "Avenida Los Leones",
+            "from": "Nueva Los Leones",
+            "to": "borde",
+            "lengthM": 601,
+            "googleSec": 130.0,
+            "googleStaticSec": 77.0,
+            "googleCongestion": 1.69,
+            "sumoSec": 78.7,
+            "sumoFreeSec": 62.4,
+            "sumoCongestion": 1.26,
+            "use": "fit"
+          },
+          {
+            "name": "Avenida Los Leones",
+            "from": "borde",
+            "to": "Nueva Los Leones",
+            "lengthM": 594,
+            "googleSec": 204.0,
+            "googleStaticSec": 92.0,
+            "googleCongestion": 2.22,
+            "sumoSec": 60.0,
+            "sumoFreeSec": 52.9,
+            "sumoCongestion": 1.13,
+            "use": "validation"
+          },
+          {
+            "name": "Avenida Providencia",
+            "from": "Avenida Nueva Providencia, Avenida Vitacura",
+            "to": "Avenida Apoquindo, Avenida Nueva Providencia",
+            "lengthM": 385,
+            "googleSec": 157.0,
+            "googleStaticSec": 90.0,
+            "googleCongestion": 1.74,
+            "sumoSec": 132.7,
+            "sumoFreeSec": 71.2,
+            "sumoCongestion": 1.86,
+            "use": "fit"
+          },
+          {
+            "name": "Avenida Providencia",
+            "from": "Avenida Nueva Providencia, Avenida Vitacura",
+            "to": "borde",
+            "lengthM": 633,
+            "googleSec": 236.0,
+            "googleStaticSec": 167.0,
+            "googleCongestion": 1.41,
+            "sumoSec": 73.1,
+            "sumoFreeSec": 71.2,
+            "sumoCongestion": 1.03,
+            "use": "validation"
+          },
+          {
+            "name": "Avenida Nueva Providencia",
+            "from": "borde",
+            "to": "Avenida Providencia, Avenida Vitacura",
+            "lengthM": 692,
+            "googleSec": 226.0,
+            "googleStaticSec": 172.0,
+            "googleCongestion": 1.31,
+            "sumoSec": 103.1,
+            "sumoFreeSec": 92.0,
+            "sumoCongestion": 1.12,
+            "use": "fit"
+          },
+          {
+            "name": "Avenida Santa María",
+            "from": "Avenida El Cerro",
+            "to": "borde",
+            "lengthM": 534,
+            "googleSec": 161.0,
+            "googleStaticSec": 127.0,
+            "googleCongestion": 1.27,
+            "sumoSec": 104.3,
+            "sumoFreeSec": 91.8,
+            "sumoCongestion": 1.14,
+            "use": "validation"
+          },
+          {
+            "name": "Avenida Santa María",
+            "from": "borde",
+            "to": "borde",
+            "lengthM": 535,
+            "googleSec": 180.0,
+            "googleStaticSec": 101.0,
+            "googleCongestion": 1.78,
+            "sumoSec": 106.5,
+            "sumoFreeSec": 106.1,
+            "sumoCongestion": 1.0,
+            "use": "fit"
+          },
+          {
+            "name": "Avenida Suecia",
+            "from": "Avenida Santa María, El Gobernador",
+            "to": "borde",
+            "lengthM": 1023,
+            "googleSec": 444.0,
+            "googleStaticSec": 278.0,
+            "googleCongestion": 1.6,
+            "sumoSec": 155.7,
+            "sumoFreeSec": 151.0,
+            "sumoCongestion": 1.03,
+            "use": "validation"
+          },
+          {
+            "name": "Lota",
+            "from": "Avenida Ricardo Lyon, Coyancura",
+            "to": "borde",
+            "lengthM": 906,
+            "googleSec": 297.0,
+            "googleStaticSec": 225.0,
+            "googleCongestion": 1.32,
+            "sumoSec": 138.1,
+            "sumoFreeSec": 139.7,
+            "sumoCongestion": 0.99,
+            "use": "fit"
+          },
+          {
+            "name": "Avenida Holanda",
+            "from": "Avenida Vitacura, Nueva Tobalaba",
+            "to": "borde",
+            "lengthM": 768,
+            "googleSec": 250.0,
+            "googleStaticSec": 176.0,
+            "googleCongestion": 1.42,
+            "sumoSec": 92.5,
+            "sumoFreeSec": 89.3,
+            "sumoCongestion": 1.04,
+            "use": "validation"
+          }
+        ]
+      }
+    },
+    "note": "Se calibra la CANTIDAD de autos; la distribución origen-destino sigue siendo sintética (desde el borde)."
+  }
+}

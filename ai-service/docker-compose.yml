@@ -1,0 +1,46 @@
+# Desarrollo con Docker: nadie necesita SUMO instalado en su PC.
+#
+#   docker compose up                         → levanta el servicio en http://localhost:5002 (recarga al guardar)
+#   docker compose run --rm sim npm test      → corre los tests dentro del contenedor
+#   docker compose run --rm tools             → consola con las herramientas de SUMO (net2geojson, randomTrips, ...)
+
+services:
+  sim:
+    build:
+      context: .
+      target: dev
+    image: swagon-service:dev
+    ports:
+      - "${PORT:-5002}:5002"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: 5002
+      SUMO_BIN: sumo
+    volumes:
+      - .:/app
+      - /app/node_modules          # los node_modules del contenedor (Linux), no los de tu PC
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5002/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+    restart: unless-stopped
+
+  # Herramientas de SUMO para preparar la red y la demanda sin instalar nada.
+  # Ej. dentro de la consola:
+  #   python3 $SUMO_HOME/tools/net/net2geojson.py -n sumo/networks/base.net.xml.gz -o sumo/networks/base.geojson
+  # (netedit y osmWebWizard son gráficos: esos se usan en el PC, con la misma versión de SUMO.)
+  tools:
+    image: swagon-service:dev
+    profiles: ["tools"]
+    working_dir: /app
+    env_file:                      # GOOGLE_MAPS_API_KEY para scripts/calibrate.py
+      - path: .env
+        required: false
+    volumes:
+      - .:/app
+    entrypoint: ["bash"]
+    stdin_open: true
+    tty: true

@@ -5,8 +5,18 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SWAGON</title>
+      <style>
+      /* Fondo inmediato: se ve antes de que cargue cualquier script y se funde con el mapa real. */
+      html,body{margin:0;background:#0b0d12}
+      #backdrop{position:fixed;inset:-3%;z-index:0;background:#0b0d12 url(/fondo.jpg) center/cover no-repeat;transition:opacity .5s ease .8s;animation:backdrop-drift 40s ease-in-out infinite alternate}
+      /* Ya invisible, deja de pintarse (no gasta recursos en la presentación) */
+      #backdrop.gone{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .5s ease .8s,visibility 0s 1.4s}
+      @keyframes backdrop-drift{from{transform:scale(1) translate3d(0,0,0)}to{transform:scale(1.07) translate3d(-1.2%,-.8%,0)}}
+      @media(prefers-reduced-motion:reduce){#backdrop{animation:none}}
+    </style>
   </head>
   <body>
+    <div id="backdrop" aria-hidden="true"></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

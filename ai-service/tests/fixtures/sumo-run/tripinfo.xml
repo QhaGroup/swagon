@@ -1,0 +1,6 @@
+<tripinfos>
+  <tripinfo id="a" depart="100" arrival="300" duration="200" routeLength="2000" timeLoss="50"/>
+  <tripinfo id="b" depart="1000" arrival="1300" duration="300" routeLength="3000" timeLoss="100"/>
+  <tripinfo id="c" depart="1100" arrival="1500" duration="400" routeLength="2000" timeLoss="200"/>
+  <tripinfo id="d" depart="2000" arrival="-1" duration="2500" routeLength="500" timeLoss="900"/>
+</tripinfos>

@@ -1,0 +1,11 @@
+{
+  "answer": "Cerrar Av. El Cortijo sube la demora promedio de 85 s a 142 s (+67%) y deja 190 viajes sin terminar. El desvío se va a Av. Las Torres, que baja de 38 a 14 km/h. (Respuesta de ejemplo: MOCK=1)",
+  "recommendation": {
+    "text": "En vez de cerrar, bajar la velocidad a 30 km/h: la demora sube solo 12%.",
+    "scenario": { "network": "base", "demandProfile": "punta_manana", "durationSec": 3600,
+                  "interventions": [{ "type": "SPEED_LIMIT", "edgeId": "123456#2", "speedKmh": 30 }] }
+  },
+  "affectedEdges": ["123456#2", "777#0", "55555#1"],
+  "assumptions": ["Demanda sintética escalada por perfil horario; no calibrada con conteos reales."],
+  "scenariosRun": []
+}
