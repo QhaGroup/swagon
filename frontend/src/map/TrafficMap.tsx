@@ -18,14 +18,14 @@ const EFFECT = { improved: '#22d39a', worsened: '#ff4d6a' }
 setWorkerUrl(workerUrl)
 
 export type MapMode = 'traffic' | 'bus'
-type Props = { data: MapResponse; edges: EdgeMetrics[]; selected: string | null; onSelect: (id: string) => void; intervened: string[]; intro: boolean; labels: string[] | null; before: EdgeMetrics[]; mode: MapMode; layer: Layer; context: string[]; onNearby?: (n: Nearby[]) => void; busFlow: Record<string, number>; effects: Record<string, 'improved' | 'worsened'> | null; focus: string[] | null; aside: boolean; onReady?: () => void }
+type Props = { data: MapResponse; edges: EdgeMetrics[]; selected: string | null; onSelect: (id: string) => void; intervened: string[]; intro: boolean; labels: string[] | null; before: EdgeMetrics[]; mode: MapMode; layer: Layer; context: string[]; onNearby?: (n: Nearby[]) => void; busFlow: Record<string, number>; effects: Record<string, 'improved' | 'worsened'> | null; focus: string[] | null; aside: boolean; mentioned: string[]; onUserMove?: () => void; onReady?: () => void }
 
-const toGeo = ({ data, edges, selected, intervened, busFlow, effects }: Omit<Props, 'onReady' | 'onSelect' | 'mode' | 'layer' | 'context' | 'onNearby' | 'before' | 'intro' | 'labels' | 'focus' | 'aside'>) => ({
+const toGeo = ({ data, edges, selected, intervened, mentioned, busFlow, effects }: Omit<Props, 'onUserMove' | 'onReady' | 'onSelect' | 'mode' | 'layer' | 'context' | 'onNearby' | 'before' | 'intro' | 'labels' | 'focus' | 'aside'>) => ({
   type: 'FeatureCollection' as const,
   features: data.features.map((f) => ({
     ...f,
     geometry: f.properties.kind === 'edge' ? { type: 'LineString' as const, coordinates: lineOf(f) } : f.geometry,
-    properties: { ...f.properties, congestion: edges.find((e) => e.edge_id === f.properties.id)?.congestion ?? -1, selected: f.properties.id === selected, intervened: intervened.includes(f.properties.id), buses: busFlow[f.properties.id] ?? 0, ratio: f.properties.kind === 'edge' ? speedRatio(edges.find((e) => e.edge_id === f.properties.id)?.mean_speed_kmh, Number(f.properties.speed_kmh)) : -1, effect: effects?.[f.properties.id] ?? 'same' },
+    properties: { ...f.properties, congestion: edges.find((e) => e.edge_id === f.properties.id)?.congestion ?? -1, selected: f.properties.id === selected, intervened: intervened.includes(f.properties.id), mentioned: mentioned.includes(f.properties.id), buses: busFlow[f.properties.id] ?? 0, ratio: f.properties.kind === 'edge' ? speedRatio(edges.find((e) => e.edge_id === f.properties.id)?.mean_speed_kmh, Number(f.properties.speed_kmh)) : -1, effect: effects?.[f.properties.id] ?? 'same' },
   })),
 }) as never
 
@@ -69,6 +69,8 @@ export function TrafficMap(props: Props) {
     let poll = 0
     m.once('load', () => { poll = window.setInterval(() => { if (m.isSourceLoaded('openmaptiles')) { clearInterval(poll); setTimeout(reveal, 300) } }, 150) })
     const fallback = setTimeout(reveal, 6000)
+    // Solo gestos del usuario (no los vuelos de cámara del propio mapa): la tarjeta del asistente se aparta.
+    for (const ev of ['dragstart', 'zoomstart', 'rotatestart', 'pitchstart'] as const) m.on(ev, (e: { originalEvent?: unknown }) => { if (e.originalEvent) latest.current.onUserMove?.() })
     m.on('load', () => {
       applyTheme(m)
       m.addSource('net', { type: 'geojson', data: toGeo(latest.current) })
@@ -78,6 +80,8 @@ export function TrafficMap(props: Props) {
       m.addLayer({ id: 'edge-halo', type: 'line', source: 'net', filter: line, layout: round, paint: { 'line-color': FOCUS, 'line-width': 30, 'line-opacity': ['case', ['get', 'selected'], 0.55, 0] } })
       // Calle intervenida: borde del color de acción.
       m.addLayer({ id: 'edge-intervened', type: 'line', source: 'net', filter: ['all', line, ['get', 'intervened']] as never, layout: round, paint: { 'line-color': FOCUS, 'line-width': 18 } })
+      // Calles que nombra el asistente: contorno ámbar, distinto del azul de lo intervenido.
+      m.addLayer({ id: 'edge-mentioned', type: 'line', source: 'net', filter: ['all', line, ['get', 'mentioned']] as never, layout: round, paint: { 'line-color': '#ffb454', 'line-width': 26, 'line-blur': 1.5, 'line-opacity': 0.9 } })
       m.addLayer({ id: 'edge-glow', type: 'line', source: 'net', filter: line, layout: round, paint: { 'line-color': ['step', ['get', 'congestion'], ACTION, ...levels.flatMap((l) => [l.from, l.color])] as never, 'line-width': 28, 'line-blur': 16, 'line-opacity': 0.35 } })
       m.addLayer({ id: 'edge-casing', type: 'line', source: 'net', filter: line, layout: round, paint: { 'line-color': '#101c3a', 'line-width': 10 } })
       m.addLayer({ id: 'edges', type: 'line', source: 'net', filter: line, layout: round, paint: { 'line-width': 6, 'line-color': ['step', ['get', 'congestion'], '#0b1020', ...levels.flatMap((l) => [l.from, l.color])] as never } })
@@ -109,7 +113,7 @@ export function TrafficMap(props: Props) {
   }, [ready, props])
 
   // Vista de tráfico (color = congestión) o de buses (grosor = buses por hora).
-  const { mode, layer, context, busFlow, edges, before, data, intervened, intro, labels, selected, effects, focus, aside } = props
+  const { mode, layer, context, busFlow, edges, before, data, intervened, intro, labels, selected, effects, focus, aside, mentioned } = props
 
   // Cámara: acercamiento a lo que se elige y, tras el análisis, a las calles afectadas.
   useEffect(() => {
@@ -129,6 +133,20 @@ export function TrafficMap(props: Props) {
     const center = !f ? zoneCenter(data) : f.properties.kind === 'edge' ? along(lineOf(f), 70) : f.geometry.coordinates as [number, number]
     m.flyTo({ center, zoom: !f ? 17 : f.properties.kind === 'edge' ? 17.5 : 18, pitch: 48, bearing: f ? -16 : -8, padding, duration: 1800, essential: false })
   }, [ready, intro, selected, data, focus?.join(), aside])
+
+  // Si el asistente nombra calles que no se ven, la cámara las encuadra; si ya están a la vista, no se mueve.
+  useEffect(() => {
+    const m = map.current
+    if (!ready || !m || !mentioned.length) return
+    const pts = data.features.filter((x) => x.properties.kind === 'edge' && mentioned.includes(x.properties.id)).map((x) => along(lineOf(x), 50) as [number, number])
+    if (!pts.length) return
+    const b = m.getBounds()
+    if (pts.every((p) => b.contains(p))) return
+    const lons = pts.map((p) => p[0]), lats = pts.map((p) => p[1])
+    const cam = m.cameraForBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: { left: 100, top: 150, right: 330, bottom: 230 } })
+    // Sin alejarse más de lo legible: si no caben todas, se encuadra la zona y las demás quedan marcadas al desplazarse.
+    if (cam) m.flyTo({ center: cam.center, zoom: Math.max(15.8, Math.min(17, cam.zoom ?? 16)), duration: 1400, essential: false })
+  }, [ready, mentioned.join()])
 
   // Bienvenida: la ciudad en movimiento detrás de la tarjeta.
   useEffect(() => {

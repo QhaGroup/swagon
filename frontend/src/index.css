@@ -932,3 +932,23 @@ body:has(.report) .ctx{visibility:hidden}
 .command .answer.ai .edges{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
 .command .answer.ai .edges button{min-height:28px;padding:0 12px;border-radius:99px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:12px}
 .panel b.sub{display:block;margin:6px 0 2px;font-size:12px;color:#fff}
+
+/* Asistente: tarjeta ancha y baja, minimizable a píldora */
+.command .answer.ai{align-self:center;width:max(100%,min(640px,calc(100vw - 820px)));padding:12px 14px;gap:8px}
+.command .answer.ai .head{display:flex;align-items:center;gap:6px}.command .answer.ai .head small{flex:1}
+.command .answer.ai .mini{display:grid;place-items:center;width:28px;min-height:28px;height:28px;padding:0;border-radius:8px;border:0;background:transparent;color:#c2c2ca}
+.command .answer.ai .mini:hover{background:rgba(255,255,255,.14);color:#fff}
+.command .answer.ai .mini .bar{display:block;width:12px;height:2px;border-radius:2px;background:currentColor}
+.command .answer.ai .text{margin:0}.command .answer.ai .text.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.command .answer.ai .rec{flex-direction:row;align-items:center;justify-content:space-between;gap:12px;margin-top:0}
+.command .answer.ai .rec span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px}
+.command .answer.ai .rec button{flex:none;align-self:center;white-space:nowrap}
+.command .answer.ai .a-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:#c2c2ca}
+.command .answer.ai .marked{display:inline-flex;align-items:center;gap:7px}
+.command .answer.ai .dot,.assistant-pill .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ffb454;box-shadow:0 0 0 3px rgba(255,180,84,.25)}
+.command .answer.ai .more{min-height:28px;padding:0 4px;border:0;background:transparent;color:#8ab4ff;font-size:12px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.command .answer.ai .edges{margin-top:0}
+.assistant-pill{align-self:center;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border:1px solid rgba(255,255,255,.2);border-radius:99px;background:linear-gradient(165deg,rgba(36,36,39,.88),rgba(8,8,10,.92));backdrop-filter:blur(20px);color:#fff;font-size:12px;font-weight:600;cursor:pointer}
+.assistant-pill:hover{border-color:#8ab4ff}
+@media(max-width:980px){.command .answer.ai{width:100%}}
+.command .answer.ai .rec{flex-wrap:nowrap}.command .answer.ai .rec span{flex:1 1 auto;min-width:0}

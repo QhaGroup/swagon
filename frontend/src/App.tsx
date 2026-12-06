@@ -13,7 +13,7 @@ import { groups, type Nearby } from './map/context'
 import { Surroundings } from './components/Surroundings'
 import { ReportButton } from './components/ReportButton'
 import { Trips } from './components/Trips'
-import type { AssistantAnswer } from './api'
+import type { AssistantState } from './components/Assistant'
 import { deliverReport } from './report'
 
 const presetIcon = (type?: string): IconName => type === 'BUS_LANE' ? 'bus' : type === 'TRAFFIC_LIGHT_TIMING' ? 'traffic' : 'road'
@@ -59,7 +59,9 @@ export default function App() {
   const [layer, setLayer] = useState<Layer>('congestion')
   const [context, setContext] = useState<string[]>([])
   const [nearby, setNearby] = useState<Nearby[]>([])
-  const [assistant, setAssistant] = useState<{ loading: boolean; answer?: AssistantAnswer; error?: string } | null>(null)
+  const [assistant, setAssistant] = useState<AssistantState | null>(null)
+  const [aMin, setAMin] = useState(false)
+  const minimize = () => { if (assistant && !assistant.loading) setAMin(true) }
   const [intro, setIntro] = useState(true)
   const [step, setStep] = useState(0)
   const [view, setView] = useState<'baseline' | 'proposed' | 'changes'>('changes')
@@ -130,7 +132,7 @@ export default function App() {
 
   /** Preguntas al asistente de Cristobal (POST /assistant/ask): con IA o, si no está, resumen determinista. */
   async function askAi(text: string) {
-    setAssistant({ loading: true }); setUnderstood(null)
+    setAssistant({ loading: true }); setAMin(false); setUnderstood(null)
     try {
       const answer = await api.askAssistant({ question: text, zone_id: zoneId, selected_edge_id: feature?.properties.kind === 'edge' ? feature.properties.id : null, scenario_id: result?.id ?? null })
       setAssistant({ loading: false, answer })
@@ -159,7 +161,7 @@ export default function App() {
   const options = catalog.filter((c) => c.target_kind === feature?.properties.kind && (c.type !== 'BUS_LANE' || feature?.properties.allows_bus_lane))
   const edges = (result ? (view === 'baseline' ? result.baseline : result.proposed) : today)
   // Un semáforo se abre directo en edición.
-  const select = (id: string) => { if (!busy) { setSelected(id); setUnderstood(null); setAskError(''); setType(data.features.find((f) => f.properties.id === id)?.properties.kind === 'traffic_light' ? 'TRAFFIC_LIGHT_TIMING' : null); setShown(null); setError(''); setIntro(false) } }
+  const select = (id: string) => { minimize(); if (!busy) { setSelected(id); setUnderstood(null); setAskError(''); setType(data.features.find((f) => f.properties.id === id)?.properties.kind === 'traffic_light' ? 'TRAFFIC_LIGHT_TIMING' : null); setShown(null); setError(''); setIntro(false) } }
   // Una medida del mismo tipo sobre el mismo elemento reemplaza a la anterior.
   const target = (v: Intervention) => `${v.type}:${v.type === 'SPEED_LIMIT' ? v.params.edge_ids.join() : v.type === 'TRAFFIC_LIGHT_TIMING' ? v.params.tls_id : v.params.edge_id}`
   const addAll = (measures: Measure[]) => {
@@ -248,7 +250,7 @@ export default function App() {
     <TrafficMap key={data.zone.id} data={data} onReady={() => document.getElementById('backdrop')?.classList.add('gone')} edges={edges} selected={selected} onSelect={select} intro={intro} labels={labels}
       focus={result ? labels : null} aside={report && !!result}
       intervened={changes.flatMap(({ value }) => value.type === 'SPEED_LIMIT' ? value.params.edge_ids : value.type === 'TRAFFIC_LIGHT_TIMING' ? [value.params.tls_id] : [value.params.edge_id])}
-      mode={mode} layer={layer} context={context} onNearby={setNearby} before={result && view !== 'baseline' ? result.baseline : none} effects={effects}
+      mode={mode} layer={layer} context={context} onNearby={setNearby} before={result && view !== 'baseline' ? result.baseline : none} effects={effects} mentioned={assistant?.answer?.affected_edges ?? []} onUserMove={minimize}
       busFlow={Object.fromEntries(Object.entries(buses.streets).map(([id, p]) => [id, p[schedule].busesPerHour]))} />
 
     <AnimatePresence>{intro && <motion.div key="welcome" className="welcome" exit={{ opacity: 0, transition: { duration: .45, delay: .1 } }}>
@@ -383,7 +385,7 @@ export default function App() {
 
       <CommandBar examples={!editing && !result && !presets.length ? examplesFor(data) : []} busy={busy} error={askError || (understood && !busy && !result ? error : '')} understood={busy || !result ? understood : null}
         conclusion={null} onAsk={ask} onType={() => setAskError('')} onClose={() => { setUnderstood(null); setAskError('') }}
-        assistant={assistant} onCloseAssistant={() => setAssistant(null)} canTry={(id) => presets.some((p) => p.id === id)} onTry={tryScenario} nameOf={nameOf} onPickEdge={select}
+        assistant={assistant} minimized={aMin} onMinimize={minimize} onOpenAssistant={() => setAMin(false)} onCloseAssistant={() => { setAssistant(null); setAMin(false) }} canTry={(id) => presets.some((p) => p.id === id)} onTry={tryScenario} nameOf={nameOf} onPickEdge={select}
         onReport={() => { if (isMock || !result) setReport(true); else deliverReport(result.id, 'html').catch((e) => setAskError(e instanceof Error ? e.message : 'No se pudo abrir el informe.')) }} onSuggest={tone !== 'up' ? suggest : null} />
 
       <div className="legend">{mode === 'bus' ? <span>Grosor = buses por hora · GTFS DTPM</span> : effects ? <><span><i style={{ background: '#22d39a' }} />Mejora</span><span><i style={{ background: '#ff4d6a' }} />Empeora</span><span><i style={{ background: '#8fa3cf' }} />Sin cambio relevante</span></> : (legendOf(layer) ?? levels.map((l) => ({ label: l.label, color: l.color }))).map((l) => <span key={l.label}><i style={{ background: l.color }} />{l.label}</span>)}
