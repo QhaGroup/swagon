@@ -62,11 +62,11 @@ export function TrafficMap(props: Props) {
     if (import.meta.env.DEV) Object.assign(window, { __map: m })
     m.addControl(new NavigationControl({ visualizePitch: true }), 'bottom-right')
     // 'idle' no llega con la animación de la ciudad repintando: se usa la carga inicial, con respaldo por tiempo.
-    const reveal = () => { setPainted(true); latest.current.onReady?.() }
-    // Se revela cuando las teselas ya llegaron: antes se vería el mapa a medio dibujar.
+    const reveal = () => { performance.mark('mapa-visible'); setPainted(true); latest.current.onReady?.() }
+    // Se revela cuando llegaron las teselas del mapa base (areTilesLoaded no sirve: la animación de la ciudad lo mantiene en falso).
     let poll = 0
-    m.once('load', () => { poll = window.setInterval(() => { if (m.areTilesLoaded()) { clearInterval(poll); reveal() } }, 150) })
-    const fallback = setTimeout(reveal, 9000)
+    m.once('load', () => { poll = window.setInterval(() => { if (m.isSourceLoaded('openmaptiles')) { clearInterval(poll); setTimeout(reveal, 300) } }, 150) })
+    const fallback = setTimeout(reveal, 6000)
     m.on('load', () => {
       applyTheme(m)
       m.addSource('net', { type: 'geojson', data: toGeo(latest.current) })

@@ -785,3 +785,6 @@ body:has(.welcome) .maplibregl-control-container{display:none}
 .maplibregl-ctrl-group button+button{border-top:0!important;border-left:1px solid rgba(255,255,255,.14)}
 body:has(.report) .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group{margin-right:480px!important}
 @media(min-width:981px){.legend{right:170px;bottom:22px}.command{width:min(440px,calc(100% - 750px))}}
+
+/* Botón de la bienvenida: sólido y plano, sin anillo ni brillo de borde (el foco inicial no debe dibujar un halo) */
+.welcome .hero .primary,.welcome .hero .primary:not(:disabled),.welcome .hero .primary:hover:not(:disabled),.welcome .hero .primary:focus,.welcome .hero .primary:focus-visible{outline:none!important;border:0!important;box-shadow:none!important}
