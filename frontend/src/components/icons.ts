@@ -11,6 +11,7 @@ export const icons = {
   chevron: line('M6 9l6 6 6-6'),
   close: line('M6.5 6.5l11 11M17.5 6.5l-11 11'),
   light: soft('M8 4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2Z') + line('M8 4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2ZM12 19v3M5 6h3M16 6h3M5 12h3M16 12h3') + dot(12, 6) + dot(12, 10.5) + dot(12, 15),
+  layers: soft('M12 3 3 8l9 5 9-5Z') + line('M12 3 3 8l9 5 9-5ZM3 12.5l9 5 9-5M3 17l9 5 9-5'),
   road: soft('M8.5 3h7L20 21H4Z') + line('M8.5 3 4 21M15.5 3 20 21M12 4.5v2.5M12 10.5v3M12 17v3'),
   bus: soft('M5 6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v11H5Z') + line('M5 6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v11H5ZM5 11h14M9 6h6M7.5 17v2.5M16.5 17v2.5M3 8v3M21 8v3') + dot(8.5, 14, 1.2) + dot(15.5, 14, 1.2),
   traffic: soft('M3 15l2-5h8l2 5v3H3Z') + line('M3 18v-3l2-5h8l2 5v3H3ZM3 15h12M5 18v2M13 18v2M17 6h4M16 10h5M18 14h3') + dot(6, 16.5, .9) + dot(12, 16.5, .9),

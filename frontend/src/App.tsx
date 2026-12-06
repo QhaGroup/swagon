@@ -64,7 +64,6 @@ export default function App() {
   useUiScale()
   const [dwPref, setDwPref] = usePersistedNumber('swagon.drawerW')
   const [deckOpen, setDeckOpen] = usePersisted('swagon.deck', true)
-  const [viewOpen, setViewOpen] = usePersisted('swagon.vista', true)
   const [services, setServices] = useState<Service[]>([])
   const [assistant, setAssistant] = useState<AssistantState | null>(null)
   const [aMin, setAMin] = useState(false)
@@ -383,7 +382,7 @@ export default function App() {
         assistant={assistant} minimized={aMin} onMinimize={minimize} onOpenAssistant={() => setAMin(false)} onCloseAssistant={() => { setAssistant(null); setAMin(false) }} canTry={(id) => presets.some((p) => p.id === id)} onTry={tryScenario} nameOf={nameOf} onPickEdge={select}
         onReport={() => { if (result) setTab('informe') }} onSuggest={tone !== 'up' ? suggest : null} />
 
-      <Legend open={viewOpen} onToggle={() => setViewOpen(!viewOpen)} context={context}
+      <Legend context={context}
         controls={<>
           {result && !busy && mode === 'traffic' && <Segmented value={view} options={[['changes', 'Cambios'], ['baseline', 'Antes'], ['proposed', 'Después']]} onChange={setView} />}
           <MapView layer={layer} onLayer={setLayer} layerLocked={!!effects} mode={mode} onMode={setMode} hasBus={hasBus} context={context} onContext={setContext} />

@@ -75,7 +75,17 @@ export function TrafficMap(props: Props) {
     pixelRatio: Math.min(Math.max(window.devicePixelRatio, 1.5), 2), maxTileCacheSize: 120, transformRequest: routeTiles, minZoom: 12, maxBounds: zoneBounds(latest.current.data), canvasContextAttributes: { antialias: false }, attributionControl: false })
     map.current = m
     if (import.meta.env.DEV) Object.assign(window, { __map: m })
-    m.addControl(new NavigationControl({ visualizePitch: true }), 'bottom-right')
+    m.addControl(new NavigationControl({ visualizePitch: true }), 'top-right')
+    // La brújula de MapLibre solo reinicia a vista cenital. Aquí alterna: cenital ↔ la vista 3D en la que estabas.
+    let vista3d = { pitch: 58, bearing: -20 }
+    const compass = m.getContainer().querySelector<HTMLButtonElement>('.maplibregl-ctrl-compass')
+    const toggle3d = (e: Event) => {
+      e.stopImmediatePropagation()
+      if (m.getPitch() > 1 || Math.abs(m.getBearing()) > 1) { vista3d = { pitch: m.getPitch() > 1 ? m.getPitch() : vista3d.pitch, bearing: m.getBearing() }; m.easeTo({ pitch: 0, bearing: 0, duration: 700 }) }
+      else m.easeTo({ ...vista3d, duration: 900 })
+    }
+    compass?.addEventListener('click', toggle3d, true)
+    if (compass) { compass.title = 'Vista cenital / 3D'; compass.setAttribute('aria-label', 'Alternar vista cenital y 3D') }
     // 'idle' y isSourceLoaded() no sirven con la ciudad animada: la cámara se mueve y siempre queda alguna tesela pendiente.
     // Se revela en cuanto el mapa base tiene sus primeras teselas (medido: ~1,5 s con caché; antes esperaba ~6,5 s).
     let revealed = false
