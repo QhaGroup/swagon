@@ -11,8 +11,95 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Zonas disponibles para simular */
+        /**
+         * Zonas disponibles para simular
+         * @description Solo zonas `READY`, salvo `?status=all` (incluye `BUILDING` y `FAILED`).
+         */
         get: operations["listZones"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/zones/explore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Explorar un punto de Santiago (crear la zona si no existe)
+         * @description Si una zona `READY` o `BUILDING` ya contiene `center` con un margen de al menos 300 m a su borde,
+         *     responde **200** con esa zona (no crea nada). Si no, crea una zona `explored` en `BUILDING`, encola su
+         *     construcción (recorte de la red ciudad + calibración SECTRA) y responde **202**. Consultar el avance con
+         *     `GET /zones/{zone_id}` (`build.progress`, `build.stage`); al terminar, `status` pasa a `READY`.
+         *
+         *     - 422 `OUTSIDE_CITY`: el punto está fuera de la red ciudad. 422 `VALIDATION_ERROR`: `side_m` fuera de rango.
+         *     - 503 `CITY_NOT_AVAILABLE`: este servidor no tiene construida la red de la ciudad.
+         */
+        post: operations["exploreZone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/zones/{zone_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @example demo-centro */
+                zone_id: components["parameters"]["ZoneId"];
+            };
+            cookie?: never;
+        };
+        /** Una zona, en cualquier estado */
+        get: operations["getZone"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/streets/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Buscar calles de toda la ciudad por nombre
+         * @description Búsqueda por nombre sin distinguir mayúsculas ni tildes, agrupada por (nombre, comuna). `zone_ids` son las
+         *     zonas `READY` cuyo bbox contiene el centro de la calle. 503 `CITY_NOT_AVAILABLE` si no hay índice de calles.
+         */
+        get: operations["searchStreets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/city": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Datos de la ciudad disponible */
+        get: operations["getCity"];
         put?: never;
         post?: never;
         delete?: never;
@@ -301,13 +388,23 @@ export interface components {
         Error: {
             error: {
                 /** @enum {string} */
-                code: "NOT_FOUND" | "VALIDATION_ERROR" | "RUN_NOT_DONE" | "SIMULATION_FAILED" | "SIMULATION_TIMEOUT" | "NOT_IMPLEMENTED" | "INTERNAL_ERROR";
+                code: "NOT_FOUND" | "VALIDATION_ERROR" | "OUTSIDE_CITY" | "ZONE_NOT_READY" | "CITY_NOT_AVAILABLE" | "RUN_NOT_DONE" | "SIMULATION_FAILED" | "SIMULATION_TIMEOUT" | "NOT_IMPLEMENTED" | "INTERNAL_ERROR";
                 message: string;
                 details?: {
                     field?: string;
                     message?: string;
                 }[];
             };
+        };
+        /**
+         * @description Área exacta que cubre la simulación (GeoJSON Polygon, coordenadas `[lon, lat]`). El primer anillo es el borde
+         *     exterior, cerrado (primer punto = último). Todas las métricas, IC y `trip_analysis` corresponden a esta área.
+         *     En `providencia-oriente` es el rectángulo del `bbox`, porque la red SUMO se recortó por ese rectángulo.
+         */
+        GeoJsonPolygon: {
+            /** @constant */
+            type: "Polygon";
+            coordinates: number[][][];
         };
         ZoneInfo: {
             id: string;
@@ -319,9 +416,65 @@ export interface components {
             bbox: number[];
             /** @description [lon, lat] */
             center: number[];
+            polygon: components["schemas"]["GeoJsonPolygon"];
             baseline_scenario_id: string;
             /** @description Supuestos y procedencia de los datos de la zona (lista canónica) */
             assumptions?: string[];
+            /**
+             * @default curated
+             * @enum {string}
+             */
+            kind: "curated" | "explored";
+            /**
+             * @default READY
+             * @enum {string}
+             */
+            status: "BUILDING" | "READY" | "FAILED";
+            area_km2?: number | null;
+            /** @description Avance de la construcción (solo zonas `explored`) */
+            build?: components["schemas"]["ZoneBuild"] | null;
+        };
+        ZoneBuild: {
+            progress: number;
+            /** @description Etapa legible: 'Recortando red', 'Calibrando demanda', ... */
+            stage?: string | null;
+            error?: components["schemas"]["ZoneBuildFailure"] | null;
+            /** Format: date-time */
+            started_at?: string | null;
+            /** Format: date-time */
+            finished_at?: string | null;
+        };
+        ZoneBuildFailure: {
+            /** @enum {string} */
+            code: "OUTSIDE_CITY" | "NO_ROADS" | "CALIBRATION_FAILED" | "BUILD_FAILED" | "INTERNAL_ERROR";
+            message: string;
+        };
+        ExploreRequest: {
+            /** @description [lon, lat] */
+            center: number[];
+            /** @description Lado de la zona en metros, 800 a 2500 (por defecto 1500) */
+            side_m?: number | null;
+            /** @description Por defecto «<calle principal> · <comuna>» */
+            name?: string | null;
+        };
+        StreetMatch: {
+            name: string;
+            comuna: string;
+            /** @description [lon, lat] de un tramo de la calle */
+            center: number[];
+            edge_ids: string[];
+            lanes_max: number;
+            allows_bus_lane: boolean;
+            /** @description Zonas READY cuyo bbox contiene el centro */
+            zone_ids: string[];
+        };
+        CityInfo: {
+            /** @description La red ciudad está construida en este servidor */
+            available: boolean;
+            bbox?: number[] | null;
+            comunas: string[];
+            /** @description Zonas READY */
+            zones: number;
         };
         AssistantQuestion: {
             question: string;
@@ -344,6 +497,13 @@ export interface components {
             /** @enum {string} */
             source: "llm" | "fallback";
             cached?: boolean;
+            /** @description Zona en la que se respondió (puede diferir de la pedida) */
+            zone_id?: string | null;
+            /**
+             * @description `BUILDING` cuando la IA pidió preparar una zona nueva: vuelve a preguntar en ~2-3 min
+             * @enum {string|null}
+             */
+            zone_status?: "READY" | "BUILDING" | null;
         };
         MapResponse: {
             zone: {
@@ -353,6 +513,7 @@ export interface components {
                 bbox: number[];
                 /** @description [lon, lat] */
                 center: number[];
+                polygon: components["schemas"]["GeoJsonPolygon"];
             };
             /** @constant */
             type: "FeatureCollection";
@@ -803,7 +964,9 @@ export type $defs = Record<string, never>;
 export interface operations {
     listZones: {
         parameters: {
-            query?: never;
+            query?: {
+                status?: "all";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -833,6 +996,33 @@ export interface operations {
                      *           -70.65,
                      *           -33.443
                      *         ],
+                     *         "polygon": {
+                     *           "type": "Polygon",
+                     *           "coordinates": [
+                     *             [
+                     *               [
+                     *                 -70.656,
+                     *                 -33.446
+                     *               ],
+                     *               [
+                     *                 -70.644,
+                     *                 -33.446
+                     *               ],
+                     *               [
+                     *                 -70.644,
+                     *                 -33.44
+                     *               ],
+                     *               [
+                     *                 -70.656,
+                     *                 -33.44
+                     *               ],
+                     *               [
+                     *                 -70.656,
+                     *                 -33.446
+                     *               ]
+                     *             ]
+                     *           ]
+                     *         },
                      *         "baseline_scenario_id": "baseline-demo-centro",
                      *         "assumptions": [
                      *           "Red vial de OpenStreetMap.",
@@ -842,6 +1032,138 @@ export interface operations {
                      *     ]
                      */
                     "application/json": components["schemas"]["ZoneInfo"][];
+                };
+            };
+        };
+    };
+    exploreZone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "center": [
+                 *         -70.6051,
+                 *         -33.4201
+                 *       ],
+                 *       "side_m": 1500
+                 *     }
+                 */
+                "application/json": components["schemas"]["ExploreRequest"];
+            };
+        };
+        responses: {
+            /** @description Ya existe una zona que contiene el punto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneInfo"];
+                };
+            };
+            /** @description Zona creada, construyéndose */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneInfo"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            /** @description La red de la ciudad no está construida (`CITY_NOT_AVAILABLE`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getZone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @example demo-centro */
+                zone_id: components["parameters"]["ZoneId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneInfo"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    searchStreets: {
+        parameters: {
+            query: {
+                q: string;
+                comuna?: string;
+                /** @description `lon,lat`: ordena por cercanía */
+                near?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StreetMatch"][];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            /** @description No hay índice de calles (`CITY_NOT_AVAILABLE`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getCity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CityInfo"];
                 };
             };
         };
@@ -878,7 +1200,34 @@ export interface operations {
                      *         "center": [
                      *           -70.65,
                      *           -33.443
-                     *         ]
+                     *         ],
+                     *         "polygon": {
+                     *           "type": "Polygon",
+                     *           "coordinates": [
+                     *             [
+                     *               [
+                     *                 -70.656,
+                     *                 -33.446
+                     *               ],
+                     *               [
+                     *                 -70.644,
+                     *                 -33.446
+                     *               ],
+                     *               [
+                     *                 -70.644,
+                     *                 -33.44
+                     *               ],
+                     *               [
+                     *                 -70.656,
+                     *                 -33.44
+                     *               ],
+                     *               [
+                     *                 -70.656,
+                     *                 -33.446
+                     *               ]
+                     *             ]
+                     *           ]
+                     *         }
                      *       },
                      *       "type": "FeatureCollection",
                      *       "features": [

@@ -18,7 +18,7 @@ const { mockApi } = await import('../api/mock')
 const metric = (key: string, baseline: number, proposed: number, significant: boolean | null, ci: [number, number] | null = null) =>
   ({ key, label: key, unit: 's', better: 'lower', baseline, proposed, delta: proposed - baseline, delta_pct: Math.round(((proposed - baseline) / baseline) * 1000) / 10,
     improved: proposed < baseline, ci95_low: ci?.[0] ?? null, ci95_high: ci?.[1] ?? null, significant }) as never
-const method = { replications: 8, confidence: 0.95, warmup_s: 900, measure_s: 1800, cooldown_s: 900 }
+const method = { replications: 12, confidence: 0.95, warmup_s: 900, measure_s: 1800, cooldown_s: 900 }
 const trip = (significant: boolean | null) => ({ paired_trips: 100, lost_trips: 0, new_trips: 0, median_delta_s: 2, mean_delta_s: 3.5, median_delta_pct: 1, share_worse: 0.2, share_better: 0.1, warnings: [],
   mean_delta_ci95_low_s: significant ? 1.2 : -2.1, mean_delta_ci95_high_s: significant ? 5.8 : 9.1, mean_delta_significant: significant,
   groups: [{ key: 'street:Lota', label: 'Salen de Lota', paired_trips: 20, median_delta_s: 4, mean_delta_s: 6, median_delta_pct: 2, share_worse: 0.3, share_better: 0.1,
@@ -38,7 +38,7 @@ describe('textos de significancia', () => {
     expect(ciText(null, 3, 's')).toBeNull()
   })
   it('describe el método y nada en runs antiguos', () => {
-    expect(methodText(method)).toBe('8 réplicas · IC 95% · 30 min medidos tras 15 min de calentamiento')
+    expect(methodText(method)).toBe('12 réplicas · IC 95% · 30 min medidos tras 15 min de calentamiento')
     expect(methodText(null)).toBeNull()
     expect(methodText(undefined)).toBeNull()
   })
@@ -90,7 +90,7 @@ describe('componentes con significancia', () => {
     const sum = await render(<Dossier {...props} tab="resumen" noisy perTripCi="IC 95%: −2,1 a +9,1 s" />)
     expect(sum.querySelector('.dz-impact')?.className).toContain('flat')
     expect(sum.textContent).toContain(NOISE)
-    expect(sum.textContent).toContain('8 réplicas · IC 95% · 30 min medidos tras 15 min de calentamiento')
+    expect(sum.textContent).toContain('12 réplicas · IC 95% · 30 min medidos tras 15 min de calentamiento')
     const trips = await render(<Dossier {...props} tab="viajes" />)
     expect(trips.textContent).toContain('Promedio por viaje: +3,5 s · sin diferencia distinguible del ruido (IC 95%: −2,1 a +9,1 s)')
     const old = await render(<Dossier {...props} tab="metodo" result={{ ...result, comparison: { ...comparison, method: null } }} />)
