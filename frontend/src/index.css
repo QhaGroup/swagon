@@ -924,6 +924,9 @@ body:has(.report) .maplibregl-ctrl-top-right{visibility:hidden}
 .assistant-pill:hover{border-color:#8ab4ff}
 @media(max-width:980px){.command .answer.ai{width:100%}}
 .command .answer.ai .rec{flex-wrap:nowrap}.command .answer.ai .rec span{flex:1 1 auto;min-width:0}
+/* "Ver más": la respuesta larga se desplaza dentro de la tarjeta en vez de salirse de la pantalla */
+.command .answer.ai.open .text{max-height:min(calc(38vh / var(--ui,1)),300px);overflow-y:auto;overscroll-behavior:contain;padding-right:6px;scrollbar-width:thin;scrollbar-color:#3a3a42 transparent}
+.command .answer.ai.open .rec span{display:block;max-height:calc(7.5em);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#3a3a42 transparent}
 
 /* Navegación del drawer y barra del mapa */
 .mapbar{position:absolute;top:14px;right:346px;left:auto;display:flex;gap:8px;z-index:3;animation:none}
