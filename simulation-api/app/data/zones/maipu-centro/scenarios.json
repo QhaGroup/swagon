@@ -1,0 +1,53 @@
+[
+  {
+    "slug": "mala-idea-cerrar-una-pista-en-avenida-esquina-blanca",
+    "name": "Cerrar una pista en Avenida Esquina Blanca",
+    "description": "Parece una medida acotada, pero obtiene 46/100 y empeora la congestión en 10 calle(s) no intervenidas. Caso de la mala idea del guion de demo.",
+    "interventions": [
+      {
+        "type": "LANE_CLOSURE",
+        "params": {
+          "edge_id": "272459135#0",
+          "lane_index": 0
+        }
+      }
+    ]
+  },
+  {
+    "slug": "trade-off-mas-verde-para-alberto-llona-en-alberto-llona-aven",
+    "name": "Más verde para Alberto Llona en Alberto Llona / Avenida Esquina Blanca",
+    "description": "Alivia una calle pero traslada la congestión: 50/100 y empeora la congestión en 14 calle(s) no intervenidas. Trade-off: mira el mapa, no solo el número.",
+    "interventions": [
+      {
+        "type": "TRAFFIC_LIGHT_TIMING",
+        "params": {
+          "tls_id": "GS_5836439154",
+          "phase_durations": [
+            {
+              "index": 0,
+              "duration_s": 57.0
+            },
+            {
+              "index": 2,
+              "duration_s": 27.0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "slug": "pista-bus-pista-exclusiva-bus-en-avenida-esquina-blanca",
+    "name": "Pista exclusiva bus en Avenida Esquina Blanca",
+    "description": "Pista exclusiva bus: 51/100 (empeora la congestión en 7 calle(s) no intervenidas). Con la demanda SECTRA hay pocos buses para mostrar beneficio.",
+    "interventions": [
+      {
+        "type": "BUS_LANE",
+        "params": {
+          "edge_id": "1232216953#0",
+          "lane_index": 0
+        }
+      }
+    ]
+  }
+]

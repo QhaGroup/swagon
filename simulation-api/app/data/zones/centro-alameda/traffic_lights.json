@@ -1,0 +1,4317 @@
+[
+  {
+    "id": "3708505563",
+    "name": "Avenida Santa Rosa / Curicó",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1191363050#0",
+      "1008003138"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrrr",
+        "description": "Verde Curicó"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGgGG",
+        "description": "Verde Avenida Santa Rosa"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "373499043",
+    "name": "Santo Domingo / Bandera",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "450426788#2",
+      "629656322#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Santo Domingo"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Bandera"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "386291",
+    "name": "Esmeralda / San Antonio",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "679129705#2",
+      "679129707#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGrrr",
+        "description": "Verde Esmeralda"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGGG",
+        "description": "Verde San Antonio"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "386301",
+    "name": "Bandera / Rosas",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "7981160#0",
+      "679129713#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGrrr",
+        "description": "Verde Rosas"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGGG",
+        "description": "Verde Bandera"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "386305",
+    "name": "Bandera / Moneda",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "809244448#1",
+      "441462666"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Moneda"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Bandera"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "4464991879",
+    "name": "Bandera / Agustinas",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1564782396#0",
+      "175111020#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Bandera"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Agustinas"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "83325723",
+    "name": "21 de Mayo / Santo Domingo",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "450426788#0",
+      "149899957#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGrr",
+        "description": "Verde Santo Domingo"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGG",
+        "description": "Verde 21 de Mayo"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_102381375",
+    "name": "Enrique Mac Iver / Moneda",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "448533600#0",
+      "121815661#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrr",
+        "description": "Verde Moneda"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGG",
+        "description": "Verde Enrique Mac Iver"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_130116982",
+    "name": "Curicó / Lira",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1194195256#0",
+      "32865023#17"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGGrrrr",
+        "description": "Verde Curicó"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrGGGG",
+        "description": "Verde Lira"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_13879272",
+    "name": "Avenida Santa Rosa / Marín",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "978851260#1",
+      "449283360#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrr",
+        "description": "Verde Marín"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGgGG",
+        "description": "Verde Avenida Santa Rosa"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_14525600",
+    "name": "Amunátegui / Moneda",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "664052974#1",
+      "1190121285#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrrr",
+        "description": "Verde Moneda"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGGG",
+        "description": "Verde Amunátegui"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_14528319",
+    "name": "Avenida Libertador Bernardo O'Higgins / Zenteno",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "211200708#0",
+      "1185635635#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrrrr",
+        "description": "Verde Zenteno"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGGGG",
+        "description": "Verde Avenida Libertador Bernardo O'Higgins"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_14760678",
+    "name": "San Ignacio de Loyola / Vidaurre",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "23400434#2",
+      "1124698663#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Vidaurre"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde San Ignacio de Loyola"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_14805040",
+    "name": "Alonso de Ovalle / San Francisco",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1190748370#1",
+      "1247003604#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Alonso de Ovalle"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde San Francisco"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_149809339",
+    "name": "Marcoleta / Carmen",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "20891186#3",
+      "447281177#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGrrr",
+        "description": "Verde Marcoleta"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGGG",
+        "description": "Verde Carmen"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_149809404",
+    "name": "Eleuterio Ramírez / San Diego",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "477783978#0",
+      "627916823#3"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrrrr",
+        "description": "Verde Eleuterio Ramírez"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGgGGG",
+        "description": "Verde San Diego"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_15275314",
+    "name": "Agustinas / Enrique Mac Iver",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "984797433#0",
+      "809258717#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Enrique Mac Iver"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Agustinas"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_15275319",
+    "name": "Huérfanos / Enrique Mac Iver",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "448669802#0",
+      "628446441#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGrr",
+        "description": "Verde Huérfanos"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGG",
+        "description": "Verde Enrique Mac Iver"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_15754772",
+    "name": "Carmen / Avenida Santa Isabel",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "242669435#0",
+      "1007547493#6"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrrr",
+        "description": "Verde Avenida Santa Isabel"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGGG",
+        "description": "Verde Carmen"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_15754775",
+    "name": "Carmen / Marín",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "366862512#3",
+      "1007547493#3"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrr",
+        "description": "Verde Marín"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGG",
+        "description": "Verde Carmen"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_15754778",
+    "name": "Carmen / Curicó",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "92361438#0",
+      "447281177#7"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGGGrrrrr",
+        "description": "Verde Curicó"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrrGGGGG",
+        "description": "Verde Carmen"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrrryyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_224458508",
+    "name": "San Isidro / Marcoleta",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "978851258#1",
+      "-978851259#2",
+      "20891186#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGgrrrGgg",
+        "description": "Verde San Isidro"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrryyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGGrrr",
+        "description": "Verde Marcoleta"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyyrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_224458571",
+    "name": "San Isidro",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "208594372#3"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrr",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGG",
+        "description": "Verde San Isidro"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_252524610",
+    "name": "Serrano / Alonso de Ovalle",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1190095565#0",
+      "649278312#3"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGrrr",
+        "description": "Verde Serrano"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGGG",
+        "description": "Verde Alonso de Ovalle"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_252524611",
+    "name": "Serrano / Eleuterio Ramírez",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "23404793#2",
+      "1498212659#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Eleuterio Ramírez"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Serrano"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_252524625",
+    "name": "San Francisco / Eleuterio Ramírez",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "23404793#0",
+      "23321898#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Eleuterio Ramírez"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde San Francisco"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_252524626",
+    "name": "Alonso de Ovalle / Avenida Santa Rosa",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "449283361#0",
+      "1190748371#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGGrrrrr",
+        "description": "Verde Avenida Santa Rosa"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrGGGGG",
+        "description": "Verde Alonso de Ovalle"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrryyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_252524628",
+    "name": "Arturo Prat / Alonso de Ovalle",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "649278312#0",
+      "-33100397#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrrr",
+        "description": "Verde Alonso de Ovalle"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGGG",
+        "description": "Verde Arturo Prat"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_252524629",
+    "name": "San Diego",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1191506922#0",
+      "441462667#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGrr",
+        "description": "Verde San Diego"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGG",
+        "description": "Verde San Diego"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_252524630",
+    "name": "Eleuterio Ramírez / Arturo Prat",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "23404793#4",
+      "518091963#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Eleuterio Ramírez"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Arturo Prat"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_253251122",
+    "name": "Avenida Cardenal José María Caro",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-987546546#3"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "rrrrGGGggGGGGgrrr",
+        "description": "Verde Avenida Cardenal José María Caro"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "rrrryyyyyyyyyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "ggGGrrrrrrrrrrGGG",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yyyyrrrrrrrrrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_253251131",
+    "name": "Avenida Cardenal José María Caro / Miraflores",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "557375342#0",
+      "-1528690080#1",
+      "146983139#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGgrrrrrGGGgg",
+        "description": "Verde Avenida Cardenal José María Caro"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyrrrrryyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrGGGGGrrrrr",
+        "description": "Verde Miraflores"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrryyyyyrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_253280887",
+    "name": "San Pablo / Bandera",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "679129713#3",
+      "448373174#7"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Bandera"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde San Pablo"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_253348599",
+    "name": "Padre Miguel de Olivares / Dieciocho",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "482134480#0",
+      "1036644325#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Dieciocho"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Padre Miguel de Olivares"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_253348617",
+    "name": "Lord Cochrane / Alonso de Ovalle",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1293275543#0",
+      "450457595#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrr",
+        "description": "Verde Lord Cochrane"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGG",
+        "description": "Verde Alonso de Ovalle"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_253348621",
+    "name": "Tarapacá / Lord Cochrane",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "370353651#0",
+      "399499076#7"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrrr",
+        "description": "Verde Tarapacá"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGGG",
+        "description": "Verde Lord Cochrane"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_253348622",
+    "name": "Padre Miguel de Olivares / Lord Cochrane",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "399499076#4",
+      "1124698643#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Lord Cochrane"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Padre Miguel de Olivares"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_253348623",
+    "name": "Eleuterio Ramírez",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "477783978#6"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Eleuterio Ramírez"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_253349117",
+    "name": "Zenteno / Alonso de Ovalle",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "449716304#0",
+      "450432641#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGgGrrr",
+        "description": "Verde Zenteno, Alonso de Ovalle"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyGrrr",
+        "description": "Verde Alonso de Ovalle"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGG",
+        "description": "Verde Alonso de Ovalle"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrGyyy",
+        "description": "Verde Alonso de Ovalle"
+      }
+    ]
+  },
+  {
+    "id": "GS_253351433",
+    "name": "Alonso de Ovalle / Nataniel Cox",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "23400436#0",
+      "443057589"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrr",
+        "description": "Verde Alonso de Ovalle"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGG",
+        "description": "Verde Nataniel Cox"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_253351435",
+    "name": "Nataniel Cox / Tarapacá",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1036644324#2",
+      "1007547502#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrr",
+        "description": "Verde Tarapacá"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGgG",
+        "description": "Verde Nataniel Cox"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_253351436",
+    "name": "Nataniel Cox / Padre Miguel de Olivares",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1351609013#0",
+      "1007547502#4"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrr",
+        "description": "Verde Padre Miguel de Olivares"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGgGG",
+        "description": "Verde Nataniel Cox"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_253351438",
+    "name": "Nataniel Cox / Eleuterio Ramírez",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "477783978#4",
+      "1007547502#8"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrrr",
+        "description": "Verde Eleuterio Ramírez"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGgG",
+        "description": "Verde Nataniel Cox"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_253352520",
+    "name": "Alonso de Ovalle / Dieciocho",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "519185503#0",
+      "28968097#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrr",
+        "description": "Verde Dieciocho"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGG",
+        "description": "Verde Alonso de Ovalle"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_253352534",
+    "name": "Padre Miguel de Olivares / San Ignacio de Loyola",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1036644325#4",
+      "1124698663#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Padre Miguel de Olivares"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde San Ignacio de Loyola"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_285738885",
+    "name": "Avenida Cardenal José María Caro / Puente Ronald Wood Gwiazdon",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-584476676",
+      "544401977#0",
+      "-557375337#2",
+      "987546546#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrrrrrGGGGgrrrrG",
+        "description": "Verde Puente Ronald Wood Gwiazdon, José Miguel de la Barra"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrrrrryyyyyrrrry",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGGGggrrrrrGGGGg",
+        "description": "Verde Avenida Cardenal José María Caro"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyyyyyrrrrryyyyg",
+        "description": "Verde Avenida Cardenal José María Caro"
+      }
+    ]
+  },
+  {
+    "id": "GS_2969268287",
+    "name": "Teatinos / Moneda",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "517269785",
+      "443083832#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Moneda"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Teatinos"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_315022426",
+    "name": "Huérfanos / Miraflores",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "11490168#0",
+      "628446440#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Huérfanos"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Miraflores"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_315022427",
+    "name": "Miraflores / Merced",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "562125764#0",
+      "629942301#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrr",
+        "description": "Verde Miraflores"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGG",
+        "description": "Verde Merced"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_3458712206",
+    "name": "Littré Quiroga Carvajal / Teatinos",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "262442964#0",
+      "448373171#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGrrr",
+        "description": "Verde Littré Quiroga Carvajal"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGGG",
+        "description": "Verde Teatinos"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_3708505565",
+    "name": "Tarapacá / San Francisco",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "13858411#0",
+      "23321898#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrr",
+        "description": "Verde Tarapacá"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGG",
+        "description": "Verde San Francisco"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_3708505566",
+    "name": "Serrano / Tarapacá",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "13858411#2",
+      "1124698665#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrr",
+        "description": "Verde Tarapacá"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGG",
+        "description": "Verde Serrano"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_3708505568",
+    "name": "Tarapacá / San Diego",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "13858411#6",
+      "448217175#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrrr",
+        "description": "Verde Tarapacá"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGGG",
+        "description": "Verde San Diego"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_373499067",
+    "name": "Teatinos / Santo Domingo",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "679088022#2",
+      "448373171#4"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Santo Domingo"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Teatinos"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_373499094",
+    "name": "Morandé / Santo Domingo",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "679088022#0",
+      "443083829#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Santo Domingo"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Morandé"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386157",
+    "name": "San Martín / Santo Domingo",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "679088022#7",
+      "671134353#4"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Santo Domingo"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde San Martín"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386184",
+    "name": "Bellavista",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1189790865#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGGGGGrrrr",
+        "description": "Verde Bellavista"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrrrrGGGG",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrrrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386234",
+    "name": "Avenida Libertador Bernardo O'Higgins / San Martín",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "355547660#0",
+      "448388092#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGGGrrrrr",
+        "description": "Verde Avenida Libertador Bernardo O'Higgins"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrrGGGGG",
+        "description": "Verde San Martín"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrrryyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386235",
+    "name": "San Martín / Avenida Libertador Bernardo O'Higgins",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1291641984#0",
+      "1161276549#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGGrrrr",
+        "description": "Verde Avenida Libertador Bernardo O'Higgins"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrGGGG",
+        "description": "Verde San Martín"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386236",
+    "name": "Avenida Libertador Bernardo O'Higgins / Dieciocho",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "519185503#3",
+      "1185361034#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrrr",
+        "description": "Verde Dieciocho"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGGG",
+        "description": "Verde Avenida Libertador Bernardo O'Higgins"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386259",
+    "name": "Agustinas / Miraflores",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "981901916#0",
+      "628446442#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Miraflores"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Agustinas"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386274",
+    "name": "Miraflores / Monjitas",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "663964325#4",
+      "562125764#4"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Monjitas"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Miraflores"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386283",
+    "name": "Morandé / Compañía de Jesús",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "443083830#0",
+      "447593877#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrr",
+        "description": "Verde Morandé"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGG",
+        "description": "Verde Compañía de Jesús"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386284",
+    "name": "Teatinos / Compañía de Jesús",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "627916802#0",
+      "448373171#9"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGrrr",
+        "description": "Verde Compañía de Jesús"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGGG",
+        "description": "Verde Teatinos"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386286",
+    "name": "Compañía de Jesús / Amunátegui",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "629534340#0",
+      "1190121284#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrr",
+        "description": "Verde Amunátegui"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGG",
+        "description": "Verde Compañía de Jesús"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386287",
+    "name": "Compañía de Jesús / San Martín",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "21189483#1",
+      "562255124#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Compañía de Jesús"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde San Martín"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386293",
+    "name": "Monjitas / San Antonio",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "562125765#7",
+      "629313157#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Monjitas"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde San Antonio"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386302",
+    "name": "Catedral / Bandera",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "149899927#0",
+      "449552152#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Catedral"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Bandera"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386320",
+    "name": "Monjitas / Enrique Mac Iver",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "562125765#2",
+      "654043666#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Monjitas"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Enrique Mac Iver"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386323",
+    "name": "Esmeralda / Enrique Mac Iver",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1200994689",
+      "654043666#8"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGrrr",
+        "description": "Verde Esmeralda"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGGG",
+        "description": "Verde Enrique Mac Iver"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386325",
+    "name": "San Pablo / Morandé",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "679131337#3",
+      "448373174#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Morandé"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde San Pablo"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386326",
+    "name": "San Pablo / Teatinos",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "448373169#0",
+      "679123026#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde San Pablo"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Teatinos"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386327",
+    "name": "San Pablo / Amunátegui",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "663934123#0",
+      "39333617#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGgGGrrrr",
+        "description": "Verde Amunátegui"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrGgGG",
+        "description": "Verde San Pablo"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386328",
+    "name": "Amunátegui / Santo Domingo",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "679088022#4",
+      "1190121288#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Santo Domingo"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Amunátegui"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386330",
+    "name": "Morandé / Catedral",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "629656323#0",
+      "443083829#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 39,
+        "state": "GGGrrr",
+        "description": "Verde Catedral"
+      },
+      {
+        "index": 1,
+        "duration_s": 6,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 39,
+        "state": "rrrGGG",
+        "description": "Verde Morandé"
+      },
+      {
+        "index": 3,
+        "duration_s": 6,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386332",
+    "name": "Morandé / Agustinas",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "266815115#2",
+      "627916806#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Morandé"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Agustinas"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386333",
+    "name": "Morandé / Moneda",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "809244448#5",
+      "1191700904#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGrrr",
+        "description": "Verde Moneda"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGGG",
+        "description": "Verde Morandé"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386340",
+    "name": "Agustinas / Amunátegui",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "629534341#2",
+      "627916803#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrrr",
+        "description": "Verde Amunátegui"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGGG",
+        "description": "Verde Agustinas"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386341",
+    "name": "San Martín / Moneda",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "664052974#6",
+      "627916804#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrr",
+        "description": "Verde Moneda"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGG",
+        "description": "Verde San Martín"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386343",
+    "name": "Agustinas / San Martín",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "175111023#4",
+      "627916800#6"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrr",
+        "description": "Verde Agustinas"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGG",
+        "description": "Verde San Martín"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386344",
+    "name": "Agustinas / Tucapel Jiménez",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "562109577#4",
+      "175111023#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGrrr",
+        "description": "Verde Tucapel Jiménez"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGGG",
+        "description": "Verde Agustinas"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386346",
+    "name": "Amunátegui / Huérfanos",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "532294030#0",
+      "1190121286#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Huérfanos"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Amunátegui"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386347",
+    "name": "Huérfanos / San Martín",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "28968012#0",
+      "627916800#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Huérfanos"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde San Martín"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386348",
+    "name": "Teatinos / Catedral",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "679129710#1",
+      "448373171#7"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Catedral"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Teatinos"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386349",
+    "name": "Amunátegui / Catedral",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "679129710#3",
+      "629534340#4"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Catedral"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Amunátegui"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386400",
+    "name": "Avenida Libertador Bernardo O'Higgins / Morandé",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1186095104",
+      "8000033#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGGGrrrrr",
+        "description": "Verde Avenida Libertador Bernardo O'Higgins"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrrGGGGG",
+        "description": "Verde Morandé"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrrryyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386413",
+    "name": "Amunátegui / Rosas",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "984797428#0",
+      "1190121287#3"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Rosas"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Amunátegui"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386414",
+    "name": "San Martín / Rosas",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "679131338#2",
+      "671134353#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGrrr",
+        "description": "Verde Rosas"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGGG",
+        "description": "Verde San Martín"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386417",
+    "name": "San Martín / San Pablo",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "988482907#0",
+      "1459097278#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde San Pablo"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde San Martín"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_388724",
+    "name": "Vidaurre / Dieciocho",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "257623914#0",
+      "482134480#3"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Vidaurre"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Dieciocho"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_3903526592",
+    "name": "Dieciocho / Avenida Libertador Bernardo O'Higgins",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1191700901#0",
+      "1185363272#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrr",
+        "description": "Verde Avenida Libertador Bernardo O'Higgins"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGG",
+        "description": "Verde Dieciocho"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_419288882",
+    "name": "Merced / San Antonio",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "36935792#0",
+      "562125762#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGrrr",
+        "description": "Verde Merced"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGGG",
+        "description": "Verde San Antonio"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_419288885",
+    "name": "Merced / Enrique Mac Iver",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "628446441#4",
+      "450504383#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrr",
+        "description": "Verde Enrique Mac Iver"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGG",
+        "description": "Verde Merced"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_4464991880",
+    "name": "Bandera / Compañía de Jesús",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1190074521#0",
+      "447593878#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGgGGrr",
+        "description": "Verde Bandera, Compañía de Jesús"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyGGrr",
+        "description": "Verde Compañía de Jesús"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGG",
+        "description": "Verde Compañía de Jesús"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrGGyy",
+        "description": "Verde Compañía de Jesús"
+      }
+    ]
+  },
+  {
+    "id": "GS_5027727663",
+    "name": "Lord Cochrane / Avenida Libertador Bernardo O'Higgins",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "448518899#0",
+      "1191362696#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrr",
+        "description": "Verde Avenida Libertador Bernardo O'Higgins"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGG",
+        "description": "Verde Lord Cochrane"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_5054602487",
+    "name": "Tarapacá / Arturo Prat",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "13858411#4",
+      "60567658#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrr",
+        "description": "Verde Tarapacá"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGG",
+        "description": "Verde Arturo Prat"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_5272846298",
+    "name": "Agustinas / Santa Lucía",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "629313159#1",
+      "628446442#5"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrr",
+        "description": "Verde Santa Lucía"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGG",
+        "description": "Verde Agustinas"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_5300155267",
+    "name": "Lord Cochrane / Avenida Libertador Bernardo O'Higgins",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1124698642#0",
+      "300267261#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGGGrrrrrrr",
+        "description": "Verde Lord Cochrane"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyrrrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrrGGGGGGG",
+        "description": "Verde Avenida Libertador Bernardo O'Higgins"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrrryyyyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_5419366813",
+    "name": "Moneda / Tucapel Jiménez",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "448388093#0",
+      "562109577#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Moneda"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Tucapel Jiménez"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_5420440454",
+    "name": "San Martín / Catedral",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "679129710#6",
+      "453310654#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Catedral"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde San Martín"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_5420440455",
+    "name": "Agustinas / Teatinos",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1018708160#0",
+      "1018708161#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrr",
+        "description": "Verde Agustinas"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGG",
+        "description": "Verde Teatinos"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_5873611124",
+    "name": "San Antonio / Moneda",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "448533600#3",
+      "1375938017#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrr",
+        "description": "Verde Moneda"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGG",
+        "description": "Verde San Antonio"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_5927868377",
+    "name": "Avenida Manuel Rodríguez Sur",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "189256411#4"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrr",
+        "description": "Verde Avenida Manuel Rodríguez Sur"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGG",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_5952398729",
+    "name": "San Antonio / Agustinas",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "679088117#1",
+      "1190100915#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrr",
+        "description": "Verde Agustinas"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGG",
+        "description": "Verde San Antonio"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_6214791292",
+    "name": "Esmeralda / 21 de Mayo",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "7981156#0",
+      "277736617#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "rGG",
+        "description": "Verde 21 de Mayo"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "ryy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "Grr",
+        "description": "Verde Esmeralda"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_7608250562",
+    "name": "Morandé / Rosas",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "7981160#6",
+      "679131337#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGrrr",
+        "description": "Verde Rosas"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGGG",
+        "description": "Verde Morandé"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_83325724",
+    "name": "Santo Domingo / San Antonio",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1190072350#4",
+      "679129707#6"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Santo Domingo"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde San Antonio"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_83325725",
+    "name": "Santo Domingo / Enrique Mac Iver",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1190072350#0",
+      "654043666#4"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGrrr",
+        "description": "Verde Santo Domingo"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGGG",
+        "description": "Verde Enrique Mac Iver"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_83325726",
+    "name": "Santo Domingo / Miraflores",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "441315076#0",
+      "562125766#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGrrr",
+        "description": "Verde Santo Domingo"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGGG",
+        "description": "Verde Miraflores"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_130020016_386272_4449477391",
+    "name": "José Miguel de la Barra / Monjitas",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "444825658#0",
+      "1190944436#0",
+      "679088058#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 38,
+        "state": "GGGGGGGrrrrrrGGGggg",
+        "description": "Verde José Miguel de la Barra"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyyrrrrrrGGGggg",
+        "description": "Verde José Miguel de la Barra"
+      },
+      {
+        "index": 2,
+        "duration_s": 6,
+        "state": "rrrrrrrrrrrrrGGGGGG",
+        "description": "Verde José Miguel de la Barra"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrrrrrrrrrryyyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 4,
+        "duration_s": 37,
+        "state": "rrrrrrrGGGGGGrrrrrr",
+        "description": "Verde Monjitas"
+      },
+      {
+        "index": 5,
+        "duration_s": 3,
+        "state": "rrrrrrryyyyyyrrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_130020017_6358908269",
+    "name": "Ismael Valdés Vergara / José Miguel de la Barra",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "679088072#0",
+      "679088063#0",
+      "146983147#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGggGGGGrrrrrr",
+        "description": "Verde José Miguel de la Barra"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyyyyyrrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrrrrrrGGGGGG",
+        "description": "Verde Ismael Valdés Vergara"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrrrrrrryyyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_386140_500862085",
+    "name": "Avenida Libertador Bernardo O'Higgins / San Antonio",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "121815662#0",
+      "223300795#4",
+      "809244449#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGgGGGGGrrrrrr",
+        "description": "Verde Avenida Libertador Bernardo O'Higgins"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyyyyyrrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrrrrrrGGGGGG",
+        "description": "Verde San Antonio"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrrrrrrryyyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_4390205549_5262662112",
+    "name": "Miraflores / Esmeralda",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "39333619#0",
+      "450504288#0",
+      "232928445#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 27,
+        "state": "rGrrrrrGGG",
+        "description": "Verde Esmeralda, Ismael Valdés Vergara"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "ryrrrrryyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 27,
+        "state": "rrrGGGGrrr",
+        "description": "Verde Miraflores"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 4,
+        "duration_s": 27,
+        "state": "GGGrrrrrrr",
+        "description": "Verde Esmeralda"
+      },
+      {
+        "index": 5,
+        "duration_s": 3,
+        "state": "yGyrrrrrrr",
+        "description": "Verde Esmeralda"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_5054377948_5664289140",
+    "name": "Avenida Libertador Bernardo O'Higgins / Avenida Portugal",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "978837640#0",
+      "121815695#7",
+      "448515627#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 41,
+        "state": "GGGGGrrrrrrrGGGGGGgg",
+        "description": "Verde Avenida Libertador Bernardo O'Higgins"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyrrrrrrrGGyyyyyy",
+        "description": "Verde Avenida Libertador Bernardo O'Higgins"
+      },
+      {
+        "index": 2,
+        "duration_s": 41,
+        "state": "rrrrrGGGGGGgGGrrrrrr",
+        "description": "Verde Avenida Portugal, Avenida Libertador Bernardo O'Higgins"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrryyyyyyyyyrrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 4,
+        "duration_s": 2,
+        "state": "rrrrrrrrrrrrrrrrrrrr",
+        "description": "Todo rojo"
+      }
+    ]
+  },
+  {
+    "id": "cluster_102381378_10685413063_13556033179_6214791302",
+    "name": "Moneda / Miraflores",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "39334084#0",
+      "978837635#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGGrrrr",
+        "description": "Verde Moneda, Miraflores"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyGrrrr",
+        "description": "Verde Miraflores"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGGG",
+        "description": "Verde Miraflores"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrGyyyy",
+        "description": "Verde Miraflores"
+      }
+    ]
+  },
+  {
+    "id": "cluster_10916697623_13704485497_13704485498_13704485499_#3more",
+    "name": "San Isidro / Curicó",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "92361438#3",
+      "-20891194#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGGGrrrr",
+        "description": "Verde Curicó"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "Gyyyyyrrrr",
+        "description": "Verde Curicó"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "GrrrrrGGGg",
+        "description": "Verde Curicó, San Isidro"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "Grrrrryyyy",
+        "description": "Verde Curicó"
+      }
+    ]
+  },
+  {
+    "id": "cluster_11053884032_11053884034_13738737939_388717_#3more",
+    "name": "Lira / Marcoleta",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "20891188#0",
+      "978830252#2",
+      "1190490472#0",
+      "20891186#6"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 25,
+        "state": "GrrrrrGGGGG",
+        "description": "Verde Marcoleta, Diagonal Paraguay"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yrrrrryyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 1,
+        "state": "rrrrrrrrrrr",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 3,
+        "duration_s": 27,
+        "state": "GGGGrrrrrrr",
+        "description": "Verde Marcoleta, Lira"
+      },
+      {
+        "index": 4,
+        "duration_s": 3,
+        "state": "yyyyrrrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 5,
+        "duration_s": 1,
+        "state": "rrrrrrrrrrr",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 6,
+        "duration_s": 27,
+        "state": "GrrrGGrrrrr",
+        "description": "Verde Marcoleta"
+      },
+      {
+        "index": 7,
+        "duration_s": 3,
+        "state": "Grrryyrrrrr",
+        "description": "Verde Marcoleta"
+      }
+    ]
+  },
+  {
+    "id": "joinedS_253351430_59817646",
+    "name": "Avenida Libertador Bernardo O'Higgins / Nataniel Cox",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1185361035#0",
+      "355547661#0",
+      "23400627#0",
+      "664052973#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "rrrrrGGGGGGGGGGGGrrrr",
+        "description": "Verde Avenida Libertador Bernardo O'Higgins"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "rrrrryyyyyyyyyyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "GGGGGrrrrrrrrrrrrGGGG",
+        "description": "Verde Nataniel Cox, Teatinos"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yyyyyrrrrrrrrrrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "joinedS_4456568203_cluster_11057852548_3686116667_386261_6708878812",
+    "name": "José Miguel de la Barra / Santa Lucía",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "11490172#0",
+      "25003439#0",
+      "518061197#1",
+      "-1190944434",
+      "629942301#6"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 41,
+        "state": "GGGGGGGGgrrrrrGGGgg",
+        "description": "Verde Santa Lucía, 25003439#0"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyyyyrrrrryyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 1,
+        "state": "rrrrrrrrrrrrrrrrrrr",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 3,
+        "duration_s": 41,
+        "state": "GGGGrrrrrGGGGGrrrrr",
+        "description": "Verde Santa Lucía, 25003439#0"
+      },
+      {
+        "index": 4,
+        "duration_s": 3,
+        "state": "yyyyrrrrryyyyyrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 5,
+        "duration_s": 1,
+        "state": "rrrrrrrrrrrrrrrrrrr",
+        "description": "Todo rojo"
+      }
+    ]
+  },
+  {
+    "id": "joinedS_473219123_5262671811",
+    "name": "Enrique Mac Iver / Ismael Valdés Vergara",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "984797430#0",
+      "679129703#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGGGGGrrrrrrrrrrrGGGG",
+        "description": "Verde Ismael Valdés Vergara"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyyyrrrrrrrrrrryyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrrrrGGGGGGGGGGGrrrr",
+        "description": "Verde Enrique Mac Iver"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrrrrryyyyyyyyyyyrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "joinedS_500862146_cluster_14805063_386138",
+    "name": "Avenida Libertador Bernardo O'Higgins / Avenida Santa Rosa",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "121815695#0",
+      "978837638#0",
+      "926197834#0",
+      "679088092#0",
+      "679088097#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "rrrGGGGGGGGrrrrGGGGgg",
+        "description": "Verde Avenida Libertador Bernardo O'Higgins"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "rrryyyyyyyyrrrryyyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "GGGrrrrrrrrGGGGrrrrrr",
+        "description": "Verde Avenida Santa Rosa"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yyyrrrrrrrryyyyrrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  }
+]

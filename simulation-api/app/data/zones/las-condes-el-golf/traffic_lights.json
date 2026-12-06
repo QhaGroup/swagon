@@ -1,0 +1,1515 @@
+[
+  {
+    "id": "GS_131549472",
+    "name": "Avenida Apoquindo / Enrique Foster Sur",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "214362868#0",
+      "238960724#0",
+      "557670894#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGgGGrrrrrrGGGg",
+        "description": "Verde Avenida Apoquindo"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyrrrrrryyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrGGGGGGrrrr",
+        "description": "Verde Enrique Foster Sur"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrryyyyyyrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_13877128",
+    "name": "Avenida Presidente Errázuriz / Avenida Américo Vespucio Sur",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "96183615#6",
+      "929893677#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrr",
+        "description": "Verde Avenida Américo Vespucio Sur"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGG",
+        "description": "Verde Avenida Presidente Errázuriz"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_13879470",
+    "name": "Avenida Américo Vespucio Sur / Avenida Presidente Errázuriz",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "929893678#0",
+      "1349820273#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 41,
+        "state": "GGGGrrr",
+        "description": "Verde Avenida Presidente Errázuriz"
+      },
+      {
+        "index": 1,
+        "duration_s": 4,
+        "state": "yyyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 41,
+        "state": "rrrrGGG",
+        "description": "Verde Avenida Américo Vespucio Sur"
+      },
+      {
+        "index": 3,
+        "duration_s": 4,
+        "state": "rrrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_1818496541",
+    "name": "Avenida Tobalaba",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-444990145"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 82,
+        "state": "GGGggGGGg",
+        "description": "Verde Avenida Tobalaba"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 5,
+        "state": "rrrrrrrrr",
+        "description": "Todo rojo"
+      }
+    ]
+  },
+  {
+    "id": "GS_240270156",
+    "name": "Alcántara",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "240171396#3"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrrr",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGGG",
+        "description": "Verde Alcántara"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_240289270",
+    "name": "Avenida Américo Vespucio Sur / Martín de Zamora",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "448436977#29",
+      "272625368#3"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrrr",
+        "description": "Verde Martín de Zamora"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGgGGG",
+        "description": "Verde Avenida Américo Vespucio Sur"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_240289279",
+    "name": "Martín de Zamora / Avenida Américo Vespucio Sur",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "96183615#0",
+      "448436977#32"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrr",
+        "description": "Verde Avenida Américo Vespucio Sur"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGG",
+        "description": "Verde Martín de Zamora"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_240328547",
+    "name": "Del Inca / Avenida Américo Vespucio Sur",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "222646082#2",
+      "96183615#9"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Del Inca"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Avenida Américo Vespucio Sur"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_240328552",
+    "name": "Avenida Américo Vespucio Sur / Del Inca",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "573304858#0",
+      "1121246676#4"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGrrr",
+        "description": "Verde Del Inca"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGGG",
+        "description": "Verde Avenida Américo Vespucio Sur"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_240328654",
+    "name": "Martín de Zamora / Málaga",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "448436978#0",
+      "448436977#20"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Málaga"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Martín de Zamora"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_240328664",
+    "name": "Málaga / Renato Sánchez",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "563632659#0",
+      "1233635059#5"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Renato Sánchez"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Málaga"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_248053102",
+    "name": "Napoleón / Enrique Foster Sur",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "22728870#2",
+      "23008139#3"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Napoleón"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Enrique Foster Sur"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_248053125",
+    "name": "Alcántara / Renato Sánchez",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "563632659#5",
+      "22341588#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Renato Sánchez"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Alcántara"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_248053158",
+    "name": "Asturias / Renato Sánchez",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "262578960#0",
+      "25120301#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Renato Sánchez"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Asturias"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_252841141",
+    "name": "Avenida Presidente Riesco / Enrique Foster Norte",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-238955166#5",
+      "238955166#1",
+      "450498359#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GgrrGg",
+        "description": "Verde Avenida Presidente Riesco"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrryy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGGrr",
+        "description": "Verde Enrique Foster Norte"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryyrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_252842669",
+    "name": "Avenida Apoquindo / Augusto Leguía Norte",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-1304201307#2",
+      "238960725#0",
+      "238955195#3"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGgGGgGGrrrrrr",
+        "description": "Verde Avenida Apoquindo"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyyyyrrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrrrrrGGGGGG",
+        "description": "Verde Augusto Leguía Norte"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrrrrrryyyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_252843037",
+    "name": "Reyes Lavalle / Augusto Leguía Norte",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "112651314#0",
+      "238955195#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGrr",
+        "description": "Verde Reyes Lavalle"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGG",
+        "description": "Verde Augusto Leguía Norte"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_252853842",
+    "name": "Isidora Goyenechea / La Pastora",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "25119741#6",
+      "-231445843#4",
+      "45305438#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "rrrrrGGGggGGGgg",
+        "description": "Verde Isidora Goyenechea"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "rrrrrGyyyyyyyyy",
+        "description": "Verde Isidora Goyenechea"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "GGGGgGrrrrrrrrr",
+        "description": "Verde La Pastora, Isidora Goyenechea"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yyyyyGrrrrrrrrr",
+        "description": "Verde Isidora Goyenechea"
+      }
+    ]
+  },
+  {
+    "id": "GS_252854074",
+    "name": "Isidora Goyenechea / Magdalena",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "25119741#0",
+      "-25119741#5",
+      "23351680#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGggGGGgrrrr",
+        "description": "Verde Isidora Goyenechea"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrrrrGGGG",
+        "description": "Verde Magdalena"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrrrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_252958140",
+    "name": "San Pascual / Nevería",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "23362633#3",
+      "459428327#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde San Pascual"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Nevería"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_271037080",
+    "name": "Félix de Amesti / Del Inca",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "539436369#3",
+      "23351447#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Del Inca"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Félix de Amesti"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_271038073",
+    "name": "Isidora Goyenechea",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "231445843#5"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGgrrrrGGg",
+        "description": "Verde Isidora Goyenechea"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrryyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGGrrr",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyyrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_271038158",
+    "name": "Isidora Goyenechea / Augusto Leguía Norte",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "231445843#0",
+      "-231445843#9",
+      "24941328#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "rrrrrGGggGGGg",
+        "description": "Verde Isidora Goyenechea"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "rrrrryyyyyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "GGGGGrrrrrrrr",
+        "description": "Verde Augusto Leguía Norte"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yyyyyrrrrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_273496260",
+    "name": "Isidora Goyenechea / Enrique Foster Norte",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "25119741#3",
+      "-25119741#9",
+      "23008140#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGgrrrrGGgg",
+        "description": "Verde Isidora Goyenechea"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrryyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGGrrrr",
+        "description": "Verde Enrique Foster Norte"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyyrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_301706570",
+    "name": "Avenida Presidente Riesco / Avenida Américo Vespucio Norte",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-242942440#0",
+      "1020672051#0",
+      "1020672052#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGgrrrrrGgg",
+        "description": "Verde Avenida Presidente Riesco"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrrryyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGGGrrr",
+        "description": "Verde Avenida Américo Vespucio Norte"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyyyrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_338171219",
+    "name": "Napoleón / Augusto Leguía Sur",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "557670893#2",
+      "565122042#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Napoleón"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Augusto Leguía Sur"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_338171220",
+    "name": "Vecinal / Napoleón",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "557670893#5",
+      "23350541#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Napoleón"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Vecinal"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_4444064451",
+    "name": "Avenida Presidente Riesco / Avenida Américo Vespucio Norte",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-1020672051#2",
+      "242942441#0",
+      "453529032"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGggGGgrrrrr",
+        "description": "Verde Avenida Presidente Riesco"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyyrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrrrGGGGG",
+        "description": "Verde Avenida Américo Vespucio Norte"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrrrryyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_514083932",
+    "name": "Avenida Presidente Riesco / Avenida El Golf",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-238955166#11",
+      "238955166#6",
+      "1344412091#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 27,
+        "state": "GrrrrrrGGg",
+        "description": "Verde Avenida Presidente Riesco"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "Grrrrrryyy",
+        "description": "Verde Avenida Presidente Riesco"
+      },
+      {
+        "index": 2,
+        "duration_s": 27,
+        "state": "GGGgGrrrrr",
+        "description": "Verde Avenida Presidente Riesco, Avenida El Golf"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yyyyGrrrrr",
+        "description": "Verde Avenida El Golf"
+      },
+      {
+        "index": 4,
+        "duration_s": 27,
+        "state": "rrrrGGgGrr",
+        "description": "Verde Avenida El Golf, Avenida Presidente Riesco"
+      },
+      {
+        "index": 5,
+        "duration_s": 3,
+        "state": "rrrryyyGrr",
+        "description": "Verde Avenida Presidente Riesco"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_131549381_252840920_273499131_336208461",
+    "name": "Avenida Apoquindo / Avenida El Golf",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "282616222#2",
+      "1304201304#0",
+      "214362863#0",
+      "279985522#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 38,
+        "state": "GGggGGggrrrrrrrGGggGGggrrrrrrr",
+        "description": "Verde Avenida Apoquindo"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyyyrrrrrrryyyyyyyyrrrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 37,
+        "state": "rrrrrrrrGGGGGggrrrrrrrrGGGGGgg",
+        "description": "Verde Gertrudis Echeñique, Avenida El Golf"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrrrrryyyyyggrrrrrrrryyyyygg",
+        "description": "Verde Gertrudis Echeñique, Avenida El Golf"
+      },
+      {
+        "index": 4,
+        "duration_s": 6,
+        "state": "rrrrrrrrrrrrrGGrrrrrrrrrrrrrGG",
+        "description": "Verde Gertrudis Echeñique, Avenida El Golf"
+      },
+      {
+        "index": 5,
+        "duration_s": 3,
+        "state": "rrrrrrrrrrrrryyrrrrrrrrrrrrryy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_131549387_131549420_252343439_2865597314",
+    "name": "Málaga / Avenida Apoquindo",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "240065593#0",
+      "198152058#3",
+      "1233635059#8",
+      "23309555#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 38,
+        "state": "GGGgrrrGGGgrrr",
+        "description": "Verde Avenida Apoquindo"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrryyyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 37,
+        "state": "rrrrGGgrrrrGGg",
+        "description": "Verde Málaga, Golda Meir"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryygrrrryyg",
+        "description": "Verde Málaga, Golda Meir"
+      },
+      {
+        "index": 4,
+        "duration_s": 6,
+        "state": "rrrrrrGrrrrrrG",
+        "description": "Verde Málaga, Golda Meir"
+      },
+      {
+        "index": 5,
+        "duration_s": 3,
+        "state": "rrrrrryrrrrrry",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_248053010_248053019",
+    "name": "Avenida El Bosque / Lota",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1020364846#2",
+      "923747554#0",
+      "625487752#8"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrrrGGgg",
+        "description": "Verde Avenida El Bosque"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrrryyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGGGrrrr",
+        "description": "Verde Lota"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyyyrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_248053086_273499670",
+    "name": "Gertrudis Echeñique / Callao",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1569281630#0",
+      "1569281631",
+      "277028906#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrrrGGgg",
+        "description": "Verde Gertrudis Echeñique"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrrryyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGGGrrrr",
+        "description": "Verde Callao"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyyyrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_248053105_273499672",
+    "name": "Renato Sánchez / Gertrudis Echeñique",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "921928127#0",
+      "921925945",
+      "262578961#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "rrrrGGggGGG",
+        "description": "Verde Gertrudis Echeñique"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "rrrryyyyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "GGGGrrrrrrr",
+        "description": "Verde Renato Sánchez"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yyyyrrrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_252958142_457132234",
+    "name": "San Pascual / Avenida Apoquindo",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "445128892#2",
+      "454067143#0",
+      "23362633#8"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 41,
+        "state": "GGGrrrGGGg",
+        "description": "Verde Avenida Apoquindo"
+      },
+      {
+        "index": 1,
+        "duration_s": 4,
+        "state": "yyyrrryyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 41,
+        "state": "rrrGGGrrrr",
+        "description": "Verde San Pascual"
+      },
+      {
+        "index": 3,
+        "duration_s": 4,
+        "state": "rrryyyrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_254033791_275547878_2775729124_2775729126",
+    "name": "Avenida Tobalaba",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "272626782#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 40,
+        "state": "GGGGggrrrrrrGGGGggrrrrr",
+        "description": "Verde Avenida Tobalaba"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyrrrrrryyyyyyrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 2,
+        "state": "rrrrrrrrrrrrrrrrrrrrrrr",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 3,
+        "duration_s": 40,
+        "state": "rrrrrrGGGGggrrrrrrGGGgg",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 4,
+        "duration_s": 3,
+        "state": "rrrrrryyyyyyrrrrrryyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 5,
+        "duration_s": 2,
+        "state": "rrrrrrrrrrrrrrrrrrrrrrr",
+        "description": "Todo rojo"
+      }
+    ]
+  },
+  {
+    "id": "cluster_12850930187_13879469_2503906610_915128607",
+    "name": "Avenida Américo Vespucio Sur / Renato Sánchez",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "242346142#0",
+      "1121246676#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrrrG",
+        "description": "Verde Renato Sánchez, Avenida Américo Vespucio Sur"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrrrG",
+        "description": "Verde Avenida Américo Vespucio Sur"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGgGGG",
+        "description": "Verde Avenida Américo Vespucio Sur"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyyyG",
+        "description": "Verde Avenida Américo Vespucio Sur"
+      }
+    ]
+  },
+  {
+    "id": "cluster_240328896_2503906586_5455526221_5502170319_#1more",
+    "name": "Avenida Américo Vespucio Sur",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-1344423559",
+      "573304857#0",
+      "77845123#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 40,
+        "state": "gGgGrrrGG",
+        "description": "Verde Avenida Américo Vespucio Sur, 77845123#0"
+      },
+      {
+        "index": 1,
+        "duration_s": 5,
+        "state": "yyyGrrrGy",
+        "description": "Verde Avenida Américo Vespucio Sur"
+      },
+      {
+        "index": 2,
+        "duration_s": 40,
+        "state": "rrrGGGGGr",
+        "description": "Verde Avenida Américo Vespucio Sur"
+      },
+      {
+        "index": 3,
+        "duration_s": 5,
+        "state": "rrrGyyyGr",
+        "description": "Verde Avenida Américo Vespucio Sur"
+      }
+    ]
+  },
+  {
+    "id": "joinedS_240328562_240328567",
+    "name": "Málaga / Avenida Presidente Errázuriz",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "23008135#7",
+      "23476645#1",
+      "1233635059#0",
+      "1290696286#3"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "rrrGGGGGGrrr",
+        "description": "Verde Avenida Presidente Errázuriz"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "rrryyyyyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "GGGrrrrrrGGG",
+        "description": "Verde Málaga"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yyyrrrrrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "joinedS_240328579_240328601",
+    "name": "Alcántara / Avenida Presidente Errázuriz",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "23008135#1",
+      "23476645#7",
+      "1290696267#0",
+      "22341588#6"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrrrGGGGrrrr",
+        "description": "Verde Avenida Presidente Errázuriz"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrrryyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGGGrrrrGGGG",
+        "description": "Verde Alcántara"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyyyrrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "joinedS_248053027_275547879",
+    "name": "Avenida Tobalaba / Avenida Presidente Errázuriz",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-444984627#2",
+      "39445173#0",
+      "453344290#0",
+      "-1569593054",
+      "278405943#0",
+      "444984628",
+      "625487748#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 27,
+        "state": "GGrGrrrrrrrGGGGgrrrrGGg",
+        "description": "Verde Avenida Presidente Errázuriz, Lota"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "GGrGrrrrrrryyyyyrrrryyy",
+        "description": "Verde Avenida Presidente Errázuriz, Lota"
+      },
+      {
+        "index": 2,
+        "duration_s": 27,
+        "state": "GGgGrrrrGGgrrrrrGGGgrrr",
+        "description": "Verde Avenida Presidente Errázuriz, Lota"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yyyyrrrrGGgrrrrryyyyrrr",
+        "description": "Verde Lota"
+      },
+      {
+        "index": 4,
+        "duration_s": 27,
+        "state": "rrrrGGGGGGGrrrrrrrrrrrr",
+        "description": "Verde Avenida Mariano Sánchez Fontecilla, Lota"
+      },
+      {
+        "index": 5,
+        "duration_s": 3,
+        "state": "rrrryyyyyyyrrrrrrrrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  }
+]

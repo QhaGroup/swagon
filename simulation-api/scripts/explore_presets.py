@@ -51,6 +51,10 @@ def main() -> None:
     parser.add_argument("--duration", type=int, default=900)
     parser.add_argument("--workers", type=int, default=2, help="candidatos en paralelo (cada uno lanza N réplicas)")
     parser.add_argument("--replications", type=int, default=5, help="semillas por simulación (más = menos ruido)")
+    parser.add_argument("--top-edges", type=int, default=TOP_EDGES, help="calles más cargadas a probar con cierre de pista")
+    parser.add_argument("--top-bus", type=int, default=5, help="calles a probar con pista bus")
+    parser.add_argument("--top-tls", type=int, default=TOP_TLS, help="semáforos de 4 fases más cargados a probar")
+    parser.add_argument("--shifts", default=",".join(map(str, SHIFTS_S)), help="segundos de verde a mover entre fases 0 y 2")
     parser.add_argument("--write", action="store_true", help="escribir app/data/zones/<id>/scenarios.json")
     args = parser.parse_args()
 
@@ -64,27 +68,29 @@ def main() -> None:
             on_progress=lambda p: None,
         )
 
+    shifts = [int(x) for x in args.shifts.split(",")]
     t0 = time.monotonic()
     base = simulate([])
     volume = {e.edge_id: e.vehicles for e in base.edge_metrics}
 
     # ---------- candidatos ----------
-    named = [e for e in zone.edges.values() if e.get("name")]
+    # Autopistas (en Santiago, varias en túnel) no son intervenciones municipales: fuera de los candidatos.
+    named = [e for e in zone.edges.values() if e.get("name") and not e["name"].lower().startswith("autopista") and e.get("speed_kmh", 0) < 80]
     busy = sorted(named, key=lambda e: -volume.get(e["id"], 0))
     candidates: list[tuple[str, list[dict]]] = []
 
-    for e in [e for e in busy if 2 <= e["lanes"] <= 3][:TOP_EDGES]:
+    for e in [e for e in busy if 2 <= e["lanes"] <= 3][:args.top_edges]:
         candidates.append(("closure", [{"type": "LANE_CLOSURE", "params": {"edge_id": e["id"], "lane_index": 0}}]))
-    for e in [e for e in busy if e["lanes"] >= 3 and e.get("allows_bus_lane")][:5]:
+    for e in [e for e in busy if e["lanes"] >= 3 and e.get("allows_bus_lane")][:args.top_bus]:
         candidates.append(("bus", [{"type": "BUS_LANE", "params": {"edge_id": e["id"], "lane_index": 0}}]))
 
     def tls_volume(t) -> int:
         return sum(volume.get(e, 0) for e in t.controlled_edges)
 
     four_phase = [t for t in zone.traffic_lights.values() if len(t.phases) == 4 and t.name and "/" in t.name]
-    for t in sorted(four_phase, key=lambda t: -tls_volume(t))[:TOP_TLS]:
+    for t in sorted(four_phase, key=lambda t: -tls_volume(t))[:args.top_tls]:
         g0, g2 = t.phases[0].duration_s, t.phases[2].duration_s
-        for sign, shift in [(sg, sh) for sh in SHIFTS_S for sg in (1, -1)]:
+        for sign, shift in [(sg, sh) for sh in shifts for sg in (1, -1)]:
             new0, new2 = g0 + sign * shift, g2 - sign * shift
             if min(new0, new2) < 10:
                 continue
@@ -135,6 +141,16 @@ def main() -> None:
         ("trade-off", "Trade-off", best("tls", lambda r: r["score"].worsened_edges, cond=lambda r: r["score"].risk == "high")),
         ("pista-bus", "Prioridad bus", best("bus", lambda r: r["score"].score)),
     ]
+    def describe(role: str, r) -> str:
+        s = r["score"]
+        side = f"empeora la congestión en {s.worsened_edges} calle(s) no intervenidas" if s.worsened_edges else "sin efectos secundarios relevantes"
+        return {
+            "mala-idea": f"Parece una medida acotada, pero obtiene {s.score}/100 y {side}. Caso de la mala idea del guion de demo.",
+            "alternativa": f"Ajuste de semáforo que obtiene {s.score}/100 ({side}). Alternativa recomendada.",
+            "trade-off": f"Alivia una calle pero traslada la congestión: {s.score}/100 y {side}. Trade-off: mira el mapa, no solo el número.",
+            "pista-bus": f"Pista exclusiva bus: {s.score}/100 ({side}). Con la demanda SECTRA hay pocos buses para mostrar beneficio.",
+        }[role]
+
     presets, used = [], set()
     print("\nGuion propuesto:")
     for role, label, r in picks:
@@ -146,7 +162,7 @@ def main() -> None:
         presets.append({
             "slug": f"{role}-{slugify(r['summary'])}"[:60],
             "name": r["summary"],
-            "description": f"{label} (guion de demo). Edita este texto para contar la historia.",
+            "description": describe(role, r),
             "interventions": r["raw"],
         })  # fmt: skip
 
