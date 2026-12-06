@@ -163,7 +163,9 @@ export default class AskService {
         }[intent.type];
         if (!intervention) return fail(422, 'QUESTION_NOT_SUPPORTED', `Intervención no soportada: ${intent.type}`);
 
-        const scenario = await this.api.createScenario({ zone_id: effectiveZone, name: `Asistente: ${question.slice(0, 80)}`, interventions: [intervention] });
+        // Si ya existe un escenario con la misma intervención en la zona (p. ej. «pregunta de nuevo»), se reutiliza:
+        // simulation-api devuelve su run en curso o terminado en vez de simular otra vez.
+        const scenario = (await this.#sameScenario(effectiveZone, intervention)) || (await this.api.createScenario({ zone_id: effectiveZone, name: `Asistente: ${question.slice(0, 80)}`, interventions: [intervention] }));
         const run = await this.api.startRun(scenario.id);
         try {
             await this.api.waitRun(run.id, { timeoutMs: this.runWaitMs });
@@ -177,6 +179,16 @@ export default class AskService {
             throw e;
         }
         return ok({ scenarioId: scenario.id, zoneId: effectiveZone, moved });
+    };
+
+    #sameScenario = async (zoneId, intervention) => {
+        const key = (i) => JSON.stringify([i.type, Object.entries(i.params).sort()]);
+        try {
+            const list = await this.api.listScenarios(zoneId);
+            return list.find((s) => !s.is_preset && !s.is_baseline && s.interventions?.length === 1 && key(s.interventions[0]) === key(intervention)) || null;
+        } catch {
+            return null;
+        }
     };
 
     #zoneNotReady = async (zoneId) => {

@@ -56,7 +56,7 @@ def ask(session: Session, zones: ZoneRegistry, settings: Settings, req: Assistan
                 call_ai_service(settings.ai_service_url, settings.ai_timeout_s, req.model_dump())
             )
             answer = _finish(session, zones, ai, "llm", False, zone)
-            if answer.zone_status != "BUILDING":  # «vuelve a preguntar»: no se cachea, la zona estará lista después
+            if _cacheable(session, zones, answer):
                 session.add(AssistantAnswerRow(key=key, answer=ai.model_dump(mode="json")))
                 session.commit()
             return answer
@@ -73,6 +73,20 @@ def ask(session: Session, zones: ZoneRegistry, settings: Settings, req: Assistan
             log.warning("Servicio de IA no disponible, uso fallback: %s", exc)
             session.rollback()
     return _finish(session, zones, fallback_answer(session, zones, zone, req), "fallback", False, zone)
+
+
+def _cacheable(session: Session, zones: ZoneRegistry, answer: AssistantAnswer) -> bool:
+    """Solo se cachea una respuesta definitiva. «Vuelve a preguntar» (zona en construcción, simulación o baseline
+    sin terminar) no: la próxima vez la respuesta será otra."""
+    if answer.zone_status == "BUILDING":
+        return False
+    if answer.scenario_id is None:
+        return True
+    try:
+        compare(session, zones, answer.scenario_id)
+    except ApiError:
+        return False
+    return True
 
 
 def call_ai_service(base_url: str, timeout_s: float, payload: dict) -> dict:

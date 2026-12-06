@@ -167,7 +167,7 @@ test('alternativas: solo presets de la zona efectiva', async () => {
     });
     const client = fakeClient(intent({ street_name: 'Apoquindo' }), { answer: 'ok', recommendation: { text: 'x', scenario_id: 'preset_ok' }, affected_edges: [] });
     const res = await new AskService({ client, api }).ask({ question: 'Apoquindo', zone_id: 'z' });
-    assert.deepEqual(asked, ['condes']);
+    assert.deepEqual([...new Set(asked)], ['condes']); // nunca la zona pedida
     assert.equal(res.data.recommendation, null);
 });
 
@@ -192,4 +192,15 @@ test('comuna explícita: aunque la zona pedida tenga un tramo de borde con ese n
     const res = await new AskService({ client, api }).ask({ question: 'cierra una pista de Apoquindo en Las Condes', zone_id: 'z' });
     assert.equal(res.data.zone_id, 'condes');
     assert.equal(api.calls.find((c) => c[0] === 'create')[1].interventions[0].params.edge_id, 'a2');
+});
+
+test('misma pregunta otra vez: reutiliza el escenario que ya existe en vez de crear otro', async () => {
+    const api = fakeApi({
+        listScenarios: async () => [{ id: 'scn_prev', is_preset: false, is_baseline: false, interventions: [{ type: 'LANE_CLOSURE', summary: 'x', params: { lane_index: 0, edge_id: 'e1' } }], latest_run: { status: 'RUNNING' } }],
+        getComparison: async () => comparison('scn_prev', 40),
+    });
+    const client = fakeClient({ type: 'LANE_CLOSURE', street_name: null, use_selected_edge: true, speed_kmh: null, reason: '' }, { answer: 'ok', recommendation: null, affected_edges: ['e1'] });
+    const res = await new AskService({ client, api }).ask({ question: '¿Y si cierro esta calle?', zone_id: 'z', selected_edge_id: 'e1' });
+    assert.equal(res.data.scenario_id, 'scn_prev');
+    assert.ok(!api.calls.some((c) => c[0] === 'create'));
 });
