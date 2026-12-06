@@ -288,7 +288,6 @@ export default function App() {
       <motion.div className="tilt" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -30 }} transition={{ type: 'spring', stiffness: 220, damping: 22 }}>
         <div className="hero">
         <Logo size={64} />
-        {zones.length < 2 && <span className="eyebrow"><Icon name="pin" size={14} />{data.zone.name}</span>}
         <h1 className="sr">Swagon: prueba un cambio en la calle antes de hacerlo</h1>
         {zones.length > 1 ? <ZoneCards zones={zones} onPick={(id) => { setIntro(false); changeZone(id) }} />
           : <button className="primary" autoFocus onClick={() => setIntro(false)}>Comenzar<Icon name="arrow" /></button>}
