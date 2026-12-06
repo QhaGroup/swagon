@@ -8,9 +8,12 @@ import { Editor } from './components/Editor'
 import { Presets, type Measure } from './components/Presets'
 import { examplesFor, interpret, isQuestion, shortName } from './ask'
 import { display, num } from './format'
-import { layerOptions, legendOf, type Layer } from './layers'
-import { groups, type Nearby } from './map/context'
-import { Surroundings } from './components/Surroundings'
+import { legendOf, type Layer } from './layers'
+import { nearChange, socialImpact, type Service } from './map/social'
+import { Social } from './components/Social'
+import { MapView, layerName } from './components/MapView'
+import { Legend } from './components/Legend'
+import { Collapse, Select } from './components/Dropdown'
 import { ReportTab } from './components/ReportTab'
 import { Trips } from './components/Trips'
 import type { AssistantState } from './components/Assistant'
@@ -21,7 +24,7 @@ import { greens, phaseName } from './components/phases'
 import { ZoneCards } from './components/ZoneCards'
 import { Report } from './components/Report'
 import { CommandBar } from './components/CommandBar'
-import { LIGHT, setAnchor } from './map/geometry'
+import { LIGHT, lineOf, setAnchor } from './map/geometry'
 import { buses } from './data/buses'
 import { Icon } from './components/Icon'
 import { Logo } from './components/Logo'
@@ -57,7 +60,7 @@ export default function App() {
   const [mode, setMode] = useState<MapMode>('traffic')
   const [layer, setLayer] = useState<Layer>('congestion')
   const [context, setContext] = useState<string[]>([])
-  const [nearby, setNearby] = useState<Nearby[]>([])
+  const [services, setServices] = useState<Service[]>([])
   const [assistant, setAssistant] = useState<AssistantState | null>(null)
   const [aMin, setAMin] = useState(false)
   const minimize = () => { if (assistant && !assistant.loading) setAMin(true) }
@@ -101,7 +104,7 @@ export default function App() {
 
   const busy = progress !== null
   const result = history.find((h) => h.id === shown) ?? null
-  const [tab, setTab] = useState<'resumen' | 'viajes' | 'calles' | 'informe'>('resumen')
+  const [tab, setTab] = useState<'resumen' | 'viajes' | 'calles' | 'social' | 'informe'>('resumen')
   const [streetFilter, setStreetFilter] = useState<'all' | 'improved' | 'worsened'>('all')
   // Cada resultado nuevo se abre en el resumen, sin filtros heredados.
   useEffect(() => { setTab('resumen'); setStreetFilter('all') }, [result?.id])
@@ -195,6 +198,11 @@ export default function App() {
   const hours = trip ? (perTrip * trip.paired_trips) / 3600 : tm && done ? (perTrip * done.baseline) / 3600 : 0
   const score = result?.comparison.impact_score
   const impacts = result?.comparison.edge_impacts ?? []
+  const touched = changes.flatMap(({ value }) => value.type === 'SPEED_LIMIT' ? value.params.edge_ids : value.type === 'TRAFFIC_LIGHT_TIMING' ? [value.params.tls_id] : [value.params.edge_id])
+  const edgeLines = new Map(data.features.filter((f) => f.properties.kind === 'edge').map((f) => [f.properties.id, lineOf(f)]))
+  const social = socialImpact(services, impacts, edgeLines)
+  const nearLines = data.features.filter((f) => touched.includes(f.properties.id)).map((f) => f.properties.kind === 'edge' ? lineOf(f) : [f.geometry.coordinates as number[]])
+  const nearby = nearLines.length ? nearChange(services, nearLines) : []
   const warnings = [...caveats(metrics, impacts), ...(trip?.warnings ?? [])]
   // El promedio de la zona y las calles se contradicen: no se presenta como ahorro (sesgo de composición).
   const better = impacts.filter((e) => e.effect === 'improved').length, worse = impacts.length - better
@@ -207,7 +215,7 @@ export default function App() {
   // El filtro de la pestaña «Calles» también atenúa el resto en el mapa.
   const effects = result && view === 'changes' && mode === 'traffic' ? Object.fromEntries(impacts.filter((e) => streetFilter === 'all' || e.effect === streetFilter).map((e) => [e.edge_id, e.effect])) : null
   const at = (t: typeof tab) => !result || tab === t
-  const tabs: [typeof tab, string][] = [['resumen', 'Resumen'], ['viajes', 'Viajes'], ['calles', 'Calles'], ['informe', 'Informe']]
+  const tabs: [typeof tab, string][] = [['resumen', 'Resumen'], ['viajes', 'Viajes'], ['calles', 'Calles'], ['social', `Social${social.worse.length ? ` · ${social.worse.length}` : ''}`], ['informe', 'Informe']]
   const shownImpacts = impacts.filter((e) => streetFilter === 'all' || e.effect === streetFilter)
   // La licencia de estos datos exige citar la fuente (ver simulation-api/README.md).
   const sectra = !isMock && zoneId === 'providencia-oriente' ? 'Demanda de autos repartida según flujos SECTRA, publicados por el Observatorio de Ciudades UC (CC BY-NC 4.0, uso no comercial). Es una estimación, no conteos observados.' : ''
@@ -221,7 +229,7 @@ export default function App() {
     setShown(null); setType(null)
     setSelected(!v ? null : v.type === 'SPEED_LIMIT' ? v.params.edge_ids[0] : v.type === 'TRAFFIC_LIGHT_TIMING' ? v.params.tls_id : v.params.edge_id)
   }
-  const changeZone = (id: string) => { if (id === zoneId) return; restart(); setHistory([]); setToday([]); setTodayMetrics([]); setMode('traffic'); setLayer('congestion'); setContext([]); setNearby([]); setData(null); setZoneId(id) }
+  const changeZone = (id: string) => { if (id === zoneId) return; restart(); setHistory([]); setToday([]); setTodayMetrics([]); setMode('traffic'); setLayer('congestion'); setContext([]); setServices([]); setData(null); setZoneId(id) }
   // Sugerencia por reglas fijas (no es IA): más verde en el cruce; si ya se probó, pista bus o 40 km/h.
   async function suggest() {
     if (!result) return
@@ -256,8 +264,8 @@ export default function App() {
   return <MotionConfig reducedMotion="user"><main>
     <TrafficMap key={data.zone.id} data={data} onReady={() => document.getElementById('backdrop')?.classList.add('gone')} edges={edges} selected={selected} onSelect={select} intro={intro} labels={labels}
       focus={result ? labels : null} aside={report && !!result}
-      intervened={changes.flatMap(({ value }) => value.type === 'SPEED_LIMIT' ? value.params.edge_ids : value.type === 'TRAFFIC_LIGHT_TIMING' ? [value.params.tls_id] : [value.params.edge_id])}
-      mode={mode} layer={layer} context={context} onNearby={setNearby} before={result && view !== 'baseline' ? result.baseline : none} effects={effects} mentioned={assistant?.answer?.affected_edges ?? []} onUserMove={minimize}
+      intervened={touched}
+      mode={mode} layer={layer} context={context} onServices={setServices} before={result && view !== 'baseline' ? result.baseline : none} effects={effects} mentioned={assistant?.answer?.affected_edges ?? []} onUserMove={minimize}
       busFlow={Object.fromEntries(Object.entries(buses.streets).map(([id, p]) => [id, p[schedule].busesPerHour]))} />
 
     <AnimatePresence>{intro && <motion.div key="welcome" className="welcome" exit={{ opacity: 0, transition: { duration: .45, delay: .1 } }}>
@@ -274,27 +282,23 @@ export default function App() {
       <Pitch />
     </motion.div>}</AnimatePresence>
     {!intro && <>
+      {/* Arriba a la izquierda, una sola pieza: dónde estoy (zona y periodo) y qué puedo probar (escenarios). */}
+      <div className="deck">
       <header className="topbar">
         <Logo />
-        <span className={`pill${zones.length > 1 ? '' : ' info'}`}><Icon name="pin" />{zones.length > 1 ? <select aria-label="Zona" value={zoneId} disabled={busy} onChange={(e) => { setReport(false); changeZone(e.target.value) }}>{zones.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}</select> : data.zone.name}</span>
-        <label className={`pill${isMock ? '' : ' info'}`}><Icon name="clock" />
-          <select hidden={!isMock} aria-label="Periodo" value={schedule} disabled={busy || !isMock} onChange={(e) => { setSchedule(e.target.value as Schedule); setShown(null); setSelected(null); setType(null) }}>{schedules.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>{!isMock && zone?.demand_profile.split(' (')[0]}
-        </label>
+        <span className={`pill${zones.length > 1 ? '' : ' info'}`}><Icon name="pin" />{zones.length > 1 ? <Select variant="bare" label="Zona" value={zoneId} disabled={busy} options={zones.map((z) => ({ value: z.id, label: z.name }))} onChange={(v) => { setReport(false); changeZone(v) }} /> : data.zone.name}</span>
+        <span className={`pill${isMock ? '' : ' info'}`}><Icon name="clock" />
+          {isMock ? <Select variant="bare" label="Periodo" value={schedule} disabled={busy} options={schedules.map(([v, l]) => ({ value: v, label: l }))} onChange={(v) => { setSchedule(v); setShown(null); setSelected(null); setType(null) }} /> : zone?.demand_profile.split(' (')[0]}
+        </span>
         {isMock && <b className="badge">Datos ficticios</b>}
       </header>
-      {/* Qué miro en el mapa: comparación (con resultado), capa y modo. */}
-      {!busy && <div className={`mapbar layers${result && !busy && tab === 'informe' ? ' shifted' : ''}`} role="toolbar" aria-label="Vista del mapa">
-        {result && mode === 'traffic' && <Segmented value={view} options={[['changes', 'Cambios'], ['baseline', 'Antes'], ['proposed', 'Después']]} onChange={setView} />}
-        {!effects && mode === 'traffic' && <Segmented value={layer} options={layerOptions} onChange={setLayer} />}
-        {hasBus && <Segmented value={mode} options={[['traffic', 'Tráfico'], ['bus', 'Buses']]} onChange={setMode} />}
-      </div>}
-
       {presets.length > 0 && <nav className="scenarios" aria-label="Escenarios preparados">
         <div className="lbl"><i aria-hidden><Icon name="arrow" size={16} /></i><span><b>Escenarios listos</b><small>Elige uno: se simula y se compara con hoy</small></span></div>
         <div className="track" onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY }}>
           {presets.map((p) => <button key={p.id} disabled={busy} title={`${p.description ?? p.name}. Ejecuta la simulación.`} aria-pressed={result?.id === p.id} onClick={() => runPreset(p)}><Icon name={presetIcon(p.interventions[0]?.type)} size={15} />{p.name}</button>)}
         </div>
       </nav>}
+      </div>
 
       {/* Estado de la zona: siempre a la vista, antes y después de un cambio. */}
       <aside className={`panel status${result && !busy && tab === 'informe' ? ' wide' : ''}`} aria-label="Estado de la zona">
@@ -324,8 +328,9 @@ export default function App() {
               <small className="muted">{view === 'changes' ? 'El filtro también atenúa el resto en el mapa.' : 'Cambia a la vista «Cambios» para verlo en el mapa.'}</small>
               <Impacts impacts={shownImpacts} onSelect={select} limit={60} />
             </section>}
+            {result && tab === 'social' && <Social worse={social.worse} better={social.better} total={services.length} onSelect={select} />}
             {result && tab === 'informe' && <ReportTab key={result.id} scenarioId={result.id} zone={data.zone.name} period={isMock ? schedules.find(([v]) => v === result.period)![1] : 'Punta mañana'} title={result.title} measures={result.measures} verdict={verdict} tone={tone} conflict={conflict} conclusion={conclusion(impacts)} comparison={result.comparison}
-              nearby={nearby.map((n) => `${n.name} (${n.kind.toLowerCase()}, a ${n.metres} m)`)} assumptions={zone?.assumptions ?? []} demand={zone?.demand_profile ?? ''} warnings={warnings} onPrint={() => setReport(true)} />}
+              nearby={nearby.map((n) => `${n.name} (${n.kind.toLowerCase()}, a ${n.metres} m)`)} social={social.worse} assumptions={zone?.assumptions ?? []} demand={zone?.demand_profile ?? ''} warnings={warnings} onPrint={() => setReport(true)} />}
             {result && tab === 'resumen' && nearby.length > 0 && <p className="near"><Icon name="pin" size={14} /><span><b>Cerca del cambio:</b> {nearby.map((n) => `${n.name} (${n.kind.toLowerCase()}, a ${n.metres} m)`).join(' · ')}</span></p>}
             {!at('resumen') ? null : updating && !result ? <div className="skeleton" /> : !result && !todayMetrics.length ? <p>Las cifras de la zona aparecen al probar un cambio.</p> : <dl className="figures">
               {result ? metrics.slice(0, 3).map((m) => <div key={m.key}>
@@ -337,7 +342,7 @@ export default function App() {
                 <dd><strong><CountUp value={display(m.value, m.unit).value} /></strong> <small>{display(m.value, m.unit).unit}</small></dd>
                               </div>)}
             </dl>}
-            {at('resumen') && warnings.length > 0 && <details className="caveat" open={!result || conflict}><summary>Antes de concluir · {warnings.length} {warnings.length === 1 ? 'aviso' : 'avisos'}</summary>{warnings.map((w) => <p key={w}>{w}</p>)}</details>}
+            {at('resumen') && warnings.length > 0 && <Collapse className="caveat" open={!result || conflict} title={`Antes de concluir · ${warnings.length} ${warnings.length === 1 ? 'aviso' : 'avisos'}`}>{warnings.map((w) => <p key={w}>{w}</p>)}</Collapse>}
             {!result && worst && !updating && <div className="crit"><small>Calles críticas · toca una para ver el detalle</small>
               {[worst, ...ranking.filter((e) => e !== worst)].slice(0, 3).map((e, k) => <button key={e.edge_id} style={{ ['--sev' as string]: levelOf(e.congestion).color }} onClick={() => select(e.edge_id)}>
                 <i>{k + 1}</i><span>{nameOf(e.edge_id)}<small>{num(e.mean_speed_kmh)} km/h · congestión {Math.round(e.congestion * 100)}%</small></span><Icon name="arrow" size={16} />
@@ -345,13 +350,12 @@ export default function App() {
             </div>}
             {result && tab === 'resumen' && <>
               {tone !== 'up' && <button className="suggest" onClick={suggest}><Icon name="light" size={20} /><span>Probar otra alternativa<small>Sugerencia por reglas</small></span></button>}
-              {rivals.length > 1 && <details open><summary>Comparar alternativas</summary><Compare items={rivals} shown={result.id} onPick={setShown} /></details>}
-              <details><summary>Todos los indicadores</summary><Results metrics={metrics} /></details>
-              {score && score.rationale.length > 0 && <details><summary>Por qué este puntaje</summary><p>Riesgo {levelName[score.risk]} · Complejidad {levelName[score.complexity]}</p><ul className="why">{score.rationale.map((r) => <li key={r}>{r}</li>)}</ul></details>}
+              {rivals.length > 1 && <Collapse open title="Comparar alternativas"><Compare items={rivals} shown={result.id} onPick={setShown} /></Collapse>}
+              <Collapse title="Todos los indicadores"><Results metrics={metrics} /></Collapse>
+              {score && score.rationale.length > 0 && <Collapse title="Por qué este puntaje"><p>Riesgo {levelName[score.risk]} · Complejidad {levelName[score.complexity]}</p><ul className="why">{score.rationale.map((r) => <li key={r}>{r}</li>)}</ul></Collapse>}
             </>}
             {error && !editing && <p role="alert" className="error">{error}</p>}
-            {at('resumen') && <details>
-              <summary>Origen de los datos y límites</summary>
+            {at('resumen') && <Collapse title="Origen de los datos y límites">
               <p>Exploración preliminar: modelo no calibrado; no reemplaza un estudio ni un IMIV.</p>
               <p>La barra de órdenes interpreta las instrucciones por reglas; las preguntas las responde el asistente (IA si el servidor la tiene conectada, y si no, un resumen por reglas).</p>
               {zone?.assumptions && zone.assumptions.length > 0 && <><b className="sub">Supuestos de la zona (los entrega el backend)</b><ul className="why">{zone.assumptions.map((a) => <li key={a}>{a}</li>)}</ul></>}
@@ -359,7 +363,7 @@ export default function App() {
               <p>Pistas, límite de velocidad, apta para bus y ciclo de semáforo: los entrega el modelo de la zona, no son mediciones. Entorno (colegios, metro, ciclovías, paraderos): OpenStreetMap, puede estar incompleto.</p>
               <p>Buses: {buses.source}. Calles: OpenStreetMap. Mapa base: OpenFreeMap, © OpenMapTiles, datos de OpenStreetMap. Semáforo J001311: listado UOCT (2023).</p>
               <p>{isMock ? 'Cifras, fases, pistas y velocidades: supuestas.' : `Cifras del backend de simulación. Demanda: ${zone?.demand_profile}.`}</p>
-            </details>}
+            </Collapse>}
           </>}
         </div>
         {result && !busy && <div className="foot">
@@ -408,9 +412,15 @@ export default function App() {
         assistant={assistant} minimized={aMin} onMinimize={minimize} onOpenAssistant={() => setAMin(false)} onCloseAssistant={() => { setAssistant(null); setAMin(false) }} canTry={(id) => presets.some((p) => p.id === id)} onTry={tryScenario} nameOf={nameOf} onPickEdge={select}
         onReport={() => { if (result) setTab('informe') }} onSuggest={tone !== 'up' ? suggest : null} />
 
-      <div className="legend">{mode === 'bus' ? <span>Grosor = buses por hora · GTFS DTPM</span> : effects ? <><span><i style={{ background: '#22d39a' }} />Mejora</span><span><i style={{ background: '#ff4d6a' }} />Empeora</span><span><i style={{ background: '#8fa3cf' }} />Sin cambio relevante</span></> : (legendOf(layer) ?? levels.map((l) => ({ label: l.label, color: l.color }))).map((l) => <span key={l.label}><i style={{ background: l.color }} />{l.label}</span>)}
-        {context.map((id) => { const g = groups.find((x) => x.id === id)!; return <span key={id}><i style={{ background: g.color }} />{g.short}</span> })}</div>
-      <Surroundings active={context} onChange={setContext} shifted={editing} />
+      <Legend context={context}
+        controls={<>
+          {result && !busy && mode === 'traffic' && <Segmented value={view} options={[['changes', 'Cambios'], ['baseline', 'Antes'], ['proposed', 'Después']]} onChange={setView} />}
+          <MapView layer={layer} onLayer={setLayer} layerLocked={!!effects} mode={mode} onMode={setMode} hasBus={hasBus} context={context} onContext={setContext} />
+        </>} onRemove={(id) => setContext(context.filter((c) => c !== id))}
+        title={mode === 'bus' ? 'Buses por hora' : effects ? 'Cambio por calle' : layerName(layer)} subtitle={result && mode === 'traffic' ? ({ changes: 'Cambios', baseline: 'Antes', proposed: 'Después' })[view] : undefined}
+        scale={mode === 'traffic' && !effects && (layer === 'congestion' || layer === 'lanes')}
+        note={mode === 'bus' ? 'El grosor de la calle es proporcional a los buses por hora (GTFS DTPM, programado).' : undefined}
+        items={effects ? [{ label: 'Mejora', color: '#22d39a' }, { label: 'Empeora', color: '#ff4d6a' }, { label: 'Sin cambio relevante', color: '#8fa3cf' }] : legendOf(layer) ?? levels.map((l) => ({ label: l.label, color: l.color }))} />
     </>}
   </main></MotionConfig>
 }

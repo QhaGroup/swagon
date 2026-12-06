@@ -1,8 +1,10 @@
+import type { Affected } from '../map/social'
 import { useState } from 'react'
 import { isMock, type Comparison, type ReportFormat } from '../api'
 import { deliverReport } from '../report'
 import { display, num } from '../format'
 import { Results } from './ui'
+import { Collapse } from './Dropdown'
 
 const levels = { low: 'bajo', medium: 'medio', high: 'alto' }
 const pct = (v: number) => `${Math.round(v * 100)} %`
@@ -11,7 +13,7 @@ const sgn = (v: number, d = 1) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${num(Math
 type Props = {
   scenarioId: string; zone: string; period: string; title: string
   measures: string[]; verdict: string; tone: '' | 'up' | 'down'; conflict: boolean; conclusion: string
-  comparison: Comparison; nearby: string[]; assumptions: string[]; demand: string; warnings: string[]
+  comparison: Comparison; nearby: string[]; social?: Affected[]; assumptions: string[]; demand: string; warnings: string[]
   onPrint: () => void
 }
 
@@ -25,7 +27,7 @@ const Diverge = ({ value, max, good }: { value: number; max: number; good: boole
 }
 
 /** Informe dentro del drawer: la decisión primero, luego la evidencia y el sustento técnico; la descarga, al final. */
-export function ReportTab({ scenarioId, zone, period, title, measures, verdict, tone, conflict, conclusion, comparison, nearby, assumptions, demand, warnings, onPrint }: Props) {
+export function ReportTab({ scenarioId, zone, period, title, measures, verdict, tone, conflict, conclusion, comparison, nearby, social = [], assumptions, demand, warnings, onPrint }: Props) {
   const [busy, setBusy] = useState<ReportFormat | null>(null)
   const [note, setNote] = useState('')
   const s = comparison.impact_score
@@ -94,16 +96,23 @@ export function ReportTab({ scenarioId, zone, period, title, measures, verdict, 
       <p className="rp-fine">Cambio de congestión por calle, en puntos porcentuales. Se muestran las {worse.length} que más empeoran y las {better.length} que más mejoran.</p>
     </Sec>
 
-    <Sec n={trip ? 6 : 5} title="Sustento técnico">
+    {social.length > 0 && <Sec n={trip ? 6 : 5} title="Social afectado">
+      <p className="rp-fine">Servicios públicos junto a calles que empeoran con la medida (a menos de 100 m):</p>
+      <ul className="rp-list">{social.slice(0, 6).map(({ service, worse }) => <li key={`${service.name}${service.coordinates}`}><b>{service.name}</b> ({service.kind.toLowerCase()}): {worse[0].name} a {worse[0].metres} m, congestión +{worse[0].deltaPts} pts, {Math.round(worse[0].from)} → {Math.round(worse[0].to)} km/h</li>)}</ul>
+      {social.length > 6 && <p className="rp-fine">y {social.length - 6} más</p>}
+      <p className="rp-fine">Es el tráfico de las calles de acceso según el modelo; no es un tiempo de respuesta de emergencia.</p>
+    </Sec>}
+
+    <Sec n={(trip ? 6 : 5) + (social.length > 0 ? 1 : 0)} title="Sustento técnico">
       {s.rationale.length > 0 && <><b className="rp-sub">Por qué este puntaje</b><ul className="rp-list">{s.rationale.map((r) => <li key={r}>{r}</li>)}</ul></>}
       {warnings.length > 0 && <><b className="rp-sub">Avisos antes de concluir</b>{warnings.map((w) => <p key={w} className="rp-warn">{w}</p>)}</>}
       {assumptions.length > 0 && <><b className="rp-sub">Supuestos de la zona</b><ul className="rp-list">{assumptions.map((a) => <li key={a}>{a}</li>)}</ul></>}
       <b className="rp-sub">Origen y límites</b>
       <p className="rp-fine">{isMock ? 'Cifras ficticias de demostración.' : `Cifras del backend de simulación. Demanda: ${demand}.`} Exploración preliminar: modelo no calibrado; no reemplaza un estudio ni un IMIV.</p>
-      <details><summary>Todos los indicadores</summary><Results metrics={comparison.metrics} /></details>
+      <Collapse title="Todos los indicadores"><Results metrics={comparison.metrics} /></Collapse>
     </Sec>
 
-    <Sec n={trip ? 7 : 6} title="Descargar">
+    <Sec n={(trip ? 7 : 6) + (social.length > 0 ? 1 : 0)} title="Descargar">
       <div className="report-actions">
         {isMock
           ? <button className="primary" onClick={onPrint}>Imprimir o guardar como PDF</button>
