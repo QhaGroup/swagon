@@ -45,7 +45,7 @@ def build_engine(settings: Settings, zones: ZoneRegistry) -> SimulationEngine:
 
     sumo = SumoEngine(settings.sumo_root, timeout_s=settings.sim_timeout_s, keep_outputs=settings.keep_sim_outputs,
                       replications=settings.sim_replications, warmup_s=settings.sim_warmup_s,
-                      cooldown_s=settings.sim_cooldown_s)
+                      cooldown_s=settings.sim_cooldown_s, explored_root=settings.data_dir / "zones")
     for zone in zones.all():
         log.info("Zona %s -> engine %s", zone.id, "sumo" if sumo.has_zone(zone.id) else "fake")
     return sumo if settings.engine == "sumo" else AutoEngine(sumo, fake)

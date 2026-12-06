@@ -41,3 +41,19 @@ def test_cache_is_invalidated_when_zone_data_changes(client):
     assert client.get(f"{API}/scenarios/{PRESET}/comparison").status_code == 409
     wait_done(client, client.post(f"{API}/scenarios/baseline-demo-centro/runs").json()["id"])
     assert client.get(f"{API}/scenarios/{PRESET}/comparison").status_code == 200
+
+
+def test_preset_removed_from_scenarios_json_is_retired(tmp_path):
+    import shutil
+
+    zones = tmp_path / "zones"
+    shutil.copytree(FIXTURE_ZONES, zones)
+    settings = Settings(database_url=f"sqlite:///{tmp_path}/t.db", fake_engine_delay_s=0, engine="fake", zones_dir=zones)
+    with TestClient(create_app(settings)) as c:
+        wait_done(c, c.get(f"{API}/scenarios/{PRESET}").json()["latest_run"]["id"])
+    path = zones / "demo-centro" / "scenarios.json"
+    path.write_text(path.read_text().replace('"cierre-alameda"', '"cierre-alameda-v2"'))
+    with TestClient(create_app(settings)) as c:
+        ids = {s["id"] for s in c.get(f"{API}/scenarios", params={"zone_id": "demo-centro"}).json() if s["is_preset"]}
+        assert PRESET not in ids and f"{PRESET}-v2" in ids
+        assert c.get(f"{API}/scenarios/{PRESET}").status_code == 404

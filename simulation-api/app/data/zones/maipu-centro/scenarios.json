@@ -1,0 +1,76 @@
+[
+  {
+    "slug": "mala-idea-ricardo-ayala",
+    "name": "Cerrar una pista en Ricardo Ayala",
+    "description": "Parece una medida acotada, pero el tráfico desviado congestiona calles vecinas (empeora calles no intervenidas). Caso de la mala idea del guion de demo.",
+    "interventions": [
+      {
+        "type": "LANE_CLOSURE",
+        "params": {
+          "edge_id": "995443534#1",
+          "lane_index": 0
+        }
+      }
+    ]
+  },
+  {
+    "slug": "alternativa-ricardo-ayala-alberto-llona",
+    "name": "Más verde para Ricardo Ayala en el cruce con Alberto Llona",
+    "description": "Ajuste de semáforo con el mejor resultado de la búsqueda (empeora calles no intervenidas). Alternativa a evaluar.",
+    "interventions": [
+      {
+        "type": "TRAFFIC_LIGHT_TIMING",
+        "params": {
+          "tls_id": "GS_276288251",
+          "phase_durations": [
+            {
+              "index": 0,
+              "duration_s": 57.0
+            },
+            {
+              "index": 2,
+              "duration_s": 27.0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "slug": "trade-off-luis-gandarillas-avenida-los-pajaritos",
+    "name": "Más verde para Luis Gandarillas en el cruce con Avenida Los Pajaritos",
+    "description": "Alivia una calle pero traslada la congestión a otras. Trade-off: mira el mapa, no solo el número.",
+    "interventions": [
+      {
+        "type": "TRAFFIC_LIGHT_TIMING",
+        "params": {
+          "tls_id": "GS_cluster_243494070_243494071",
+          "phase_durations": [
+            {
+              "index": 0,
+              "duration_s": 25.0
+            },
+            {
+              "index": 2,
+              "duration_s": 55.0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "slug": "pista-bus-avenida-esquina-blanca",
+    "name": "Pista exclusiva bus en Avenida Esquina Blanca",
+    "description": "Pista exclusiva bus. Con la demanda SECTRA hay pocos buses para mostrar beneficio.",
+    "interventions": [
+      {
+        "type": "BUS_LANE",
+        "params": {
+          "edge_id": "1232216953#0",
+          "lane_index": 0
+        }
+      }
+    ]
+  }
+]

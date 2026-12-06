@@ -93,6 +93,21 @@ class GeoJsonPolygon(BaseModel):
     )
 
 
+class ZoneBuildFailure(BaseModel):
+    code: Literal["OUTSIDE_CITY", "NO_ROADS", "CALIBRATION_FAILED", "BUILD_FAILED", "INTERNAL_ERROR"]
+    message: str
+
+
+class ZoneBuild(BaseModel):
+    """Avance de la construcción de una zona explorada."""
+
+    progress: float = Field(ge=0, le=1)
+    stage: str | None = Field(default=None, description="Etapa legible: 'Recortando red', 'Calibrando demanda', ...")
+    error: ZoneBuildFailure | None = None
+    started_at: datetime | None = None
+    finished_at: datetime | None = None
+
+
 class ZoneInfo(BaseModel):
     id: str
     name: str
@@ -107,6 +122,10 @@ class ZoneInfo(BaseModel):
     assumptions: list[str] = Field(
         default_factory=list, description="Supuestos y procedencia de los datos de la zona (lista canónica)"
     )
+    kind: Literal["curated", "explored"] = "curated"
+    status: Literal["BUILDING", "READY", "FAILED"] = "READY"
+    area_km2: float | None = None
+    build: ZoneBuild | None = None
 
 
 # ---------- Semáforos ----------
@@ -335,8 +354,37 @@ class AiAnswer(BaseModel):
     recommendation: AssistantRecommendation | None = None
     affected_edges: list[str] = Field(default_factory=list)
     assumptions: list[str] = Field(default_factory=list)  # se ignora: la lista canónica la pone el backend
+    # Zona en la que se respondió (la IA puede cambiar de zona). El backend verifica ambos contra la base.
+    zone_id: str | None = None
+    zone_status: Literal["READY", "BUILDING"] | None = None
 
 
 class AssistantAnswer(AiAnswer):
     source: Literal["llm", "fallback"]
     cached: bool = False
+
+
+# ---------- Zonas dinámicas y ciudad ----------
+
+
+class ExploreRequest(BaseModel):
+    center: list[float] = Field(min_length=2, max_length=2, description="[lon, lat]")
+    side_m: int | None = Field(default=None, description="Lado de la zona en metros (800 a 2500; por defecto 1500)")
+    name: str | None = Field(default=None, max_length=120)
+
+
+class StreetMatch(BaseModel):
+    name: str
+    comuna: str
+    center: list[float] = Field(min_length=2, max_length=2, description="[lon, lat]")
+    edge_ids: list[str] = Field(description="Hasta 20 edges de la calle, los más cercanos al centro")
+    lanes_max: int
+    allows_bus_lane: bool
+    zone_ids: list[str] = Field(description="Zonas READY con algún tramo de la calle, ordenadas por cuántos tramos contienen (la primera es la mejor)")
+
+
+class CityInfo(BaseModel):
+    available: bool
+    bbox: list[float] | None = Field(default=None, description="[min_lon, min_lat, max_lon, max_lat]")
+    comunas: list[str] = Field(default_factory=list)
+    zones: int = Field(description="Zonas READY")

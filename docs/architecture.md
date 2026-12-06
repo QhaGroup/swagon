@@ -86,7 +86,7 @@ flowchart TB
     end
     subgraph services["services/ (lógica)"]
         SC[scenarios.py<br/>validación + summary]
-        RS[runs.py<br/>RunService + executor]
+        RS[runs.py<br/>RunService + cola jobs.py]
         CMP[comparison.py<br/>deltas, edge_impacts, Impact Score]
     end
     subgraph engine["engine/"]
@@ -107,13 +107,16 @@ flowchart TB
 |---|---|
 | `api/` | Routers FastAPI: validan la entrada con Pydantic y delegan en `services/` |
 | `services/scenarios.py` | Crear y listar escenarios, validar intervenciones contra la zona, generar el `summary` legible, crear los baselines y los escenarios precargados (`scenarios.json`) |
-| `services/runs.py` | `RunService`: crear runs, ejecutarlos en background, guardar progreso, resultado o error, recuperar runs colgados al reiniciar |
+| `services/runs.py` | `RunService`: crear runs (los encola), ejecutarlos (lo llama un worker), guardar progreso, resultado o error |
+| `services/jobs.py` | Cola de trabajos en la base (`SKIP LOCKED` en PostgreSQL) y `JobWorker` (hilos embebidos o `python -m app.worker`); recupera trabajos colgados |
+| `services/zones.py` | Zonas dinámicas: `POST /zones/explore`, construcción en el worker, estado `BUILDING/READY/FAILED` |
+| `services/streets.py` | Índice de calles (`streets.jsonl` → tabla `streets`) y `GET /streets/search` |
 | `services/comparison.py` | Comparación baseline vs propuesto, `edge_impacts` e Impact Score |
 | `engine/` | Abstracción `SimulationEngine.run(spec, on_progress) -> SimulationOutput` |
-| `zone.py` | `ZoneRegistry`: carga cada carpeta `app/data/zones/<id>/` |
+| `zone.py` | `ZoneRegistry`: carga cada carpeta `app/data/zones/<id>/` y, en caliente, las zonas exploradas de `APP_DATA_DIR` |
 | `catalog.py` | Las 4 intervenciones soportadas y su complejidad |
 | `metrics.py` | Catálogo de métricas (label, unidad, dirección de mejora) y pesos del Impact Score |
-| `models.py` | Tablas `scenarios` y `simulation_runs` |
+| `models.py` | Tablas `scenarios`, `simulation_runs`, `zones`, `jobs`, `streets`, `meta` y `assistant_answers` |
 | `schemas.py` | Modelos de la API (deben coincidir con el contrato) |
 | `errors.py` | Formato único de error |
 

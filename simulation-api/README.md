@@ -26,7 +26,20 @@ uv run python scripts/explore_presets.py providencia-oriente [--write]   # ranke
 Genera `sim-data/zones/<id>/` (red, demanda, sumocfg) y `app/data/zones/<id>/` (lo que sirve la API).
 Detalle en [`../docs/architecture.md`](../docs/architecture.md#4-sumo) y [`docs/sumo-getting-started.md`](docs/sumo-getting-started.md).
 
-O desde la raíz del monorepo: `docker compose up --build simulation-api` (incluye SUMO; `INSTALL_SUMO=false` para una imagen liviana solo con engine fake). La red de cada zona (`sim-data/`) se monta como volumen y la DB SQLite vive en el volumen `sim-db`.
+O desde la raíz del monorepo: `docker compose up --build simulation-api` (incluye SUMO; `INSTALL_SUMO=false` para una imagen liviana solo con engine fake). La red de cada zona (`sim-data/`) se monta como volumen y la base es PostgreSQL+PostGIS (servicio `postgres`) y las zonas exploradas viven en el volumen `sim-db`.
+
+### Santiago urbano (zonas prioritarias y exploradas)
+
+Una vez por máquina hay que generar la red de la ciudad (no se versiona; ~7 min la descarga + ~3 min de proceso):
+
+```bash
+uv run python scripts/build_city.py            # deja sim-data/city/ (red, índice de calles, comunas, SECTRA)
+uv run python scripts/build_curated_zones.py   # reconstruye las zonas prioritarias desde esa red
+```
+
+Sin `sim-data/city/` la API sigue sirviendo las zonas versionadas, pero `GET /city`, `/streets/search` y
+`POST /zones/explore` responden que la ciudad no está disponible. Alternativa: copiar `sim-data/city/` de otra
+máquina. Diseño y límites en [`../docs/santiago.md`](../docs/santiago.md).
 
 ### Calibración con SECTRA
 
@@ -53,7 +66,12 @@ no como dato de tráfico real.
 | `APP_SIM_TIMEOUT_S` | `600` | Máximo de segundos reales por simulación |
 | `APP_SIM_REPLICATIONS` | `12` | Semillas por simulación SUMO (se promedian y dan el IC 95%) |
 | `APP_KEEP_SIM_OUTPUTS` | `false` | Conservar los XML de SUMO de cada run (depuración) |
-| `APP_DATABASE_URL` | `sqlite:///./data/app.db` | SQLite local |
+| `APP_DATABASE_URL` | `sqlite:///./data/app.db` | SQLite local, o PostgreSQL (`postgresql+psycopg://usuario:clave@host:5432/db`; también acepta `postgresql://`) |
+| `APP_WORKER_MODE` | `embedded` | `embedded` (hilos de worker dentro de la API), `external` (la API solo encola; `python -m app.worker` en otro proceso, requiere PostgreSQL) u `off` |
+| `APP_WORKER_SLOTS` | `2` | Trabajos simultáneos (cada run usa `APP_SIM_REPLICATIONS` procesos SUMO) |
+| `APP_JOB_STALE_S` | `90` | Un trabajo RUNNING sin latido por más de esto se da por colgado (modo external) |
+| `APP_DATA_DIR` | `./data` | Zonas exploradas en `<data_dir>/zones/<id>/` (en compose, volumen `sim-db`) |
+| `APP_CITY_DIR` | `./sim-data/city` | Red ciudad: `city.net.xml.gz`, `city.json`, `streets.jsonl` (sin ellos: `/city` → `available:false`, `/zones/explore` → 503) |
 | `APP_FAKE_ENGINE_DELAY_S` | `3` | Cuánto "tarda" el engine fake |
 | `APP_SIM_WARMUP_S` | `900` | Calentamiento sin medir (la red parte vacía) |
 | `APP_SIM_DURATION_S` | `1800` | Ventana de medición (s) |

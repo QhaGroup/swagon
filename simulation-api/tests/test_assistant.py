@@ -155,3 +155,15 @@ def test_ai_declines_question_is_llm_answer_not_fallback(client, with_ai, monkey
     assert res["source"] == "llm" and res["cached"] is False
     assert res["answer"].startswith("Los semáforos no se pueden apagar")
     assert "elígelo en el mapa" in res["answer"]
+
+
+def test_answer_for_unfinished_run_is_not_cached(client, with_ai, monkeypatch):
+    wait_presets(client)
+    created = client.post(
+        f"{API}/scenarios",
+        json={"zone_id": ZONE, "name": "Sin correr", "interventions": [{"type": "LANE_CLOSURE", "params": {"edge_id": "alameda_e1", "lane_index": 0}}]},
+    ).json()
+    pending = {**AI_OK, "answer": "La simulación sigue corriendo", "scenario_id": created["id"]}
+    monkeypatch.setattr(service, "call_ai_service", lambda *a: dict(pending))
+    assert ask(client).json()["cached"] is False
+    assert ask(client).json()["cached"] is False  # «vuelve a preguntar» no queda pegado en caché

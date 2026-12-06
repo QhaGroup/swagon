@@ -1,0 +1,10 @@
+<configuration>
+    <input>
+        <net-file value="net.net.xml.gz"/>
+        <route-files value="cars.rou.xml,buses.rou.xml"/>
+    </input>
+    <time>
+        <begin value="0"/>
+        <end value="3600"/>
+    </time>
+</configuration>

@@ -1,0 +1,76 @@
+[
+  {
+    "slug": "mala-idea-doctor-ramon-corvalan-melgarejo",
+    "name": "Cerrar una pista en Doctor Ramón Corvalán Melgarejo",
+    "description": "Parece una medida acotada, pero el tráfico desviado congestiona calles vecinas (empeora calles no intervenidas). Caso de la mala idea del guion de demo.",
+    "interventions": [
+      {
+        "type": "LANE_CLOSURE",
+        "params": {
+          "edge_id": "595883552#1",
+          "lane_index": 0
+        }
+      }
+    ]
+  },
+  {
+    "slug": "alternativa-bellavista-loreto",
+    "name": "Más verde para Bellavista en el cruce con Loreto",
+    "description": "Ajuste de semáforo con el mejor resultado de la búsqueda (empeora calles no intervenidas). Alternativa a evaluar.",
+    "interventions": [
+      {
+        "type": "TRAFFIC_LIGHT_TIMING",
+        "params": {
+          "tls_id": "GS_386184",
+          "phase_durations": [
+            {
+              "index": 0,
+              "duration_s": 57.0
+            },
+            {
+              "index": 2,
+              "duration_s": 27.0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "slug": "trade-off-bellavista-purisima",
+    "name": "Más verde para Bellavista en el cruce con Purísima",
+    "description": "Alivia una calle pero traslada la congestión a otras. Trade-off: mira el mapa, no solo el número.",
+    "interventions": [
+      {
+        "type": "TRAFFIC_LIGHT_TIMING",
+        "params": {
+          "tls_id": "joinedS_14760672_3738224945",
+          "phase_durations": [
+            {
+              "index": 0,
+              "duration_s": 57.0
+            },
+            {
+              "index": 2,
+              "duration_s": 27.0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "slug": "pista-bus-bellavista",
+    "name": "Pista exclusiva bus en Bellavista",
+    "description": "Pista exclusiva bus. Con la demanda SECTRA hay pocos buses para mostrar beneficio.",
+    "interventions": [
+      {
+        "type": "BUS_LANE",
+        "params": {
+          "edge_id": "1189790865#0",
+          "lane_index": 0
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,9 @@
+{"edge_id": "ac1#0", "name": "Alameda Libertador Bernardo O'Higgins", "comuna": "Santiago", "lanes": 4, "speed_kmh": 50, "highway": "primary", "allows_bus_lane": true, "center": [-70.6500, -33.4430], "length_m": 120.0}
+{"edge_id": "ac1#1", "name": "Alameda Libertador Bernardo O'Higgins", "comuna": "Santiago", "lanes": 3, "speed_kmh": 50, "highway": "primary", "allows_bus_lane": true, "center": [-70.6485, -33.4432], "length_m": 95.0}
+{"edge_id": "ac2", "name": "Calle Morandé", "comuna": "Santiago", "lanes": 1, "speed_kmh": 30, "highway": "residential", "allows_bus_lane": false, "center": [-70.6528, -33.4425], "length_m": 80.0}
+{"edge_id": "pr1#0", "name": "Avenida Andrés Bello", "comuna": "Providencia", "lanes": 3, "speed_kmh": 50, "highway": "primary", "allows_bus_lane": true, "center": [-70.6051, -33.4201], "length_m": 120.4}
+{"edge_id": "pr1#1", "name": "Avenida Andrés Bello", "comuna": "Providencia", "lanes": 2, "speed_kmh": 50, "highway": "primary", "allows_bus_lane": true, "center": [-70.6060, -33.4215], "length_m": 100.0}
+{"edge_id": "pr2", "name": "Avenida Providencia", "comuna": "Providencia", "lanes": 4, "speed_kmh": 50, "highway": "primary", "allows_bus_lane": true, "center": [-70.6130, -33.4250], "length_m": 150.0}
+{"edge_id": "sr1", "name": "Avenida Santa Rosa", "comuna": "Santiago", "lanes": 3, "speed_kmh": 50, "highway": "primary", "allows_bus_lane": true, "center": [-70.6400, -33.4600], "length_m": 200.0}
+{"edge_id": "sr2", "name": "Avenida Santa Rosa", "comuna": "La Florida", "lanes": 2, "speed_kmh": 50, "highway": "secondary", "allows_bus_lane": false, "center": [-70.5900, -33.5300], "length_m": 200.0}
+{"edge_id": "lf1", "name": "Avenida Vicuña Mackenna", "comuna": "Ñuñoa", "lanes": 3, "speed_kmh": 50, "highway": "primary", "allows_bus_lane": true, "center": [-70.6000, -33.4600], "length_m": 180.0}

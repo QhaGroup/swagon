@@ -15,7 +15,8 @@
 - Por réplica se guardan las métricas (`replicate_metrics`): la comparación calcula intervalos de
   confianza con la diferencia pareada por semilla.
 
-Red de cada zona: <sumo_root>/<zone_id>/osm.sumocfg (generada por scripts/build_zone.py).
+Red de cada zona: <sumo_root>/<zone_id>/osm.sumocfg (zonas prioritarias, scripts/build_zone.py) o
+<data_dir>/zones/<zone_id>/osm.sumocfg (zonas exploradas: archivos de API y SUMO juntos en la misma carpeta).
 """
 
 import hashlib
@@ -52,9 +53,10 @@ START_ATTEMPTS = 3
 
 class SumoEngine(SimulationEngine):
     def __init__(self, sumo_root: Path, timeout_s: float = 180, keep_outputs: bool = False, replications: int = 1,
-                 warmup_s: int = 0, cooldown_s: int = 0):  # fmt: skip
+                 warmup_s: int = 0, cooldown_s: int = 0, explored_root: Path | None = None):  # fmt: skip
         sumo_home()  # fija SUMO_HOME si viene del paquete pip
         self.sumo_root = Path(sumo_root)
+        self.explored_root = Path(explored_root) if explored_root else None  # <data_dir>/zones
         self.timeout_s = timeout_s
         self.replications = max(1, replications)
         self.warmup_s = max(0, warmup_s)
@@ -65,7 +67,12 @@ class SumoEngine(SimulationEngine):
         self._fp_cache: dict[str, tuple] = {}
 
     def config_path(self, zone_id: str) -> Path:
-        return self.sumo_root / zone_id / "osm.sumocfg"
+        cfg = self.sumo_root / zone_id / "osm.sumocfg"
+        if not cfg.exists() and self.explored_root is not None:
+            explored = self.explored_root / zone_id / "osm.sumocfg"
+            if explored.exists():
+                return explored
+        return cfg
 
     def has_zone(self, zone_id: str) -> bool:
         return self.config_path(zone_id).exists()

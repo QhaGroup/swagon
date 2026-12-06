@@ -25,7 +25,7 @@ Evaluar una alternativa hoy toma semanas (modelar, simular, informar), así que 
 **¿Qué NO es?**
 - No es un pronóstico del tráfico real ni un modelo alimentado en tiempo real.
 - No es una IA que decide ni que controla semáforos. **La IA explica; la persona decide.**
-- No es (todavía) toda la ciudad: es una zona de ~1 km² bien explicada.
+- No es toda la ciudad a la vez: se simula **por zonas de ~1–4 km²** recortadas de la red de Santiago urbano (ver §4).
 
 **¿Cuál es la historia de la demo?**
 "El sistema te evita meter la pata": las malas ideas y sus efectos secundarios se ven con claridad y fuera del ruido (cerrar una pista en Lota: +31 s por viaje). Ninguno de los ajustes "buenos" del guion mejora la zona de forma distinguible, y el sistema lo dice así en vez de inflar un +1 s.
@@ -42,7 +42,7 @@ Evaluar una alternativa hoy toma semanas (modelar, simular, informar), así que 
 | Ventana: 15 min calentamiento + 30 min medidos + 15 min margen | ✅ Real | `APP_SIM_WARMUP_S`, `APP_SIM_DURATION_S`, `APP_SIM_COOLDOWN_S` |
 | 4 escenarios precargados | ✅ Se simulan al arrancar | `GET /scenarios?zone_id=providencia-oriente` |
 | Comparación + Impact Score + efectos por calle | ✅ | `GET /scenarios/{id}/comparison` |
-| Polígono de la zona (`polygon`) | ✅ Backend (contrato 0.7.0) | `GET /zones`, `GET /zones/{id}/map` |
+| Polígono de la zona (`polygon`) | ✅ Backend (contrato 0.8.0) | `GET /zones`, `GET /zones/{id}/map` |
 | Dibujar un polígono propio y simularlo | ❌ No existe | Las zonas son preconstruidas: **no prometerlo** |
 | Análisis viaje a viaje (`trip_analysis`) | ✅ Backend | Campo en la comparación |
 | Informe PDF/HTML | ✅ Backend (diseño provisorio) | `GET /scenarios/{id}/report` |
@@ -51,7 +51,8 @@ Evaluar una alternativa hoy toma semanas (modelar, simular, informar), así que 
 | **Servicio de IA (César)** | ❌ No existe aún | `ai-service/` solo tiene README |
 | Front usando el asistente | ❌ Usa reglas fijas (`frontend/src/ask.ts`) | La tarjeta dice "Sugerencia por reglas" |
 | Botón de informe en el front | ❌ Pendiente | — |
-| Más zonas | ❌ Solo una | El brief dice 3–5: **no prometerlo** |
+| Red de Santiago urbano + zonas recortadas | ✅ Pipeline (`scripts/build_city.py`, `app/zonebuild`) | `simulation-api/sim-data/city/` (no se versiona) |
+| 4 zonas prioritarias nuevas (`centro-alameda`, `plaza-italia`, `las-condes-el-golf`, `maipu-centro`) | ✅ Versionadas, con escenarios verificados con SUMO | `GET /zones` |
 | Animación de vehículos (trayectorias) | ❌ Endpoint responde 501 | No basar la demo en esto |
 
 **Regla para la demo:** si algo no está conectado, no se presenta como si lo estuviera. Si la respuesta viene del fallback, se llama "resumen automático", no "IA".
@@ -63,7 +64,7 @@ Evaluar una alternativa hoy toma semanas (modelar, simular, informar), así que 
 | Servicio | Responsabilidad | No hace |
 |---|---|---|
 | **frontend** (React + mapa 3D) | Mapa, selección de calle/medida, resultados | No calcula nada |
-| **simulation-api** (FastAPI + SUMO + SQLite) | Zonas, escenarios, simulación, comparación, **Impact Score**, informe, puente con la IA | No genera texto con LLM |
+| **simulation-api** (FastAPI + SUMO + PostgreSQL/PostGIS; SQLite para tests) | Zonas, escenarios, simulación, comparación, **Impact Score**, informe, puente con la IA | No genera texto con LLM |
 | **ai-service** (César) | Lenguaje natural → intervención; explicar resultados; sugerir alternativas | No simula, no recalcula ni contradice el score |
 
 ```
@@ -72,10 +73,12 @@ Front ──POST /assistant/ask──▶ simulation-api ──POST /ask──▶
   │  mapa, escenarios, runs,       │    └── GET /comparison, ───┘
   │  comparación, informe          │        /map (la IA usa la API como herramientas)
   ▼                                ▼
- una sola URL (localhost:8000)   SQLite (caché) + SUMO
+ una sola URL (localhost:8000)   PostgreSQL (runs, zonas, cola, calles) + SUMO
 ```
 
 **¿Por qué el front no llama directo a la IA?** Una sola URL; si la IA cae o tarda más que `APP_AI_TIMEOUT_S` (200 s en Docker, para cubrir una simulación nueva), el backend responde con un resumen determinista (`source: "fallback"`) y la demo no se cuelga; las respuestas quedan en caché; y los **supuestos los pone siempre el backend**, para que la IA no invente procedencia de datos.
+
+**Trabajos y zonas (backend):** los runs y la construcción de zonas son trabajos de una cola en la base. Por defecto la API los ejecuta con hilos propios (`APP_WORKER_MODE=embedded`, un solo contenedor); con `external` la API solo encola y `python -m app.worker` (otro contenedor, misma base) los ejecuta. Las zonas prioritarias se registran al arrancar; las exploradas (`POST /zones/explore`) nacen `BUILDING`, pasan a `READY` al terminar su construcción y su baseline corre como un run normal. Si la ventana del motor crece (p. ej. de 15 min a 1 h), al arrancar la API las zonas exploradas cuya demanda ya no la cubre (`demand_window_s` en su `zone.json`) vuelven a `BUILDING` y se reconstruyen solas. Sin la red de la ciudad construida (`APP_CITY_DIR`), explorar responde 503 `CITY_NOT_AVAILABLE`: hoy solo hay zonas prioritarias reales.
 
 **Contrato:** [`contracts/simulation-api.yaml`](../contracts/simulation-api.yaml) es la fuente de verdad de la API.
 
@@ -87,10 +90,16 @@ Front ──POST /assistant/ask──▶ simulation-api ──POST /ask──▶
 Sí. Calles, pistas, sentidos y semáforos vienen de **OpenStreetMap**, para un recorte de ~1,1 × 1,0 km en Providencia (entorno Los Leones / Providencia / Andrés Bello / Nueva Providencia / Suecia / Lota).
 
 **¿Qué es el polígono de la zona?**
-El área exacta que cubre la simulación (`polygon` en `GET /zones` y en el mapa, GeoJSON). El Impact Score, los intervalos de confianza y el análisis viaje a viaje se calculan sobre **todo** lo que está dentro: el front lo dibuja tal cual y no recorta calles por su cuenta, porque un recorte en pantalla no cambiaría los números. En `providencia-oriente` es un rectángulo, porque la red se recortó así; una forma libre exigiría reconstruir la red y recalibrar, y cambiarían todas las cifras de este FAQ. No se puede dibujar un polígono nuevo y simularlo en vivo: generar y calibrar una zona toma minutos y necesita revisión.
+El área exacta que cubre la simulación (`polygon` en `GET /zones` y en el mapa, GeoJSON). El Impact Score, los intervalos de confianza y el análisis viaje a viaje se calculan sobre **todo** lo que está dentro: el front lo dibuja tal cual y no recorta calles por su cuenta, porque un recorte en pantalla no cambiaría los números. En todas las zonas (prioritarias y exploradas) es el rectángulo del bbox, porque la red se recorta así; una forma libre exigiría reconstruir la red y recalibrar, y cambiarían todas las cifras de este FAQ. No se puede dibujar un polígono nuevo y simularlo en vivo: generar y calibrar una zona toma minutos y necesita revisión.
 
 **¿Tenemos el mapa de todo Santiago?**
-No, y no hace falta. SUMO simula cada vehículo; una ciudad entera pasaría de ~10 s a horas por corrida y no tenemos demanda para calibrarla. `scripts/build_zone.py --bbox=...` genera otra zona en minutos; lo difícil es calibrar su demanda, no bajar el mapa.
+Sí, la **red**; no la simulamos entera. `scripts/build_city.py` construye (una vez, ~3 min tras bajar el extracto) la red de autos del Gran Santiago (bbox `-70.85,-33.65,-70.45,-33.30`: ~43 comunas tocadas, ~308 mil edges) desde el extracto de Chile de **Geofabrik** (OpenStreetMap, ODbL) con `osmium` + `netconvert`, con las mismas opciones que las zonas a mano. Se eligió Geofabrik y no Overpass porque Overpass respondió «at capacity» en las pruebas y los límites comunales necesitan relaciones completas. Además genera el índice de calles (`streets.jsonl`, comuna por punto en polígono), las comunas (OSM `admin_level=8`) y baja la capa SECTRA completa. Todo vive en `sim-data/city/` y **no se versiona**.
+
+**¿Cómo se arma una zona?**
+`app/zonebuild` recorta la red ciudad al bbox (`netconvert --keep-edges.in-geo-boundary`, mismos `edge_id` en todas las zonas), empareja los flujos SECTRA con las calles, muestrea rutas con `routeSampler`, agrega buses y exporta `zone.json`/`map.json`/`traffic_lights.json`. Tarda ~30–70 s para 1,5–2 km de lado (ver `docs/santiago.md`, Benchmarks). SUMO simula cada vehículo, así que una ciudad entera pasaría de segundos a horas por corrida: por eso zonas.
+
+**¿Qué límites tienen las zonas recortadas?**
+1) **Borde de zona:** solo se simula dentro del bbox; el tráfico que se desvía hacia afuera no se ve. 2) **SECTRA por capacidad:** los flujos son estimaciones, y fuera de Providencia la calidad del emparejamiento por nombre es menor (nombres antiguos, calles sin tramo). La escala sobre SECTRA parte en 0,4 y **se baja (0,33; 0,25; 0,2) si la red de la zona no absorbe la demanda** (menos de 92 % de autos logra entrar o más de 3 % de teleports); la escala usada queda en los supuestos de la zona. 3) **Semáforos generados:** los crea SUMO a partir de OSM (fases fijas), no son los programas reales de la UOCT. 4) Las zonas céntricas siguen saturadas: los números sirven para comparar escenarios, no para dimensionar. 5) **Comunas sin SECTRA:** la capa no trae flujos en **La Florida, Puente Alto, Peñalolén, El Bosque, San Bernardo y La Cisterna** (flujo 0 en todos sus tramos). Ahí la zona se arma con **demanda sintética** (viajes al azar, ajustados a lo que la red absorbe) y sus supuestos lo dicen en mayúsculas: sirve para explorar, no para presentar cifras.
 
 **¿De dónde sale la demanda (cuántos autos y por dónde)?**
 De la capa *"Flujo Vehicular en el Área Metropolitana de Santiago"* (fuente original **SECTRA**, publicada por el **Observatorio de Ciudades UC**). Con esos flujos por calle, la herramienta `routeSampler` de SUMO arma rutas que reproducen los flujos objetivo.
@@ -149,7 +158,7 @@ Para cada semilla se calcula la diferencia propuesta − actual, y con esas 12 d
 Con 12 réplicas, 3,5 s está dentro del margen de ±6 s: la respuesta honesta es "no se distingue del ruido", y así se muestra. Con 3 réplicas el margen era de ±24 s, así que esas cifras chicas no tenían respaldo.
 
 **¿Cuánto tarda?**
-~12–20 s por réplica de 1 hora sin otra carga, en paralelo (12 réplicas en 8 núcleos ≈ 30–60 s por escenario). Los escenarios precargados se calculan al arrancar la API (unos minutos) y quedan en caché.
+~12–20 s por réplica de 1 hora sin otra carga, en paralelo (12 réplicas en 8 núcleos ≈ 30–60 s por escenario en providencia-oriente). En las zonas prioritarias de 1,8 km de lado sube a ~50 s (Las Condes) y ~2 min (Centro/Alameda, la más densa); ver `docs/santiago.md`, Benchmarks. Los escenarios precargados se calculan al arrancar la API (unos minutos) y quedan en caché.
 
 **¿Qué son los "teleports" de los logs?**
 Si un vehículo queda atascado más de 120 s, SUMO lo "teletransporta" para no bloquear la red. Hay ~370 por réplica de 1 hora (~2% de los vehículos). Es una limitación conocida de la simulación en red cargada.
@@ -322,7 +331,7 @@ Sí, y es honesto: en una zona saturada no hay soluciones mágicas. El valor pri
 Entiende preguntas abiertas, conecta la medida con la calle del mapa y redacta la explicación para una persona no técnica. Pero no toca los números: eso es deliberado para que no "alucine" resultados.
 
 **"¿Escala a toda la ciudad?"**
-No con microsimulación en tiempo de demo, y no es el objetivo: el caso de uso es un corredor o una zona de pocas manzanas, que es donde se toman estas decisiones. Más zonas sí: generar una es automático; calibrarla requiere datos.
+No con microsimulación en tiempo de demo, y no es el objetivo: el caso de uso es un corredor o una zona de pocas manzanas, que es donde se toman estas decisiones. Más zonas sí: hoy se generan solas desde la red ciudad (30–70 s), pero su demanda sigue siendo SECTRA por capacidad: calibrarla bien requiere aforos.
 
 **"¿Quién paga por esto?"**
 Municipalidades (reclamos por puntos conflictivos), y quienes deben presentar estudios de impacto vial (inmobiliarias, centros comerciales). Un piloto realista: una zona, un objetivo, 2–4 escenarios, datos acordados con el municipio.
@@ -393,4 +402,4 @@ npm install && npm run dev                         # front en :5173
 - Validación externa: comparar la situación actual simulada con datos observados (tiempos de viaje o aforos). Hoy los números son comparativos, no predictivos.
 - `max_queue_length` casi no varía (topa con el tramo más largo): revisar si sigue pesando 15% en el score.
 - Confirmar con el mentor qué quiso decir con "informes viales" (¿IMIV?) y "PTRouting" (¿ruteo de transporte público?).
-- Actualizar el product brief: dice "demanda sintética" y "3–5 zonas"; hoy es SECTRA y una zona.
+- Actualizar el product brief: dice "demanda sintética"; hoy es SECTRA, la red cubre Santiago urbano y hay 5 zonas prioritarias (+ exploradas bajo pedido).

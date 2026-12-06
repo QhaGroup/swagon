@@ -1,0 +1,53 @@
+[
+  {
+    "slug": "mala-idea-santa-lucia",
+    "name": "Cerrar una pista en Santa Lucía",
+    "description": "Parece una medida acotada, pero el tráfico desviado congestiona calles vecinas (empeora calles no intervenidas). Caso de la mala idea del guion de demo.",
+    "interventions": [
+      {
+        "type": "LANE_CLOSURE",
+        "params": {
+          "edge_id": "42118505",
+          "lane_index": 0
+        }
+      }
+    ]
+  },
+  {
+    "slug": "alternativa-avenida-libertador-bernardo-o-higgins-avenida-sa",
+    "name": "Más verde para Avenida Libertador Bernardo O'Higgins en el cruce con Avenida Santa Rosa",
+    "description": "Ajuste de semáforo con el mejor resultado de la búsqueda (empeora calles no intervenidas). Alternativa a evaluar.",
+    "interventions": [
+      {
+        "type": "TRAFFIC_LIGHT_TIMING",
+        "params": {
+          "tls_id": "joinedS_500862146_cluster_14805063_386138",
+          "phase_durations": [
+            {
+              "index": 0,
+              "duration_s": 57.0
+            },
+            {
+              "index": 2,
+              "duration_s": 27.0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "slug": "pista-bus-santa-lucia",
+    "name": "Pista exclusiva bus en Santa Lucía",
+    "description": "Pista exclusiva bus. Con la demanda SECTRA hay pocos buses para mostrar beneficio.",
+    "interventions": [
+      {
+        "type": "BUS_LANE",
+        "params": {
+          "edge_id": "629313159#4",
+          "lane_index": 0
+        }
+      }
+    ]
+  }
+]
