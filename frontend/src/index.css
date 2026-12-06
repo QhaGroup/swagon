@@ -78,7 +78,6 @@ details p{font-size:12px;color:var(--mute)}details h2,.kpis{display:none}
 .light-pin:hover:not(:disabled){background:var(--accent);border-color:#fff}
 .light-pin::after{content:'';position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--accent);animation:pulse 2s var(--ease) infinite;pointer-events:none}
 .maplibregl-ctrl-group{border-radius:var(--r1)!important;box-shadow:var(--shadow)!important}
-.maplibregl-ctrl-bottom-right{bottom:20px}
 
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -772,11 +771,11 @@ body:has(#backdrop:not(.gone)) .welcome{background:transparent}
 body:has(.welcome) .maplibregl-control-container{display:none}
 
 /* Zoom: una fila compacta en la esquina, bajo la tarjeta de estado */
-.maplibregl-ctrl-bottom-right{right:0;bottom:0}
-.maplibregl-ctrl-bottom-right .maplibregl-ctrl-group{display:flex;flex-direction:row;margin:0 14px 14px 0!important;border-radius:12px;overflow:hidden}
+.maplibregl-ctrl-top-right{right:0;top:0}
+.maplibregl-ctrl-top-right .maplibregl-ctrl-group{display:flex;flex-direction:column;margin:0!important;border-radius:12px;overflow:hidden}
 .maplibregl-ctrl-group button{width:38px;height:38px}
-.maplibregl-ctrl-group button+button{border-top:0!important;border-left:1px solid rgba(255,255,255,.14)}
-body:has(.report) .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group{margin-right:480px!important}
+.maplibregl-ctrl-group button+button{border-top:1px solid rgba(255,255,255,.14)!important}
+body:has(.report) .maplibregl-ctrl-top-right{visibility:hidden}
 
 /* Botón de la bienvenida: sólido y plano, sin anillo ni brillo de borde (el foco inicial no debe dibujar un halo) */
 .welcome .hero .primary,.welcome .hero .primary:not(:disabled),.welcome .hero .primary:hover:not(:disabled),.welcome .hero .primary:focus,.welcome .hero .primary:focus-visible{outline:none!important;border:0!important;box-shadow:none!important}
@@ -1102,7 +1101,6 @@ body:has(.report) .deck{visibility:hidden}
   .deck{max-width:min(58%,calc(100% - 756px))}
   .deck{width:fit-content}
   .maplegend{top:14px;bottom:auto;right:346px;width:384px}
-  main .maplibregl-ctrl-bottom-right{right:calc(332px * var(--ui,1))}
   .panel.status>.sheet{flex:1 1 auto;min-height:0}
 }
 .maplegend .mv-now{max-width:140px}.maplegend>.lg-bar{flex-wrap:wrap}.maplegend .mapview{margin-left:auto}
@@ -1182,18 +1180,22 @@ body:has(.report) .deck{visibility:hidden}
 .dossier .suggest{width:100%}
 
 /* Filtros en mosaicos: una sola forma de mostrar opciones, sea que se elija una (capas) o varias (entorno). */
-.mv-head{display:flex;align-items:center;justify-content:space-between;margin:0 4px -4px;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#a8a8b3}.mv-head .dd-clear{margin:0;font-size:12px;letter-spacing:0;text-transform:none}
-.cg.tiles{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}
-.cg.tiles>.dd-head,.cg.tiles>.dd-note,.cg.tiles>.cg-hint{grid-column:1/-1}
-.cg.tiles .dd-head{margin:0 2px 2px;align-items:baseline}.cg.tiles .dd-head h3{font-size:13px}.cg.tiles .dd-head span{flex-direction:row;align-items:baseline;gap:8px}.cg.tiles .dd-head small{font-size:11px}
-.cg.tiles .ck{grid-template-columns:22px 1fr;gap:9px;min-height:44px;padding:7px 28px 7px 9px;border-radius:12px}
-.cg.tiles .ck-dot{width:22px;height:22px;border-radius:7px}.cg.tiles .ck-dot::after{width:8px;height:8px;box-shadow:none}
-.cg.tiles .ck-switch,.cg.tiles .ck-radio{display:none}
-.cg.tiles .ck-text b{font-size:12.5px;line-height:1.25}.cg.tiles .ck-text small{display:none}
-.cg.tiles .ck[data-on]::after{content:'✓';position:absolute;right:9px;top:50%;margin-top:-8px;font-size:12px;font-weight:700;line-height:16px;color:var(--c,#8ab4ff)}
-.cg.tiles .ck.choice[data-on]::after{color:#8ab4ff}
-.cg-hint{margin:2px 4px 0;font-size:11.5px;line-height:1.4;color:#a8a8b3}
-.cg.tiles .dd-note{margin-top:4px;padding-top:8px;font-size:11px}
+/* Filtros del mapa: misma línea que el panel de resultados (títulos en mayúsculas pequeñas, filas planas, divisores finos). */
+.mv-head{display:flex;align-items:center;justify-content:space-between;margin:2px 6px 8px;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#c8c8d2}
+.mv-head .dd-clear{margin:0;padding:0;font-size:12px;letter-spacing:0;text-transform:none}
+.cg.tiles{display:flex!important;flex-direction:column;gap:1px;padding:10px 0 8px;border-top:1px solid rgba(255,255,255,.08)}
+.cg.tiles .dd-head{margin:0 6px 6px;align-items:baseline}.cg.tiles .dd-head span{flex-direction:row;align-items:baseline;gap:8px}
+.cg.tiles .dd-head h3{margin:0;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#c8c8d2}.cg.tiles .dd-head small{margin:0;font-size:11.5px;color:#8f8f9b}
+.cg.tiles .ck{grid-template-columns:18px 1fr;gap:11px;min-height:36px;padding:6px 10px;border:0;border-radius:9px;background:transparent}
+.cg.tiles .ck:hover{background:rgba(255,255,255,.06)}.cg.tiles .ck[data-on]{background:rgba(138,180,255,.1)}
+.cg.tiles .ck-text b{font-size:13px;font-weight:500;color:#e4e4ea}.cg.tiles .ck[data-on] .ck-text b{color:#fff;font-weight:600}.cg.tiles .ck-text small{display:none}
+.cg.tiles .ck-radio{order:-1;width:16px;height:16px;border-width:1.5px;justify-self:start}.cg.tiles .ck.choice[data-on] .ck-radio::after{width:8px;height:8px}
+.cg.tiles .ck.choice{grid-template-columns:16px 1fr}.cg.tiles .ck.choice .ck-dot{display:none}
+.cg.tiles .ck:not(.choice){grid-template-columns:10px 1fr 30px}
+.cg.tiles .ck:not(.choice) .ck-dot{width:10px;height:10px;background:var(--c,#8ab4ff);border-radius:50%}.cg.tiles .ck:not(.choice) .ck-dot::after{display:none}
+.cg.tiles .ck-switch{width:30px;height:18px}.cg.tiles .ck-switch::after{top:2px;left:2px;width:14px;height:14px}.cg.tiles .ck[data-on] .ck-switch::after{transform:translateX(12px)}
+.cg-hint{margin:4px 10px 2px 39px;font-size:11.5px;line-height:1.4;color:#8f8f9b}
+.cg.tiles .dd-note{margin:6px 6px 0;padding-top:10px;font-size:11px;color:#8f8f9b}
 .mapview .dd-panel{gap:12px}
 
 /* ───── Panel derecho: de borde a borde (del techo al suelo), con ancho ajustable. --dw lo fija App; el resto se acomoda a él. ───── */
@@ -1201,7 +1203,8 @@ body:has(.report) .deck{visibility:hidden}
   .panel.status{top:0;right:0;bottom:0;width:var(--dw,340px)}
   .panel.status .sheet{border-radius:0;border-width:0 0 0 1px;box-shadow:-22px 0 44px -30px rgba(0,0,0,.8)}
   .maplegend{right:calc(var(--dw,340px) + 26px)}
-  main .maplibregl-ctrl-bottom-right{right:calc((var(--dw,340px) + 12px) * var(--ui,1))}
+  /* Controles del mapa: pegados al borde del panel, centrados en vertical (entre el panel y las tarjetas de la izquierda). */
+  main .maplibregl-ctrl-top-right{right:calc((var(--dw,340px) + 12px) * var(--ui,1));top:50%;translate:0 -50%}
   .deck{max-width:min(58%,calc(100% - var(--dw,340px) - 436px))}
   .command{left:calc((100% - var(--dw,340px)) / 2);width:min(480px,calc(100% - var(--dw,340px) - 430px))}
 }
@@ -1235,3 +1238,11 @@ body:has(.dw-grip[data-drag]){user-select:none;cursor:col-resize}
 .dossier{animation:dz-fade .15s ease-out both}
 .dz-tabs button{transition:color .2s,background .2s,border-color .2s}
 @media(prefers-reduced-motion:reduce){.dossier{animation:none}}
+
+/* La leyenda y los filtros son dos cosas: el panel de filtros se abre debajo de la tarjeta (no encima), así la escala sigue a la vista. */
+.maplegend .dd{position:static}
+.maplegend .dd-panel{top:calc(100% + 8px);bottom:auto;left:0;right:0;width:auto!important;min-width:0;max-height:calc((100vh - 230px) / var(--ui,1))}
+
+/* Móvil: el panel es una hoja inferior; los controles quedan abajo a la derecha. En pantallas táctiles el zoom se hace pellizcando. */
+@media(max-width:980px){.maplibregl-ctrl-top-right{top:auto;right:14px;bottom:20px;translate:none}}
+@media(pointer:coarse){.maplibregl-ctrl-zoom-in,.maplibregl-ctrl-zoom-out{display:none!important}}

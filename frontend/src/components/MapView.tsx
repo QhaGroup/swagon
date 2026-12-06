@@ -19,9 +19,8 @@ export function MapView({ layer, onLayer, layerLocked, mode, onMode, hasBus, con
 }) {
   const dirty = context.length > 0 || mode !== 'traffic' || (!layerLocked && layer !== 'congestion')
   const reset = () => { onContext([]); onMode('traffic'); if (!layerLocked) onLayer('congestion') }
-  const shown = mode === 'bus' ? 'Buses' : layerLocked ? 'Mejora y empeora' : layerName(layer)
   return <Dropdown label="Vista del mapa" align="end" side="down" width={384} className="mapview" trigger={<>
-    <Icon name="road" size={15} /><span className="mv-now">{shown}</span>{context.length > 0 && <b>+{context.length}</b>}<Icon name="chevron" size={13} />
+    <Icon name="layers" size={15} /><span className="mv-now">Capas</span>{context.length > 0 && <b>+{context.length}</b>}<Icon name="chevron" size={13} />
   </>}>
     <div className="mv-head"><span>Filtros del mapa</span>{dirty && <button type="button" className="dd-clear" onClick={reset}>Restablecer</button>}</div>
     {hasBus && <ChoiceGroup layout="tiles" title="Qué mostrar" subtitle="Elige una" value={mode} onChange={onMode} options={[{ value: 'traffic', label: 'Tráfico', hint: 'Estado de las calles' }, { value: 'bus', label: 'Buses', hint: 'Buses por hora (GTFS)' }]} />}
