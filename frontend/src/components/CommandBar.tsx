@@ -31,9 +31,9 @@ export function CommandBar({ examples, busy, error, understood, conclusion, onAs
         </>}
       </>}
     </motion.div>}</AnimatePresence>
-    {!text && !understood && <div className="hints">{examples.map((x) => <button key={x.chip} disabled={busy} onClick={() => onAsk(x.text)}>{x.chip}</button>)}</div>}
+    {!text && !understood && examples.length > 0 && <div className="hints">{examples.map((x) => <button key={x.chip} disabled={busy} onClick={() => onAsk(x.text)}>{x.chip}</button>)}</div>}
     <form onSubmit={(e) => { e.preventDefault(); onAsk(text); setText('') }}>
-      <input aria-label="¿Qué quieres probar?" placeholder="¿Qué quieres probar?" value={text} onChange={(e) => { setText(e.target.value); onType() }} />
+      <input aria-label="¿Qué quieres probar?" placeholder="¿Qué quieres probar? Ej.: 30 km/h en Vitacura" value={text} onChange={(e) => { setText(e.target.value); onType() }} />
       <button aria-label="Simular" disabled={busy || !text.trim()}><Icon name="arrow" /></button>
     </form>
   </section>
