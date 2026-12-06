@@ -67,7 +67,7 @@ def test_full_flow_create_run_compare(client):
     scenario = create(client, LANE_CLOSURE)
     assert scenario["zone_id"] == ZONE
     assert scenario["baseline_scenario_id"] == BASELINE
-    assert "Cierre de pista 0" in scenario["interventions"][0]["summary"]
+    assert "Cierre de la pista derecha" in scenario["interventions"][0]["summary"]
 
     start_and_wait(client, BASELINE)
     run = start_and_wait(client, scenario["id"])

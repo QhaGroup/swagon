@@ -43,8 +43,17 @@ class Zone:
     def baseline_scenario_id(self) -> str:
         return baseline_id(self.id)
 
+    @property
+    def assumptions(self) -> list[str]:
+        return list(self.meta.get("assumptions", []))
+
+    @property
+    def assumption_limits(self) -> list[str]:
+        """Límite de cada supuesto (mismo orden que `assumptions`). Solo para el informe; opcional."""
+        return list(self.meta.get("assumption_limits", []))
+
     def info(self) -> ZoneInfo:
-        return ZoneInfo(**self.meta, baseline_scenario_id=self.baseline_scenario_id)
+        return ZoneInfo(**{k: v for k, v in self.meta.items() if k != "assumption_limits"}, baseline_scenario_id=self.baseline_scenario_id)
 
     def map_response(self) -> dict[str, Any]:
         z = self.info()

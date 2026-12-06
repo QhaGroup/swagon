@@ -43,3 +43,15 @@ class RunRow(SQLModel, table=True):
     error: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))
     metrics: list[dict[str, Any]] | None = Field(default=None, sa_column=Column(JSON))
     edge_metrics: list[dict[str, Any]] | None = Field(default=None, sa_column=Column(JSON))
+    # {semilla: {veh_id: [duración_s, "c"|"b", calle_origen]}}; None en runs antiguos
+    trips: dict[str, dict[str, list]] | None = Field(default=None, sa_column=Column(JSON))
+
+
+class AssistantAnswerRow(SQLModel, table=True):
+    """Caché de respuestas de la IA (solo source=llm)."""
+
+    __tablename__ = "assistant_answers"
+
+    key: str = Field(primary_key=True)
+    answer: dict[str, Any] = Field(sa_column=Column(JSON, nullable=False))
+    created_at: datetime = Field(default_factory=utcnow)

@@ -2,6 +2,7 @@
 
 Evalúa cambios en infraestructura vial **antes** de implementarlos: el usuario propone una intervención (semáforos, cierre de pista, velocidad, pista bus), el sistema la simula con **SUMO** sobre una zona real de **OpenStreetMap**, compara contra la situación actual y un **agente IA** explica los resultados.
 
+- ❓ **[FAQ interno](docs/faq.md)**: fuente de verdad del equipo (qué es real, datos, Impact Score, preguntas del jurado). Empieza aquí.
 - 📄 **[Product brief y customer journey](docs/product-brief.md)**: visión, persona, alcance de la demo y guion.
 - 🏗️ **[Arquitectura](docs/architecture.md)**: servicios, responsabilidades, SUMO, IA, flujos y decisiones.
 
@@ -24,7 +25,9 @@ frontend ──► simulation-api ──► SUMO
 ## Levantar
 
 ```bash
-docker compose up --build          # simulation-api con SUMO real en http://localhost:8000 (~1 min el primer build, imagen ~2 GB)
+cp ai-service/.env.example ai-service/.env   # poner OPENAI_API_KEY (nunca se sube a git)
+docker compose up --build          # simulation-api (:8000) + ai-service (:5002), conectados
+# solo simulation-api, sin IA (fallback determinista): AI_SERVICE_URL= docker compose up --build simulation-api
 INSTALL_SUMO=false docker compose up --build   # alternativa liviana: solo engine fake
 ```
 

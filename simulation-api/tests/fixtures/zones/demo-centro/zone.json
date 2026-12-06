@@ -4,5 +4,6 @@
   "description": "Zona de ejemplo con ids ficticios. Se reemplaza cuando exista la red SUMO real.",
   "demand_profile": "Punta mañana 08:00-09:00",
   "bbox": [-70.6560, -33.4460, -70.6440, -33.4400],
-  "center": [-70.6500, -33.4430]
+  "center": [-70.6500, -33.4430],
+  "assumptions": ["Red vial de ejemplo, ids ficticios.", "Demanda sintética de prueba."]
 }

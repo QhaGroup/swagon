@@ -1,0 +1,350 @@
+# Swagon: FAQ interno
+
+> **Fuente de verdad del equipo** para entender el producto y defenderlo frente al jurado.
+> Si algo de aquí contradice al [product brief](product-brief.md) o a la [arquitectura](architecture.md), **manda este documento**: el brief se escribió antes de calibrar con SECTRA y tiene datos desactualizados.
+> Regla: si cambias algo que afecte una respuesta (datos, score, flujo, demo), actualiza la respuesta en el mismo PR.
+
+Última revisión: 2026-12-06.
+
+---
+
+## 1. El producto en 30 segundos
+
+**¿Qué es Swagon?**
+Una herramienta para que un equipo municipal pruebe una intervención vial **antes de implementarla**: elige una calle o un semáforo en una zona real de Santiago, aplica una medida y ve qué mejora, qué empeora y dónde se desplaza la congestión.
+
+**¿Para quién?**
+Ingenieros de tránsito municipales (persona: Carolina) y, como clientes, municipalidades, UOCT/MTT, concesionarias e inmobiliarias que deben evaluar impacto vial.
+
+**¿Qué problema resuelve?**
+Evaluar una alternativa hoy toma semanas (modelar, simular, informar), así que se prueban pocas. Y una mejora en un punto puede **trasladar** la congestión a otra calle. Swagon permite comparar varias alternativas en minutos y hace visibles esos efectos secundarios.
+
+**Pitch en una frase:**
+*"Antes de cerrar una pista o cambiar un semáforo, Swagon te muestra si el problema se resuelve o solo se mueve a la calle de al lado."*
+
+**¿Qué NO es?**
+- No es un pronóstico del tráfico real ni un modelo alimentado en tiempo real.
+- No es una IA que decide ni que controla semáforos. **La IA explica; la persona decide.**
+- No es (todavía) toda la ciudad: es una zona de ~1 km² bien explicada.
+
+**¿Cuál es la historia de la demo?**
+"El sistema te evita meter la pata": las mejoras posibles en esta zona son modestas (+3–5 puntos de score), pero las malas ideas y sus efectos secundarios se ven con claridad.
+
+---
+
+## 2. Qué funciona hoy y qué no
+
+| Pieza | Estado | Cómo comprobarlo |
+|---|---|---|
+| Zona real `providencia-oriente` con SUMO | ✅ Real | Logs: `Zona providencia-oriente -> engine sumo` |
+| Demanda calibrada con SECTRA | ✅ Real (con límites, ver §4) | `simulation-api/scripts/calibrate_zone.py` |
+| 3 réplicas por simulación | ✅ Real | Logs: `seed=42`, `43`, `44` |
+| 4 escenarios precargados | ✅ Se simulan al arrancar | `GET /scenarios?zone_id=providencia-oriente` |
+| Comparación + Impact Score + efectos por calle | ✅ | `GET /scenarios/{id}/comparison` |
+| Análisis viaje a viaje (`trip_analysis`) | ✅ Backend | Campo en la comparación |
+| Informe PDF/HTML | ✅ Backend (diseño provisorio) | `GET /scenarios/{id}/report` |
+| Puente con la IA (`POST /assistant/ask`) | ✅ Backend, con fallback | Campo `source`: `llm` o `fallback` |
+| Front conectado a la API real | ✅ Si `VITE_USE_MOCK=false` | DevTools → Network → `localhost:8000` |
+| **Servicio de IA (César)** | ❌ No existe aún | `ai-service/` solo tiene README |
+| Front usando el asistente | ❌ Usa reglas fijas (`frontend/src/ask.ts`) | La tarjeta dice "Sugerencia por reglas" |
+| Botón de informe en el front | ❌ Pendiente | — |
+| Más zonas | ❌ Solo una | El brief dice 3–5: **no prometerlo** |
+| Animación de vehículos (trayectorias) | ❌ Endpoint responde 501 | No basar la demo en esto |
+
+**Regla para la demo:** si algo no está conectado, no se presenta como si lo estuviera. Si la respuesta viene del fallback, se llama "resumen automático", no "IA".
+
+---
+
+## 3. Arquitectura y flujo
+
+| Servicio | Responsabilidad | No hace |
+|---|---|---|
+| **frontend** (React + mapa 3D) | Mapa, selección de calle/medida, resultados | No calcula nada |
+| **simulation-api** (FastAPI + SUMO + SQLite) | Zonas, escenarios, simulación, comparación, **Impact Score**, informe, puente con la IA | No genera texto con LLM |
+| **ai-service** (César) | Lenguaje natural → intervención; explicar resultados; sugerir alternativas | No simula, no recalcula ni contradice el score |
+
+```
+Front ──POST /assistant/ask──▶ simulation-api ──POST /ask──▶ ai-service ──▶ LLM
+  │                                │    ▲                       │
+  │  mapa, escenarios, runs,       │    └── GET /comparison, ───┘
+  │  comparación, informe          │        /map (la IA usa la API como herramientas)
+  ▼                                ▼
+ una sola URL (localhost:8000)   SQLite (caché) + SUMO
+```
+
+**¿Por qué el front no llama directo a la IA?** Una sola URL; si la IA cae o tarda más de 20 s, el backend responde con un resumen determinista (`source: "fallback"`) y la demo no se cuelga; las respuestas quedan en caché; y los **supuestos los pone siempre el backend**, para que la IA no invente procedencia de datos.
+
+**Contrato:** [`contracts/simulation-api.yaml`](../contracts/simulation-api.yaml) es la fuente de verdad de la API.
+
+---
+
+## 4. Datos
+
+**¿La red es real?**
+Sí. Calles, pistas, sentidos y semáforos vienen de **OpenStreetMap**, para un recorte de ~1,1 × 1,0 km en Providencia (entorno Los Leones / Providencia / Andrés Bello / Nueva Providencia / Suecia / Lota).
+
+**¿Tenemos el mapa de todo Santiago?**
+No, y no hace falta. SUMO simula cada vehículo; una ciudad entera pasaría de ~10 s a horas por corrida y no tenemos demanda para calibrarla. `scripts/build_zone.py --bbox=...` genera otra zona en minutos; lo difícil es calibrar su demanda, no bajar el mapa.
+
+**¿De dónde sale la demanda (cuántos autos y por dónde)?**
+De la capa *"Flujo Vehicular en el Área Metropolitana de Santiago"* (fuente original **SECTRA**, publicada por el **Observatorio de Ciudades UC**). Con esos flujos por calle, la herramienta `routeSampler` de SUMO arma rutas que reproducen los flujos objetivo.
+
+**¿Esos flujos son conteos reales?**
+**No.** Son **estimaciones por capacidad/categoría de la vía** (valores que son casi múltiplos de ~1.111 veh/h por pista). Sirven para repartir la demanda entre ejes principales y secundarios, no para afirmar cuántos autos pasan un martes.
+
+**¿Qué es la "escala 0,6"?**
+Con los flujos SECTRA al 100% la red se satura por completo. Se usa el 60% por **criterio**, no por medición. Hay que decirlo así.
+
+**¿Y los buses?**
+`buses.rou.xml` define 16 buses en 15 minutos; terminan ~10 por réplica. Son pocos: por eso el análisis de la pista bus **no** muestra beneficio para buses (ver §10).
+
+**¿Orígenes y destinos?**
+Estimados (rutas aleatorias ajustadas a los flujos). No usamos la Encuesta Origen-Destino; sería el siguiente paso.
+
+**Licencia:** la capa SECTRA/Observatorio UC es **CC BY-NC 4.0 (no comercial)**. Para una hackathon está bien; para un producto comercial habría que conseguir datos con otra licencia (aforos municipales, UOCT).
+
+**Respuesta corta para el jurado:**
+*"La red es real. La demanda está calibrada con flujos de SECTRA, que son estimaciones de capacidad, no conteos. Por eso no decimos 'esto va a pasar', sino 'bajo la misma demanda, esta alternativa es mejor o peor que la situación actual'. El siguiente paso es calibrar con aforos municipales."*
+
+---
+
+## 5. Simulación (SUMO)
+
+**¿Qué es SUMO?**
+Simulador de tráfico **microscópico** y open source (Eclipse): cada vehículo tiene su ruta, acelera, frena, cambia de pista y espera en los semáforos. Es distinto de los modelos **agregados** (asignación de tráfico tipo BPR/Wardrop, como usa YOLKA), que calculan flujos promedio por tramo.
+
+**¿Qué se simula exactamente?**
+Punta mañana, **15 minutos** (900 s). Las intervenciones se aplican en t=0. Los vehículos **se re-rutean** cada 60 s si su camino empeora: así aparecen los efectos secundarios reales (el tráfico se va por otras calles).
+
+**¿Por qué 3 réplicas?**
+Con la red saturada SUMO es caótico: con una sola semilla, cambiar un semáforo en 1 s movía las métricas ±4% y "empeoraba" calles al azar. Se corre cada escenario con 3 semillas (42, 43, 44) y se promedia. Baseline y propuesta usan **las mismas semillas**, así que son comparables.
+
+**¿Cuánto tarda?**
+~6–10 s por réplica, en paralelo. Los escenarios precargados se calculan al arrancar la API (~25–35 s) y quedan en caché.
+
+**¿Qué son los "teleports" de los logs?**
+Si un vehículo queda atascado más de 120 s, SUMO lo "teletransporta" para no bloquear la red. Hay 40–90 por réplica. Es una limitación conocida de la simulación en red saturada; el análisis viaje a viaje ayuda a que no distorsione la conclusión.
+
+**¿Qué pasa si se recalibra la demanda?**
+Cada run guarda un "fingerprint" (hash de red + demanda). Si cambia, los resultados viejos se invalidan y se vuelve a simular.
+
+---
+
+## 6. Impact Score
+
+**¿Qué es?**
+Un resumen de 0 a 100 para comparar alternativas de un vistazo. **50 = neutro**, >50 mejora, <50 empeora. Lo calcula el backend de forma **determinista**: la IA lo explica, no lo inventa.
+
+**¿Cómo se calcula?**
+Promedio ponderado de la mejora % de cada métrica, cada una acotada a ±20%:
+
+| Métrica | Peso |
+|---|---|
+| Tiempo de viaje promedio | 25% |
+| Demora (tiempo detenido) | 20% |
+| Largo de fila máximo | 15% |
+| Vehículos que completan su viaje | 15% |
+| Emisiones CO₂ | 15% |
+| Viajes pendientes al final | 10% |
+
+Score = 50 + (promedio ponderado) × 2,5. Un ±20% en todas las métricas da 0 o 100.
+
+**Estrellas:** <35 → ★ · 35–44 → ★★ · 45–54 → ★★★ · 55–69 → ★★★★ · ≥70 → ★★★★★
+
+**Complejidad:** según el tipo de medida (catálogo): semáforo y velocidad = baja; pista bus y cierre = media.
+
+**Riesgo (efectos secundarios):** cuenta calles **no intervenidas** que empeoran su congestión en ≥15 puntos. 0–2 → bajo · 3–5 → medio · >5 → alto. Si los viajes pendientes suben más de 15%, el riesgo es alto.
+
+**¿Qué cuenta como "efecto por calle"?**
+Calles con cambio de congestión ≥5 puntos y al menos 30 vehículos (menos que eso es ruido). Se muestran las 20 más afectadas.
+
+**¿Es un número validado?**
+No. Es un **indicador comparativo bajo estos supuestos**. Los pesos son de criterio. Por eso siempre se muestra junto con las métricas originales y los efectos por calle.
+
+**¿Un 54 contra un 48 es una diferencia real?**
+Pequeña. Diferencias de pocos puntos están cerca del ruido de la simulación. Lo robusto es lo grande: un 30 (cierre de Lota) es claramente malo.
+
+---
+
+## 7. Análisis viaje a viaje y paradoja de Simpson
+
+**¿Qué problema corrige?**
+El promedio de la zona solo cuenta los viajes que **terminan**. Si una medida deja autos atascados, esos viajes largos salen del promedio y el promedio puede **mejorar justo porque la medida empeoró las cosas**. Es un sesgo de composición, primo de la paradoja de Simpson.
+
+**¿Cómo lo corregimos?**
+Comparamos **los mismos vehículos** (mismo id y misma semilla) en la situación actual y en la propuesta:
+- **Viajes comparados:** terminan en ambos escenarios.
+- **Viajes perdidos / nuevos:** terminaban antes y ahora no, o al revés.
+- **Cambio medio por viaje**, y qué fracción empeora o mejora más de 15 s y 10%.
+- **Grupos:** autos, buses y "salen de <calle>".
+- **Advertencias automáticas**, por ejemplo: "695 viajes que terminaban en la situación actual ya no alcanzan a terminar."
+
+**¿Por qué no usamos la mediana?**
+Con datos reales la mediana por viaje es 0: la mayoría de los viajes no cambia. Lo informativo es el cambio medio y el balance entre los que empeoran y los que mejoran.
+
+**¿Por qué "perdidos" es neto?**
+Incluso un cambio casi neutro "pierde" ~4% de viajes y "gana" otros tantos por el caos de una red saturada. La advertencia se activa si el **neto** (perdidos − nuevos) supera el 5%.
+
+**Ejemplo real para explicar Simpson en la demo:**
+En el cierre de pista en Lota, **el CO₂ "mejora" 4,5%**. ¿Cerrar una pista contamina menos? No: **232 vehículos menos alcanzan a completar su viaje** en los 15 minutos, y las emisiones se cuentan por viaje terminado. Es exactamente el tipo de promedio engañoso que el análisis viaje a viaje desarma.
+
+### Mensaje para la presentación: "los promedios mienten"
+
+**Rol en el pitch:** argumento de **credibilidad**, no eje principal. El eje sigue siendo *"el problema no se resuelve, se mueve"*. Esto responde la pregunta implícita *"¿por qué confiar en sus números?"* y nos diferencia: ninguno de los referentes del benchmark (§12) compara los mismos vehículos; todos muestran promedios antes/después.
+
+**Frase:** *"Los promedios mienten; nosotros seguimos a cada vehículo."* Nombrar "paradoja de Simpson" una sola vez, como respaldo técnico, no como titular.
+
+**Texto para la demo (20–30 s, justo después de la mala idea):**
+> "Fíjense: el CO₂ mejora. ¿Cerrar una pista contamina menos? No: 232 autos ya no alcanzan a llegar, y lo que no llega no se cuenta. Por eso Swagon compara los mismos vehículos uno a uno: 695 viajes que hoy terminan dejan de terminar, y el 18 % de los viajes empeora."
+
+**Lo que NO hay que decir:**
+- ❌ "Detectamos la paradoja de Simpson en Providencia" como titular. Hay **un** caso de inversión (el 5.º preset, abajo) y es modesto (−1,6 %); el resto es **sesgo de composición** (primo cercano), y así hay que llamarlo si preguntan.
+- ❌ Explicar la estadística en detalle frente a un jurado no técnico. Basta el ejemplo del CO₂.
+
+**Si un jurado técnico pregunta:** *"Simpson es cuando el total muestra una tendencia y los grupos la contraria, porque cambia la composición. En tráfico pasa porque el promedio solo cuenta los viajes que terminan: si una medida atasca autos, salen del promedio. Lo corregimos emparejando cada vehículo consigo mismo (misma semilla, mismo id) y separando por tipo de vehículo y calle de origen."*
+
+**5.º preset, "el promedio engaña" (`preset-providencia-oriente-promedio-engana-holanda`):** casi todo el verde a una fase del semáforo Holanda / Nueva Providencia (8 s vs 90 s) + cierre de una pista en Andrés Bello. SUMO real, 3 réplicas:
+- El tiempo de viaje promedio **baja 1,6 %** (152,5 → 150,0 s), la demora baja, la velocidad sube y el CO₂ baja 7,6 %. **Impact Score 50: "neutro".**
+- Pero los mismos 7.341 vehículos comparados uno a uno demoran **+3,7 s**, **468 viajes netos ya no terminan** y los pendientes suben 14,5 %. Riesgo alto.
+- Por qué: los autos de la fase castigada quedan atrapados en fila; eran viajes largos (~250 s vs ~143 s típico) y salen del promedio.
+- Guion: *"Un tablero tradicional diría 'mejora o empata'. Swagon dice: ojo, 468 personas no llegaron."*
+- Hallazgo de la búsqueda (90 candidatos, confirmados con 6 semillas): cierres, pistas bus y velocidades nunca producen la inversión en esta red; solo un semáforo que deja sin verde a una calle. La mejora del promedio es frágil (−0,9 % a −1,8 % según semillas); el empeoramiento uno a uno se mantiene.
+
+---
+
+## 8. La IA
+
+**¿Qué hace?**
+Traduce una pregunta ("¿qué pasa si cierro esta calle?") a una intervención concreta, explica los resultados en palabras y sugiere alternativas. Usa nuestra API como herramientas.
+
+**¿Qué no hace?**
+No simula, no calcula métricas, no recalcula ni contradice el Impact Score, no decide.
+
+**¿Qué pasa si la IA falla?**
+El backend responde con un resumen determinista armado desde la comparación y lo marca `source: "fallback"`. Si responde la IA: `source: "llm"`.
+
+**¿Puede la IA inventar datos?**
+Las cifras deben salir de `GET /comparison`. Los **supuestos los reemplaza siempre el backend** por la lista oficial de la zona. El ejemplo inicial de César decía "calibrado con Google": es cierto para **su** simulador, pero falso para el nuestro (SECTRA), y el backend lo pisa.
+
+**Contrato acordado con César:**
+`POST /ask` recibe `{question, zone_id, selected_edge_id?, scenario_id?}` y responde `{answer, scenario_id, recommendation{text, scenario_id}, affected_edges[], assumptions[]}`.
+
+**Estado (2026-12-06):** conectado. El servicio de César vive en `ai-service/` (Express + OpenAI gpt-4.1) y expone `POST /ask`, que **lee los números de simulation-api** (comparación, Impact Score, viaje a viaje) y solo redacta. Sin `scenario_id`, traduce la pregunta a una intervención del catálogo (cierre de pista, pista bus, velocidad), la crea y la simula **en simulation-api** (~17 s). La recomendación se valida: solo un preset con mejor score. Fuera del catálogo (p. ej. semáforos) responde 422 y simulation-api muestra el motivo. Su SUMO propio (red y demanda calibrada con Google Routes) sigue en el repo pero **no se usa** en `/ask`. Sin `OPENAI_API_KEY` o con la IA caída, simulation-api responde con su resumen determinista (`source: fallback`). Costo: cada pregunta nueva son 1–2 llamadas a gpt-4.1 (centavos); las repetidas salen de caché.
+
+---
+
+## 9. Informe PDF
+
+**¿Qué es?**
+`GET /api/v1/scenarios/{id}/report` genera un informe de 5 páginas para llevar a una reunión técnica: resumen con Impact Score, mapa de impacto, métricas, efectos por calle, análisis viaje a viaje, explicación con recomendación, y supuestos con un recuadro "Qué NO dice este informe".
+
+**¿Por qué importa?**
+Convierte el prototipo en una herramienta de trabajo: el resultado se puede discutir, cuestionar y archivar. El formato se inspira en un Informe de Mitigación de Impacto Vial (IMIV) — *pendiente confirmar con el mentor si a eso se refería con "informes viales"*.
+
+**Detalles técnicos:** HTML con plantilla Jinja → PDF con WeasyPrint (solo en Docker; en Mac usar `?format=html`). El diseño vive en `simulation-api/app/reports/templates/` y se puede reemplazar sin tocar la lógica.
+
+---
+
+## 10. Escenarios de la demo (números reales, SUMO, 3 réplicas)
+
+| Escenario | Score | Lo que hay que saber |
+|---|---|---|
+| **Cerrar una pista en Lota** ("mala idea") | **30** ★ | Tiempo de viaje +8,1%, demora +16,7%, viajes pendientes +21,6% (1.073 → 1.305). **17 calles no intervenidas** empeoran claramente (Suecia +75 pts, Josué Smith Solar +64, Los Leones +41). 695 viajes netos ya no terminan. Riesgo alto. |
+| **Más verde para Andrés Bello en Nueva de Lyon** ("alternativa") | **54** ★★★ | Mejora leve: tiempo de viaje −0,3%, −1,3 s por viaje. Es la alternativa que recomienda el sistema frente al cierre. **No venderla como gran mejora.** |
+| **Prioridad a Lota en el cruce con Los Leones** ("trade-off") | **48** ★★★ | Casi neutro en total, pero reparte: los que salen de Santa María pierden +11 s y los de San Sebastián ganan −13,5 s. Sirve para mostrar trade-offs. |
+| **Pista exclusiva bus en Andrés Bello** | **48** ★★★ | Autos +2,2 s por viaje y **los buses no ganan nada (0,0 s, 27 viajes)**. Con la demanda actual este escenario **no** demuestra beneficio al transporte público. Evitarlo o explicarlo como límite de los datos. |
+
+---
+
+## 11. Preguntas difíciles del jurado
+
+**"¿Esto no es solo un mock?"**
+La simulación es SUMO real sobre red OSM, con 3 réplicas; se puede mostrar en los logs y en Swagger. Lo que aún no está conectado es el servicio de IA: lo decimos.
+
+**"¿Por qué confiar en los números si la demanda no es real?"**
+No pedimos confiar en el número absoluto. Comparamos alternativas **bajo la misma demanda**: si cerrar una pista empeora 17 calles con esta demanda, es una alerta razonable para estudiarla antes de ejecutarla. El siguiente paso es calibrar con aforos.
+
+**"¿Qué diferencia hay con Waze o Google Maps?"**
+Ellos describen el tráfico de hoy y rutean a cada conductor. Swagon simula un **cambio que todavía no existe** y su efecto en toda la red.
+
+**"¿Por qué no usar PTV Vissim o Aimsun?"**
+Son las herramientas profesionales, caras y de semanas de modelación experta. Swagon apunta a la primera conversación: comparar varias alternativas en minutos y llegar a la reunión con evidencia, no a reemplazar un estudio formal.
+
+**"¿El Impact Score no es arbitrario?"**
+Sus pesos son de criterio, sí. Por eso es determinista, explicable (cada score trae su "por qué") y siempre va con las métricas originales. Es una ayuda para navegar alternativas, no un veredicto.
+
+**"Las mejoras son muy chicas."**
+Sí, y es honesto: en una zona saturada no hay soluciones mágicas. El valor principal es **detectar malas ideas** y sus costos ocultos antes de gastar en ellas.
+
+**"¿Qué hace la IA que no haga una regla?"**
+Entiende preguntas abiertas, conecta la medida con la calle del mapa y redacta la explicación para una persona no técnica. Pero no toca los números: eso es deliberado para que no "alucine" resultados.
+
+**"¿Escala a toda la ciudad?"**
+No con microsimulación en tiempo de demo, y no es el objetivo: el caso de uso es un corredor o una zona de pocas manzanas, que es donde se toman estas decisiones. Más zonas sí: generar una es automático; calibrarla requiere datos.
+
+**"¿Quién paga por esto?"**
+Municipalidades (reclamos por puntos conflictivos), y quienes deben presentar estudios de impacto vial (inmobiliarias, centros comerciales). Un piloto realista: una zona, un objetivo, 2–4 escenarios, datos acordados con el municipio.
+
+**"¿Por qué el CO₂ mejora si la medida es mala?"**
+Ver §7: menos vehículos completan su viaje. Es justamente lo que nuestro análisis viaje a viaje detecta.
+
+---
+
+## 12. Competencia y referentes
+
+Detalle en el [benchmark](../reports/Benchmark%20Swagon%20digital%20twins.md) (archivo local del equipo).
+
+| Referente | Qué tomar | Diferencia con Swagon |
+|---|---|---|
+| **SENDA Lab** | Flujo mapa → intervención → **informe con trazabilidad** | Su informe se declara ilustrativo y sin calibración |
+| **YOLKA** (Cracovia) | La demo pública más fácil de recorrer | Modelo **agregado** (BPR/Wardrop), no microsimulación |
+| **SIPD-M** | Piloto municipal acotado (3–5 intersecciones, 30–60 días) | Oferta de validación, no herramienta interactiva |
+| **Chattanooga (paper IEEE)** | SUMO + corredor real + mostrar consecuencias desfavorables | Estudio académico, no producto |
+| **PTV Vissim / Aimsun** | Estándar profesional | Caros y lentos de modelar |
+
+**Nuestro espacio:** entre una demo rápida tipo YOLKA y un estudio técnico pesado: comparar escenarios en una zona, ver efectos secundarios y entregar un resultado auditable, con los límites a la vista.
+
+---
+
+## 13. Glosario
+
+- **Baseline / situación actual:** el escenario sin intervenciones, contra el que se compara todo.
+- **Escenario:** conjunto de intervenciones sobre una zona.
+- **Run:** una simulación de un escenario (3 réplicas promediadas).
+- **Edge:** tramo de calle en SUMO (una calle tiene varios edges, uno por sentido y cuadra; por eso una calle puede aparecer repetida).
+- **Congestión (0–100%):** 1 − velocidad media / velocidad máxima del tramo.
+- **Viajes pendientes:** vehículos que siguen en la red al final de los 15 minutos.
+- **Teleport:** vehículo que SUMO mueve por estar atascado >120 s.
+- **Réplica / semilla:** repetición con otra aleatoriedad; promediar reduce el ruido.
+- **SECTRA:** Programa de Vialidad y Transporte Urbano del Estado de Chile; estudios y modelos de transporte.
+- **UOCT:** Unidad Operativa de Control de Tránsito (opera los semáforos de Santiago).
+- **IMIV:** Informe de Mitigación de Impacto Vial (exigido a ciertos proyectos inmobiliarios; lo revisan las municipalidades).
+- **OSM:** OpenStreetMap.
+- **Valhalla:** motor de ruteo open source sobre OSM (rutas, isócronas). Lo evaluamos y **no** lo usamos: usa velocidades fijas, no la congestión simulada.
+
+---
+
+## 14. Levantar y verificar
+
+```bash
+docker compose up --build -d simulation-api        # API + SUMO en :8000
+docker compose logs -f simulation-api              # buscar "engine sumo" y "SUMO run ... seed=42/43/44"
+cd frontend && cp .env.example .env.local          # VITE_USE_MOCK=false, VITE_API_URL=http://localhost:8000/api/v1
+npm install && npm run dev                         # front en :5173
+```
+
+- Swagger: http://localhost:8000/docs
+- Informe de ejemplo: http://localhost:8000/api/v1/scenarios/preset-providencia-oriente-mala-idea-cierre-lota/report
+- Con IA (cuando exista o con la simulada): `AI_SERVICE_URL=http://host.docker.internal:8001 docker compose up -d`
+- Colección Postman: `simulation-api/postman/` (local).
+
+---
+
+## 15. Pendientes conocidos
+
+- Servicio de IA de César (contrato acordado, §8).
+- Front: usar `POST /assistant/ask`, mostrar `source`, resaltar `affected_edges`, mostrar `trip_analysis.warnings`, botón "Descargar informe".
+- Diseño final del informe (prompt para Claude Design listo).
+- Pista bus: la demanda tiene muy pocos buses para mostrar beneficio.
+- Confirmar con el mentor qué quiso decir con "informes viales" (¿IMIV?) y "PTRouting" (¿ruteo de transporte público?).
+- Actualizar el product brief: dice "demanda sintética" y "3–5 zonas"; hoy es SECTRA y una zona.

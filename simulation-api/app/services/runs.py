@@ -98,6 +98,7 @@ class RunService:
                 run.progress = 1.0
                 run.metrics = [m.model_dump() for m in output.metrics]
                 run.edge_metrics = [e.model_dump() for e in output.edge_metrics]
+                run.trips = {str(s): t for s, t in output.trips.items()} if output.trips else None
             except SimulationError as exc:
                 log.warning("Run %s failed: %s", run_id, exc.message)
                 run.status = RunStatus.FAILED

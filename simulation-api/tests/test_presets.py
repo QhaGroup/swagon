@@ -11,7 +11,7 @@ def test_presets_are_loaded_and_simulated_on_startup(client):
     scenarios = client.get(f"{API}/scenarios", params={"zone_id": "demo-centro"}).json()
     presets = {s["id"]: s for s in scenarios if s["is_preset"]}
     assert set(presets) == {PRESET, "preset-demo-centro-semaforo-estado"}  # el inválido se ignora
-    assert presets[PRESET]["interventions"][0]["summary"].startswith("Cierre de pista 0")
+    assert presets[PRESET]["interventions"][0]["summary"].startswith("Cierre de la pista derecha")
     run = wait_done(client, presets[PRESET]["latest_run"]["id"])
     assert run["status"] == "DONE"
     wait_done(client, client.get(f"{API}/scenarios/baseline-demo-centro").json()["latest_run"]["id"])

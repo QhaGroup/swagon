@@ -8,6 +8,8 @@ dependencies = [
     "uvicorn[standard]>=0.32",
     "sqlmodel>=0.0.22",
     "pydantic-settings>=2.6",
+    "jinja2>=3.1",
+    "weasyprint>=63",
 ]
 
 [project.optional-dependencies]

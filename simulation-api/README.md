@@ -95,9 +95,46 @@ docs/
 - **Caché con fingerprint**: cada run guarda un hash de la red + demanda de la zona. Si se recalibra la demanda, los resultados viejos dejan de servirse y la comparación exige baseline y propuesta con la misma versión (si no, `409`).
 - **Réplicas**: cada simulación SUMO corre N semillas en paralelo y se promedia; sin eso, el ruido de la red saturada tapaba el efecto de las intervenciones (detalle en `docs/architecture.md`).
 - **Impact Score determinista** (`services/comparison.py`): la IA lo explica, no lo calcula.
+- **Comparación pareada por viaje** (`trip_analysis`): el promedio de la zona solo cuenta viajes terminados, así que una medida mala (ej. cerrar una pista) puede dejar vehículos atascados y *mejorar* el promedio (paradoja de Simpson / sesgo de composición). Por eso cada run guarda la duración de cada viaje por semilla y la comparación empareja el mismo vehículo en baseline y propuesto: viajes perdidos, mediana, % que empeora/mejora, desglose por autos/buses y calle de origen, y `warnings` deterministas. Es `null` en runs antiguos (el fingerprint cambió, así que se vuelven a simular al arrancar).
 - **Efectos secundarios**: la comparación incluye `edge_impacts` (calles que mejoran/empeoran).
 - **Engine fake determinista**: mismas intervenciones → mismos números. Es el respaldo de la demo.
 - Las zonas `demo-*` ficticias quedaron solo para los tests; la API sirve las zonas reales de `app/data/zones/`.
+
+## Asistente (`POST /api/v1/assistant/ask`)
+
+El frontend envía `{question, zone_id, selected_edge_id?, scenario_id?}`; simulation-api lo reenvía a
+`{APP_AI_SERVICE_URL}/ask` (servicio de IA) y devuelve su respuesta más `source` (`llm` | `fallback`) y `cached`.
+
+- Variables: `APP_AI_SERVICE_URL` (vacío = sin IA) y `APP_AI_TIMEOUT_S` (default 20). En docker compose: `AI_SERVICE_URL`
+  (IA en el host: `http://host.docker.internal:8001`).
+- **Fallback determinista** si la IA no está configurada, tarda, falla o responde algo inválido: con `scenario_id`
+  resume la comparación (score, razones, efectos secundarios, calles afectadas) y sugiere el preset con mejor score;
+  sin `scenario_id` invita a elegir una medida.
+- `assumptions` siempre vienen de `zone.json` (lista canónica de la zona), nunca de la IA.
+- Caché en la tabla `assistant_answers`, solo respuestas `llm`; un nuevo run del escenario la invalida.
+- La ruta es `def` (threadpool) porque la IA vuelve a llamar a esta API mientras esperamos.
+
+Probar el ciclo completo sin la IA real (`scripts/fake_ai_service.py` es un reemplazo temporal):
+
+```bash
+uv run uvicorn scripts.fake_ai_service:app --port 8001      # terminal 1
+APP_AI_SERVICE_URL=http://localhost:8001 uv run uvicorn app.main:app --port 8000   # terminal 2
+curl -s localhost:8000/api/v1/assistant/ask -H 'content-type: application/json' \
+  -d '{"question":"¿Qué pasa?","zone_id":"providencia-oriente","scenario_id":"<id>"}'
+```
+
+## Informe (`GET /api/v1/scenarios/{id}/report?format=pdf|html`)
+
+Informe del escenario contra su baseline (resumen, mapa de impacto, métricas, calles, análisis por viaje, supuestos).
+`html` siempre funciona; `pdf` (default) se renderiza con WeasyPrint desde el mismo HTML y se descarga como
+`swagon-<nombre>.pdf`. Sin las librerías del sistema responde 501 `PDF_UNAVAILABLE`. Baseline -> 422, sin run terminado -> 409.
+
+- **Iterar el diseño**: abrir `http://localhost:8000/api/v1/scenarios/<id>/report?format=html` en el navegador y recargar.
+- **PDF**: en Docker funciona (el Dockerfile instala pango). En el Mac solo con `brew install pango`.
+- **Dónde está**: `app/reports/templates/report.html.j2` + `report.css` (se inlinea al renderizar). El contrato de
+  variables está en el comentario al inicio de la plantilla; el HTML de un diseñador puede reemplazarla mientras
+  use esas variables. Datos en `app/reports/data.py`, mapa SVG en `app/reports/map_svg.py`.
+- La explicación es el resumen determinista del asistente (no llama a la IA externa).
 
 ## Pendiente
 

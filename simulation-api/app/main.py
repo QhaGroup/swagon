@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlmodel import Session
 
 from app.api import api_router
-from app.config import Settings, get_settings
+from app.config import API_VERSION, Settings, get_settings
 from app.db import init_db, make_engine
 from app.engine import build_engine
 from app.errors import register_error_handlers
@@ -36,6 +36,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.db_engine = db_engine
         app.state.zones = zones
         app.state.run_service = run_service
+        app.state.settings = settings
 
         with Session(db_engine) as session:
             ensure_baselines(session, zones)
@@ -50,7 +51,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title="Swagon - Simulation API",
-        version="0.1.0",
+        version=API_VERSION,
         description="Backend de simulación del Digital Twin de movilidad. Contrato: contracts/simulation-api.yaml",
         lifespan=lifespan,
     )

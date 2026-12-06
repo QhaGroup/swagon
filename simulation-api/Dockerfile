@@ -10,6 +10,13 @@ ENV UV_COMPILE_BYTECODE=1 \
 # INSTALL_SUMO=true (default) instala SUMO; false = imagen liviana solo con engine fake.
 ARG INSTALL_SUMO=true
 
+# WeasyPrint (PDF del informe): pango + fuentes. Siempre, también en la imagen liviana.
+# IBM Plex Sans/Mono (OFL) va vendorizada en app/reports/fonts (no existe el paquete fonts-ibm-plex en Debian 13);
+# fonts-dejavu-core queda como respaldo de glifos (▲ ▼ ⚠ ✕ ✓).
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b libharfbuzz-subset0 libfontconfig1 fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
+
 # Librerías del sistema que necesitan los binarios de eclipse-sumo (aunque corra sin GUI).
 RUN if [ "$INSTALL_SUMO" = "true" ]; then \
       apt-get update && apt-get install -y --no-install-recommends \

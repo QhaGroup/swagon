@@ -2,9 +2,11 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 APP_DIR = Path(__file__).parent
+API_VERSION = "0.1.0"
 
 
 class Settings(BaseSettings):
@@ -28,6 +30,27 @@ class Settings(BaseSettings):
     max_parallel_runs: int = 2
     cors_origins: list[str] = ["*"]
     run_baseline_on_startup: bool = True
+    # Servicio de IA (César): POST {ai_service_url}/ask. Sin URL, el asistente responde con el fallback determinista.
+    ai_service_url: str | None = None
+    ai_timeout_s: float = 20
+    # Organización que se muestra en el encabezado del informe (APP_REPORT_ORGANIZATION). Sin valor, el
+    # informe se rotula "Documento de trabajo · no oficial" para que no pase por un documento institucional.
+    report_organization: str | None = None
+
+    @field_validator("report_organization", mode="before")
+    @classmethod
+    def _blank_org_is_none(cls, v):
+        if isinstance(v, str):
+            v = v.strip()
+        return v or None
+
+    @field_validator("ai_service_url", mode="before")
+    @classmethod
+    def _empty_url_is_none(cls, v):
+        # docker-compose pasa APP_AI_SERVICE_URL="" cuando no hay IA configurada
+        if isinstance(v, str):
+            v = v.strip().rstrip("/")
+        return v or None
 
 
 @lru_cache

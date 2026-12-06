@@ -29,6 +29,11 @@ const config = {
         maxSimulations: Number(process.env.AGENT_MAX_SIMULATIONS) || 4,
     },
 
+    // simulation-api (FastAPI): fuente de verdad para POST /ask. En Docker Compose: http://simulation-api:8000/api/v1
+    simulationApi: {
+        url: process.env.SIMULATION_API_URL || 'http://localhost:8000/api/v1',
+    },
+
     paths: {
         root,
         sumo: sumoDir,

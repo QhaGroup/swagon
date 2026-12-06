@@ -165,15 +165,20 @@ def create_scenario(session: Session, zones: ZoneRegistry, req: CreateScenarioRe
     return to_schema(session, row)
 
 
+def lane_label(lane_index: int) -> str:
+    """En SUMO la pista 0 es la de más a la derecha."""
+    return "la pista derecha" if lane_index == 0 else f"la pista {lane_index + 1} desde la derecha"
+
+
 def summarize(iv: Intervention, zone: Zone) -> str:
     match iv:
         case SpeedLimitIntervention(params=p):
             names = sorted({zone.edge_label(e) for e in p.edge_ids})
             return f"Velocidad máxima {p.speed_kmh:g} km/h en {', '.join(names)}"
         case LaneClosureIntervention(params=p):
-            return f"Cierre de pista {p.lane_index} en {zone.edge_label(p.edge_id)}"
+            return f"Cierre de {lane_label(p.lane_index)} en {zone.edge_label(p.edge_id)}"
         case BusLaneIntervention(params=p):
-            return f"Pista exclusiva bus en {zone.edge_label(p.edge_id)} (pista {p.lane_index})"
+            return f"Pista exclusiva bus en {zone.edge_label(p.edge_id)} ({lane_label(p.lane_index)})"
         case TrafficLightTimingIntervention(params=p):
             tls = zone.traffic_lights.get(p.tls_id)
             changes = []

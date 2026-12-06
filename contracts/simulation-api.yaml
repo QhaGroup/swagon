@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Digital Twin Movilidad - Simulation API
-  version: 0.3.0
+  version: 0.5.0
   description: |
     API del backend de simulación (FastAPI + SUMO).
 
@@ -16,6 +16,20 @@ info:
     - `Scenario.is_preset`: escenarios del guion de demo, precargados y simulados al arrancar.
       Listarlos: `GET /scenarios?zone_id=...` y filtrar `is_preset`.
     - `EdgeMetrics.vehicles`.
+
+    **Changelog 0.4.0** (aditivo, no rompe)
+    - `POST /assistant/ask`: pregunta en lenguaje natural; simulation-api la reenvía al servicio de IA y,
+      si no responde, contesta con un fallback determinista (`source: fallback`).
+    - `ZoneInfo.assumptions`: supuestos y procedencia de los datos de la zona.
+    - `Comparison.trip_analysis` (nullable): comparación pareada por viaje (mismos vehículos en baseline y
+      propuesto). Existe por sesgo de composición: los promedios de la zona solo cuentan viajes terminados,
+      así que una medida que deja vehículos atascados puede "mejorar" el promedio (paradoja de Simpson).
+      Incluye viajes perdidos, mediana, desglose por tipo de vehículo / calle de origen y `warnings`.
+      Es `null` en runs antiguos sin registro de viajes.
+
+    **Changelog 0.5.0** (aditivo, no rompe)
+    - `GET /scenarios/{scenario_id}/report?format=pdf|html`: informe del escenario (resumen, mapa de impacto,
+      métricas, calles, análisis por viaje, supuestos). PDF descargable o HTML autocontenido.
 
     **Convenciones**
     - Base path: `/api/v1`
@@ -43,6 +57,7 @@ tags:
   - name: interventions
   - name: scenarios
   - name: runs
+  - name: assistant
 
 paths:
   /zones:
@@ -66,6 +81,9 @@ paths:
                   bbox: [-70.656, -33.446, -70.644, -33.440]
                   center: [-70.650, -33.443]
                   baseline_scenario_id: baseline-demo-centro
+                  assumptions:
+                    - Red vial de OpenStreetMap.
+                    - Orígenes y destinos de los viajes son estimados.
 
   /zones/{zone_id}/map:
     parameters:
@@ -497,6 +515,85 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/RunNotDone" }
 
+  /scenarios/{scenario_id}/report:
+    parameters:
+      - $ref: "#/components/parameters/ScenarioId"
+    get:
+      tags: [scenarios]
+      operationId: getScenarioReport
+      summary: Informe del escenario contra su baseline (PDF o HTML)
+      description: |
+        Mismo contenido que `getComparison` más mapa de impacto, resumen automático (determinista, sin llamar a la IA),
+        recomendación y supuestos de la zona.
+
+        - `format=pdf` (default): `Content-Disposition: attachment; filename="swagon-<nombre-del-escenario>.pdf"`.
+          Si el servidor no tiene las librerías de WeasyPrint responde 501 `PDF_UNAVAILABLE`.
+        - `format=html`: documento autocontenido (CSS inline), siempre disponible.
+        - 422 si el escenario es el baseline (no hay nada que comparar) o `format` es inválido.
+      parameters:
+        - name: format
+          in: query
+          required: false
+          schema: { type: string, enum: [pdf, html], default: pdf }
+      responses:
+        "200":
+          description: Informe
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+            text/html:
+              schema: { type: string }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/RunNotDone" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "501":
+          description: PDF no disponible en este servidor (faltan librerías del sistema); usar `format=html`
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example:
+                error: { code: PDF_UNAVAILABLE, message: "El PDF no está disponible en este servidor. Usa format=html o corre la API en Docker." }
+
+  /assistant/ask:
+    post:
+      tags: [assistant]
+      operationId: askAssistant
+      summary: Pregunta al asistente sobre una medida simulada
+      description: |
+        Reenvía la pregunta al servicio de IA (`POST {AI_SERVICE_URL}/ask`, mismo cuerpo). Si la IA no está
+        configurada, no responde a tiempo o devuelve algo inválido, responde un fallback determinista
+        construido con la comparación del escenario (`source: fallback`). Nunca se cuelga.
+
+        - `assumptions` SIEMPRE son las de la zona (`ZoneInfo.assumptions`), no las que diga la IA.
+        - Solo se cachean respuestas `source: llm` (`cached: true` en un acierto). Un re-run del escenario invalida.
+        - 404 si la zona, el escenario o la calle (`selected_edge_id`) no existen.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssistantQuestion" }
+            example:
+              question: "¿Qué pasa si cierro esta calle?"
+              zone_id: providencia-oriente
+              selected_edge_id: "23350525#0"
+              scenario_id: scn_42
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantAnswer" }
+              example:
+                answer: "«Cierre de pista» obtiene un Impact Score de 38/100. Aumenta la congestión en 3 calles."
+                scenario_id: scn_42
+                recommendation: { text: "Prueba «Pista exclusiva bus»: obtiene 61 puntos frente a 38.", scenario_id: scn_43 }
+                affected_edges: ["23350525#0", "985597180#0"]
+                assumptions: ["Red vial de OpenStreetMap.", "Orígenes y destinos de los viajes son estimados."]
+                source: fallback
+                cached: false
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
 components:
   parameters:
     ZoneId:
@@ -587,6 +684,46 @@ components:
           minItems: 2
           maxItems: 2
         baseline_scenario_id: { type: string }
+        assumptions:
+          type: array
+          items: { type: string }
+          description: Supuestos y procedencia de los datos de la zona (lista canónica)
+
+    AssistantQuestion:
+      type: object
+      required: [question, zone_id]
+      properties:
+        question: { type: string, minLength: 1, maxLength: 1000 }
+        zone_id: { type: string }
+        selected_edge_id: { type: [string, "null"] }
+        scenario_id: { type: [string, "null"] }
+
+    AssistantRecommendation:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string }
+        scenario_id: { type: [string, "null"], description: Escenario sugerido para probar }
+
+    AssistantAnswer:
+      type: object
+      required: [answer, source]
+      properties:
+        answer: { type: string }
+        scenario_id: { type: [string, "null"] }
+        recommendation:
+          oneOf:
+            - { $ref: "#/components/schemas/AssistantRecommendation" }
+            - { type: "null" }
+        affected_edges:
+          type: array
+          items: { type: string }
+        assumptions:
+          type: array
+          items: { type: string }
+          description: Siempre la lista canónica de la zona
+        source: { type: string, enum: [llm, fallback] }
+        cached: { type: boolean }
 
     MapResponse:
       type: object
@@ -958,3 +1095,44 @@ components:
         edge_impacts:
           type: array
           items: { $ref: "#/components/schemas/EdgeImpact" }
+        trip_analysis:
+          description: Comparación pareada por viaje; null si los runs no guardaron viajes.
+          oneOf:
+            - $ref: "#/components/schemas/TripAnalysis"
+            - type: "null"
+
+    TripGroup:
+      type: object
+      required: [key, label, paired_trips, median_delta_s, mean_delta_s, median_delta_pct, share_worse, share_better]
+      properties:
+        key: { type: string, description: "'car', 'bus' o 'street:<nombre>'" }
+        label: { type: string }
+        paired_trips: { type: integer }
+        median_delta_s: { type: number, description: Mediana de (propuesto - base) en segundos; >0 empeora }
+        mean_delta_s: { type: number, description: Promedio de (propuesto - base) en segundos; >0 empeora }
+        median_delta_pct: { type: [number, "null"], description: Mediana del cambio relativo (%) de cada viaje }
+        share_worse: { type: number, minimum: 0, maximum: 1, description: Fracción de viajes que empeoran más de max(15 s, 10%) }
+        share_better: { type: number, minimum: 0, maximum: 1, description: Fracción de viajes que mejoran más de max(15 s, 10%) }
+
+    TripAnalysis:
+      type: object
+      description: |
+        Comparación pareada por vehículo (misma semilla, mismo id). Corrige el sesgo de composición del
+        promedio, que solo cuenta viajes terminados.
+      required: [paired_trips, lost_trips, new_trips, median_delta_s, mean_delta_s, median_delta_pct, share_worse, share_better, groups, warnings]
+      properties:
+        paired_trips: { type: integer, description: Viajes terminados en ambos escenarios }
+        lost_trips: { type: integer, description: Terminaban en baseline y ya no terminan en el propuesto }
+        new_trips: { type: integer, description: No terminaban en baseline y sí en el propuesto }
+        median_delta_s: { type: number }
+        mean_delta_s: { type: number }
+        median_delta_pct: { type: [number, "null"] }
+        share_worse: { type: number, minimum: 0, maximum: 1 }
+        share_better: { type: number, minimum: 0, maximum: 1 }
+        groups:
+          type: array
+          items: { $ref: "#/components/schemas/TripGroup" }
+        warnings:
+          type: array
+          items: { type: string }
+          description: Avisos deterministas en español (promedio engañoso, viajes perdidos, grupos que divergen)

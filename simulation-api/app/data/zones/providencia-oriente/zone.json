@@ -2,7 +2,7 @@
   "id": "providencia-oriente",
   "name": "Providencia Oriente (prueba)",
   "description": "Zona generada desde OpenStreetMap (bbox -70.6120,-33.4240,-70.5995,-33.4160)",
-  "demand_profile": "Punta mañana (demanda sintética, ~4000 autos/h)",
+  "demand_profile": "Punta mañana (flujos SECTRA escalados)",
   "bbox": [
     -70.612,
     -33.424,
@@ -12,5 +12,17 @@
   "center": [
     -70.60575,
     -33.42
+  ],
+  "assumptions": [
+    "Red vial de OpenStreetMap (zona de ~1 km² en Providencia).",
+    "Demanda calibrada con flujos SECTRA, que son estimaciones de capacidad, no conteos observados; escala 0,6 por criterio.",
+    "Orígenes y destinos de los viajes son estimados.",
+    "Punta mañana, 15 minutos simulados, promedio de 3 réplicas SUMO."
+  ],
+  "assumption_limits": [
+    "el número de pistas y los giros permitidos dependen de OSM y pueden no coincidir con la demarcación vigente ni con obras en curso.",
+    "el volumen absoluto de vehículos es incierto; las cifras sirven para comparar escenarios, no para dimensionar.",
+    "las rutas simuladas pueden diferir de las que eligen los conductores reales.",
+    "no representa otros horarios ni la adaptación de los conductores en días o semanas."
   ]
 }
