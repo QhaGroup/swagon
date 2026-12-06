@@ -26,22 +26,22 @@ export type Signal = { id: string; el: HTMLElement }
 
 export function addSignals(m: MlMap, data: MapResponse, onClick: (id: string) => void): Signal[] {
   const lights = data.features.filter((f) => f.properties.kind === 'traffic_light')
-    .map((f) => ({ id: f.properties.id, name: f.properties.name ?? f.properties.id, at: f.geometry.coordinates as [number, number] }))
+    .map((f) => ({ id: f.properties.id, name: f.properties.name ?? f.properties.id, cycle: f.properties.cycle_seconds as number | undefined, at: f.geometry.coordinates as [number, number] }))
     .map((l) => ({ ...l, d: metres(l.at) })).filter((l) => l.d < 360).sort((a, b) => a.d - b.d)
 
-  const head = (id: string, name: string, position: [number, number], green: boolean, small: boolean): Signal => {
+  const head = (id: string, name: string, position: [number, number], green: boolean, small: boolean, cycle?: number): Signal => {
     const el = document.createElement('button')
     el.className = small ? 'signal small' : 'signal'
     el.innerHTML = green ? '<i></i><i></i><i class="on"></i>' : '<i class="on"></i><i></i><i></i>'
     el.setAttribute('aria-label', `Semáforo ${name}`)
-    el.title = `Semáforo ${name}`
+    el.title = `Semáforo ${name}${cycle ? ` · ciclo de ${cycle} s (modelo)` : ''}`
     el.onclick = (e) => { e.stopPropagation(); onClick(id) }
     new Marker({ element: el, anchor: 'bottom' }).setLngLat(position).addTo(m)
     return { id, el }
   }
 
   const main = lights[0] && lights[0].d < 60 ? lights[0] : null
-  const others = lights.filter((l) => l !== main).map((l, i) => head(l.id, l.name, l.at, i % 2 === 0, true))
+  const others = lights.filter((l) => l !== main).map((l, i) => head(l.id, l.name, l.at, i % 2 === 0, true, l.cycle))
   if (!main) return others
 
   const arms = armsOf(data)
@@ -52,5 +52,5 @@ export function addSignals(m: MlMap, data: MapResponse, onClick: (id: string) =>
   m.addSource('crosswalks', { type: 'geojson', data: { type: 'FeatureCollection', features: stripes } })
   m.addLayer({ id: 'crosswalks', type: 'fill', source: 'crosswalks', minzoom: 16, paint: { 'fill-color': '#eef4ff', 'fill-opacity': 0.92 } })
 
-  return [...arms.map((d, i) => head(main.id, main.name, at(d, 19, 9), i % 2 === 1, false)), ...others]
+  return [...arms.map((d, i) => head(main.id, main.name, at(d, 19, 9), i % 2 === 1, false, main.cycle)), ...others]
 }

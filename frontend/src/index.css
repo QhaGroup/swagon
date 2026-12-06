@@ -832,3 +832,71 @@ body:has(.report) .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group{margin-ri
 .hero .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .hero .hint{margin:2px 0 0;font-size:13px;line-height:1.4;color:#9a9aa6;text-align:center}
 .hero .primary{margin-top:6px}
+
+/* Panel de estado: lectura en orden (titular, magnitud, calles) */
+.panel.status .lead-stat{display:flex;flex-direction:column;gap:2px;padding:4px 0 14px}
+.panel.status .lead-stat strong{font:700 52px/1 var(--sw-font-title);letter-spacing:-.04em;color:#fff}
+.panel.status .lead-stat strong small{font-size:24px;font-weight:600;color:#c2c2ca}
+.panel.status .lead-stat span{font-size:16px;font-weight:600;color:#fff;margin-top:4px}
+.panel.status .lead-stat small{font-size:12px;color:var(--mute);margin-top:2px}
+.panel.status .impact{display:flex;flex-direction:column;gap:6px;padding:12px 14px;margin:2px 0 6px;border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:14px;background:rgba(255,255,255,.03)}
+.panel.status .impact.up{border-left-color:var(--good,#4fe0ac)}
+.panel.status .impact p{margin:0;font-size:14px;color:#c2c2ca}.panel.status .impact p strong{font:700 28px/1 var(--sw-font-title);letter-spacing:-.03em;color:#fff;margin-right:4px}
+.panel.status .impact>small{font-size:12px;color:var(--mute);line-height:1.4}
+.panel.status .tally{display:flex;gap:14px;font-size:12px}.tally .good{color:var(--good,#4fe0ac)}.tally .bad{color:var(--bad)}
+.panel .crit{display:flex;flex-direction:column;gap:6px;flex:none;margin-top:4px}
+.panel .crit>small{font-size:12px;color:var(--mute);margin-bottom:2px}
+.panel .crit button{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-left:3px solid var(--sev);border-radius:12px;background:rgba(255,255,255,.03);color:#fff;text-align:left;cursor:pointer}
+.panel .crit button:hover{background:var(--raised)}
+.panel .crit i{font:600 12px/1 var(--sw-font-title);font-style:normal;color:var(--sev);width:14px}
+.panel .crit span{flex:1;display:flex;flex-direction:column;gap:2px;font-size:14px;font-weight:600}.panel .crit span small{font-weight:400;font-size:12px;color:var(--mute)}
+.panel .caveat summary{cursor:pointer;font-size:12px;font-weight:700;color:#ffd08a;list-style:none}.panel .caveat summary::-webkit-details-marker{display:none}
+.panel .caveat summary::before{content:'▸ ';}.panel .caveat[open] summary::before{content:'▾ ';}
+.panel.status .impact.mixed{border-left-color:#ffc45c}.panel.status .impact.mixed p strong{font-size:22px;color:#ffd08a}
+.panel.status .impact.flat{border-left-color:#6b6b78}
+
+/* Marcadores del mapa: MapLibre los posiciona con `transform`, y las propiedades `scale`, `translate` y `rotate`
+   se aplican antes que él, así que multiplicaban la posición (el semáforo se corría ~200 px al pasar el cursor).
+   El efecto de hover va en el contenido, nunca en el marcador. */
+.maplibregl-marker{scale:none!important;translate:none!important;rotate:none!important;animation:none!important}
+.signal:hover:not(:disabled){filter:brightness(1.35);box-shadow:0 0 0 3px rgba(79,232,247,.35),0 0 14px rgba(79,232,247,.5)}
+.signal:hover i{scale:1.3}
+.signal i{transition:scale .15s ease}
+.maplibregl-marker.chip:hover,.maplibregl-marker.balloon:hover{filter:brightness(1.15)}
+
+.map{background:#1b2132}
+/* Acciones siempre a la vista: el cuerpo hace scroll, el pie no */
+.panel.status .foot{flex:none;display:flex;flex-direction:column;gap:10px;padding:12px 18px 16px;border-top:1px solid var(--line);background:rgba(8,8,10,.6)}
+/* Datos de contexto: se ven como texto, no como controles */
+.topbar .pill.info{background:none;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0 6px;color:#c2c2ca;font-weight:500}
+/* Escenarios listos */
+.scenarios{align-items:center}
+.scenarios .lbl{flex:none;display:flex;flex-direction:column;gap:1px;padding:0 6px 0 2px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.scenarios .lbl small{font-size:11px;font-weight:400;letter-spacing:0;text-transform:none;color:#c2c2ca}
+.scenarios button{display:inline-flex;align-items:center;gap:8px}.scenarios button svg{flex:none;color:#8ab4ff}
+.scenarios button[aria-pressed=true] svg{color:#fff}
+
+/* Avisos de cercanía */
+.panel .near{display:flex;gap:8px;align-items:flex-start;margin:0 0 8px;padding:9px 12px;border:1px solid rgba(255,143,177,.4);border-radius:12px;background:rgba(255,143,177,.08);font-size:12px;line-height:1.4;color:var(--text)}
+.panel .near svg{flex:none;margin-top:1px;color:#ff8fb1}.panel .near b{color:#fff}
+.panel .fact.warn{border-color:rgba(255,143,177,.4)}
+.legend{flex-wrap:wrap;max-width:min(560px,60vw);justify-content:center;row-gap:6px}
+.topbar .layers .segmented button{white-space:nowrap;padding:0 12px}
+
+/* Selector de capas de entorno: esquina inferior izquierda, se abre hacia arriba */
+.ctx{position:absolute;left:14px;bottom:20px;z-index:3;transition:left .25s ease}
+.ctx.shifted{left:372px}
+.ctx summary{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:1px solid rgba(255,255,255,.18);border-radius:99px;background:rgba(16,16,18,.9);backdrop-filter:blur(14px);color:#fff;font-size:13px;font-weight:600;cursor:pointer;list-style:none;user-select:none}
+.ctx summary::-webkit-details-marker{display:none}
+.ctx summary:hover{border-color:#8ab4ff}
+.ctx[open] summary{border-color:#8ab4ff}
+.ctx summary b{display:grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#1a68ea;font-size:11px}
+.ctx .menu{position:absolute;left:0;bottom:calc(100% + 10px);width:320px;display:flex;flex-direction:column;gap:2px;padding:14px;border:1px solid rgba(255,255,255,.14);border-radius:18px;background:rgba(14,14,16,.96);backdrop-filter:blur(18px);box-shadow:0 24px 44px -16px rgba(0,0,0,.75)}
+.ctx .menu h3{margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#c2c2ca}
+.ctx .menu label{display:grid!important;grid-template-columns:16px 10px 1fr;align-items:center;justify-items:start;gap:10px;min-height:34px;padding:0 6px;border-radius:10px;font-size:13px;line-height:1.3;text-align:left;color:#ededf1;cursor:pointer}
+.ctx .menu label:hover{background:rgba(255,255,255,.07)}
+.ctx .menu input{accent-color:#1a68ea;width:15px;height:15px;margin:0}
+.ctx .menu label i{width:10px;height:10px;border-radius:50%}
+.ctx .menu small{margin-top:8px;font-size:11px;line-height:1.45;color:#a8a8b3}
+body:has(.report) .ctx{visibility:hidden}
+@media print{.ctx{display:none}}

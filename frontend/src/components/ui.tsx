@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { motion } from 'motion/react'
 import type { Comparison, Schedule } from '../api'
 import { CountUp } from './CountUp'
+import { display, num } from '../format'
 
 export function Segmented<T extends string>({ value, options, onChange, disabled }: { value: T; options: [T, string][]; onChange: (v: T) => void; disabled?: boolean }) {
   const id = useId()
@@ -25,8 +26,8 @@ export function Results({ metrics }: { metrics: Comparison['metrics'] }) {
     <table>
       <thead><tr><th>Indicador</th><th>Base</th><th>Prop.</th><th>Δ %</th></tr></thead>
       <tbody>{metrics.map((m) => <tr key={m.key}>
-        <th scope="row">{m.label}<small>{m.unit} · mejor si {m.better === 'lower' ? 'baja' : 'sube'}</small></th>
-        <td>{n(m.baseline)}</td><td><b>{n(m.proposed)}</b></td>
+        <th scope="row">{m.label}<small>{display(m.baseline, m.unit).unit} · mejor si {m.better === 'lower' ? 'baja' : 'sube'}</small></th>
+        <td>{num(display(m.baseline, m.unit).value)}</td><td><b>{num(display(m.proposed, m.unit).value)}</b></td>
         <td className={m.delta === 0 ? '' : m.improved ? 'good' : 'bad'}>{m.delta_pct == null ? '—' : signed(m.delta_pct)}</td>
       </tr>)}</tbody>
     </table>
