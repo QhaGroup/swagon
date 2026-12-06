@@ -16,9 +16,9 @@ const EFFECT = { improved: '#22d39a', worsened: '#ff4d6a' }
 setWorkerUrl(workerUrl)
 
 export type MapMode = 'traffic' | 'bus'
-type Props = { data: MapResponse; edges: EdgeMetrics[]; selected: string | null; onSelect: (id: string) => void; intervened: string[]; intro: boolean; labels: string[] | null; before: EdgeMetrics[]; mode: MapMode; busFlow: Record<string, number>; effects: Record<string, 'improved' | 'worsened'> | null; focus: string[] | null; aside: boolean }
+type Props = { data: MapResponse; edges: EdgeMetrics[]; selected: string | null; onSelect: (id: string) => void; intervened: string[]; intro: boolean; labels: string[] | null; before: EdgeMetrics[]; mode: MapMode; busFlow: Record<string, number>; effects: Record<string, 'improved' | 'worsened'> | null; focus: string[] | null; aside: boolean; onReady?: () => void }
 
-const toGeo = ({ data, edges, selected, intervened, busFlow, effects }: Omit<Props, 'onSelect' | 'mode' | 'before' | 'intro' | 'labels' | 'focus' | 'aside'>) => ({
+const toGeo = ({ data, edges, selected, intervened, busFlow, effects }: Omit<Props, 'onReady' | 'onSelect' | 'mode' | 'before' | 'intro' | 'labels' | 'focus' | 'aside'>) => ({
   type: 'FeatureCollection' as const,
   features: data.features.map((f) => ({
     ...f,
@@ -52,13 +52,21 @@ export function TrafficMap(props: Props) {
   const latest = useRef(props)
   latest.current = props
   const [ready, setReady] = useState(false)
+  // El lienzo se muestra recién cuando ya dibujó el primer cuadro con teselas: sin destello en blanco.
+  const [painted, setPainted] = useState(false)
   const signals = useRef<Signal[]>([])
 
   useEffect(() => {
-    const m = new MlMap({ container: el.current!, style: 'https://tiles.openfreemap.org/styles/positron', center: zoneCenter(latest.current.data), zoom: 15.4, pitch: 0, bearing: 0, pixelRatio: Math.min(Math.max(window.devicePixelRatio, 1), 1.5), canvasContextAttributes: { antialias: true } })
+    const m = new MlMap({ container: el.current!, style: 'https://tiles.openfreemap.org/styles/positron', center: zoneCenter(latest.current.data), zoom: 15.4, pitch: 0, bearing: 0, pixelRatio: Math.min(Math.max(window.devicePixelRatio, 1), 1.5), canvasContextAttributes: { antialias: true }, attributionControl: false })
     map.current = m
     if (import.meta.env.DEV) Object.assign(window, { __map: m })
     m.addControl(new NavigationControl({ visualizePitch: true }), 'bottom-right')
+    // 'idle' no llega con la animación de la ciudad repintando: se usa la carga inicial, con respaldo por tiempo.
+    const reveal = () => { setPainted(true); latest.current.onReady?.() }
+    // Se revela cuando las teselas ya llegaron: antes se vería el mapa a medio dibujar.
+    let poll = 0
+    m.once('load', () => { poll = window.setInterval(() => { if (m.areTilesLoaded()) { clearInterval(poll); reveal() } }, 150) })
+    const fallback = setTimeout(reveal, 9000)
     m.on('load', () => {
       applyTheme(m)
       m.addSource('net', { type: 'geojson', data: toGeo(latest.current) })
@@ -90,7 +98,7 @@ export function TrafficMap(props: Props) {
       }
       setReady(true)
     })
-    return () => { m.remove(); map.current = null; setReady(false) }
+    return () => { clearTimeout(fallback); clearInterval(poll); m.remove(); map.current = null; setReady(false) }
   }, [])
 
   useEffect(() => {
@@ -222,5 +230,5 @@ export function TrafficMap(props: Props) {
     return () => markers.forEach((x) => x.remove())
   }, [ready, mode, edges, before, busFlow, data, intervened.join(), intro, labels?.join(), effects])
 
-  return <div ref={el} className="map" />
+  return <div ref={el} className={painted ? 'map painted' : 'map'} />
 }

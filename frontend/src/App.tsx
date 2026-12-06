@@ -124,7 +124,7 @@ export default function App() {
     } catch (e) { setAskError((e as Error).message) }
   }
 
-  if (!data) return <main className="center">{error ? <p role="alert">{error}</p> : <div className="loading"><Logo size={48} /><p>Cargando mapa…</p></div>}</main>
+  if (!data) return <MotionConfig reducedMotion="user"><main className="center">{error && <p role="alert">{error}</p>}</main></MotionConfig>
   const feature = data.features.find((f) => f.properties.id === selected)
   // Datos de bus del GTFS: calzan con los ids de calle de la demo, no con los de otro backend.
   const bus = selected ? buses.streets[selected]?.[schedule] : undefined
@@ -206,7 +206,7 @@ export default function App() {
   const labels = result ? [...new Set([...targets, ...impacts.map((e) => e.edge_id)])].slice(0, 4) : [selected ?? worst?.edge_id ?? '']
 
   return <MotionConfig reducedMotion="user"><main>
-    <TrafficMap key={data.zone.id} data={data} edges={edges} selected={selected} onSelect={select} intro={intro} labels={labels}
+    <TrafficMap key={data.zone.id} data={data} onReady={() => document.getElementById('backdrop')?.classList.add('gone')} edges={edges} selected={selected} onSelect={select} intro={intro} labels={labels}
       focus={result ? labels : null} aside={report && !!result}
       intervened={changes.flatMap(({ value }) => value.type === 'SPEED_LIMIT' ? value.params.edge_ids : value.type === 'TRAFFIC_LIGHT_TIMING' ? [value.params.tls_id] : [value.params.edge_id])}
       mode={mode} before={result && view !== 'baseline' ? result.baseline : none} effects={effects}
@@ -277,7 +277,7 @@ export default function App() {
               <p>Exploración preliminar: modelo no calibrado; no reemplaza un estudio ni un IMIV.</p>
               <p>La barra de órdenes se interpreta por reglas (IA aún no conectada).</p>
               {sectra && <p>{sectra}</p>}
-              <p>Buses: {buses.source}. Calles: OpenStreetMap. Semáforo J001311: listado UOCT (2023).</p>
+              <p>Buses: {buses.source}. Calles: OpenStreetMap. Mapa base: OpenFreeMap, © OpenMapTiles, datos de OpenStreetMap. Semáforo J001311: listado UOCT (2023).</p>
               <p>{isMock ? 'Cifras, fases, pistas y velocidades: supuestas.' : `Cifras del backend de simulación. Demanda: ${zone?.demand_profile}.`}</p>
             </details>
           </>}
