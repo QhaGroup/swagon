@@ -19,6 +19,7 @@ export function Loader({ progress, step }: { progress: number; step: number }) {
     </svg>
     <div className="percent"><Counter value={percent} fontSize={46} fontWeight={700} /><span>%</span></div>
     <p>Simulando tu propuesta</p>
+    <small className="muted">Se corren varias réplicas en paralelo: según el equipo, puede tardar varios minutos.</small>
     <div className="bar"><motion.i animate={{ width: `${Math.max(4, percent)}%` }} transition={{ type: 'spring', stiffness: 90, damping: 20 }} /></div>
     <ol>{steps.map((t, i) => <motion.li key={t} className={i < step ? 'done' : i === step ? 'now' : ''} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }}>
       <i>{i < step && <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 18 }}><Icon name="check" size={12} /></motion.span>}</i>{t}

@@ -87,7 +87,7 @@ describe('contenido de cada pestaña', () => {
     expect(getRun).toHaveBeenCalledWith('run_aaaaaaaa1111')
     expect(getRun).toHaveBeenCalledWith('run_bbbbbbbb2222')
     expect(el.querySelector('.dz-facts code')?.textContent).toBe('aaaaaaaa')
-    expect(el.textContent).toContain('duró 64 s')
+    expect(el.textContent).toContain('duró 1,1 min')
     expect(el.textContent).toContain('Aviso uno')
   })
   it('Informe: es el documento completo, con todas las secciones numeradas en orden', async () => {

@@ -14,6 +14,7 @@ import { nearChange, socialImpact, type Service } from './map/social'
 import { MapView, layerName } from './components/MapView'
 import { Legend } from './components/Legend'
 import { usePersisted, usePersistedNumber } from './usePersisted'
+import { Steps } from './components/Steps'
 import { useUiScale } from './useUiScale'
 import { Collapse, Select } from './components/Dropdown'
 import { Dossier, DossierNav, Sources, dossierTabs, type DossierTab } from './components/Dossier'
@@ -225,8 +226,9 @@ export default function App() {
   // El promedio de la zona y las calles se contradicen: no se presenta como ahorro (sesgo de composición).
   const better = impacts.filter((e) => e.effect === 'improved').length, worse = impacts.length - better
   const conflict = !!tm && tm.delta !== 0 && !noisy && (tm.improved ? better === 0 && worse > 0 : worse === 0 && better > 0)
-  const tone = !score || (score.score >= 48 && score.score <= 52) ? '' : score.score > 52 ? 'up' : 'down'
-  const verdict = tone === 'up' ? 'Mejora la zona' : tone === 'down' ? 'Empeora la zona' : 'Sin cambio relevante'
+  // Si el backend dice que el cambio no se distingue del ruido, el veredicto no puede decir que mejora o empeora, sea cual sea el puntaje.
+  const tone = noisy || !score || (score.score >= 48 && score.score <= 52) ? '' : score.score > 52 ? 'up' : 'down'
+  const verdict = noisy ? 'Sin diferencia distinguible' : tone === 'up' ? 'Mejora la zona' : tone === 'down' ? 'Empeora la zona' : 'Sin cambio relevante'
 
   const rivals = result ? history.filter((h) => h.period === result.period) : []
   // El filtro de la pestaña «Calles» también atenúa el resto en el mapa.
@@ -320,6 +322,7 @@ export default function App() {
       <aside className={`panel status${editing ? ' editing' : ''}`} aria-label={editing ? 'Tus cambios' : 'Estado de la zona'}>
         <DrawerGrip width={dw} onChange={setDwPref} onReset={() => setDwPref(null)} max={maxDw} />
         <div className="sheet">
+          <Steps at={result && !busy ? 3 : busy ? 2 : 1} />
           {result && !busy && <DossierNav tab={tab} onTab={setTab} tabs={dossierTabs(!!trip, social.worse.length)} zone={data.zone.name} period={isMock ? schedules.find(([v]) => v === result.period)![1] : (zone?.demand_profile.split(' (')[0] ?? 'Punta mañana')} title={result.title} />}
           <div className="body">
           {busy ? <Loader progress={progress} step={step} /> : result ? <Dossier tab={tab} result={result} zone={zone} zoneName={data.zone.name} periodLabel={isMock ? schedules.find(([v]) => v === result.period)![1] : (zone?.demand_profile.split(' (')[0] ?? 'Punta mañana')}
@@ -350,23 +353,26 @@ export default function App() {
             </div>}
             {error && <p role="alert" className="error">{error}</p>}
           </> : <>
-            <header><span>Hoy</span></header>
-            {!updating && stopped > 0 && <section className="lead-stat"><strong>{stopped}<small> %</small></strong><span>del viaje se pierde detenido</span><small>Promedio de la zona · {display(travel, 's').text} por viaje</small></section>}
+            <header><span>Punto de partida simulado</span></header>
+            <p className="muted">Resultado del modelo con demanda estimada, no una medición en la calle. Sirve para comparar contra tu cambio.</p>
+            {!updating && stopped > 0 && <section className="lead-stat"><strong>{stopped}<small> %</small></strong><span>del viaje simulado transcurre detenido</span><small>Promedio de la zona · {display(travel, 's').text} por viaje</small></section>}
             {updating ? <div className="skeleton" /> : !todayMetrics.length ? <p>Las cifras de la zona aparecen al probar un cambio.</p> : <dl className="figures">
               {todayMetrics.slice(0, 3).map((m) => <div key={m.key}>
                 <dt>{m.label}</dt>
                 <dd><strong><CountUp value={display(m.value, m.unit).value} /></strong> <small>{display(m.value, m.unit).unit}</small></dd>
               </div>)}
             </dl>}
-            {worst && !updating && <div className="crit"><small>Calles críticas · toca una para ver el detalle</small>
+            {worst && !updating && <div className="crit"><small>Mayor congestión simulada · toca una para cambiarla</small>
               {[worst, ...ranking.filter((e) => e !== worst)].slice(0, 3).map((e, k) => <button key={e.edge_id} style={{ ['--sev' as string]: levelOf(e.congestion).color }} onClick={() => select(e.edge_id)}>
                 <i>{k + 1}</i><span>{nameOf(e.edge_id)}<small>{num(e.mean_speed_kmh)} km/h · congestión {Math.round(e.congestion * 100)}%</small></span><Icon name="arrow" size={16} />
               </button>)}
             </div>}
+            {!updating && <div className="next"><b>Siguiente: elige qué cambiar</b><p className="muted">Toca una calle o un semáforo en el mapa, abre «Escenarios» arriba, o escríbelo en la barra de abajo.</p></div>}
             {error && !editing && <p role="alert" className="error">{error}</p>}
             <Collapse title="Origen de los datos y límites"><Sources zone={zone} sectra={sectra} /></Collapse>
           </>}
         </div>
+        {!editing && !result && !busy && worst && !updating && <div className="foot"><button className="primary" onClick={() => select(worst.edge_id)}>Elegir qué cambiar<Icon name="arrow" /></button></div>}
         {editing && <div className="foot"><button className="primary" disabled={!changes.length} onClick={run}>{changes.length ? `Simular (${changes.length})` : 'Elige una medida'}<Icon name="arrow" /></button></div>}
         {result && !busy && <div className="foot">
           <div className="actions"><button className="secondary" onClick={adjust}>Ajustar</button><button className="secondary" onClick={restart}>Nueva</button><button className="primary" onClick={() => setTab('informe')}>Informe</button></div>
@@ -389,7 +395,7 @@ export default function App() {
         note={mode === 'bus' ? 'El grosor de la calle es proporcional a los buses por hora (GTFS DTPM, programado).' : undefined}
         items={effects ? [{ label: 'Mejora', color: '#22d39a' }, { label: 'Empeora', color: '#ff4d6a' }, { label: 'Sin cambio relevante', color: '#8fa3cf' }] : legendOf(layer) ?? levels.map((l) => ({ label: l.label, color: l.color }))} />
       </div>
-      <AnimatePresence>{report && result && <Report zone={data.zone.name} period={isMock ? schedules.find(([v]) => v === result.period)![1] : (zone?.demand_profile.split(' (')[0] ?? 'Punta mañana')} title={result.title} conclusion={conclusion(impacts)} comparison={result.comparison}
+      <AnimatePresence>{report && result && <Report noisy={noisy} zone={data.zone.name} period={isMock ? schedules.find(([v]) => v === result.period)![1] : (zone?.demand_profile.split(' (')[0] ?? 'Punta mañana')} title={result.title} conclusion={conclusion(impacts)} comparison={result.comparison}
         note={isMock ? 'Cifras ficticias de demostración.' : `Cifras del backend de simulación (puede ser un motor simulado). Demanda: ${zone?.demand_profile}. ${sectra} ${warnings.join(' ')}`} onClose={() => setReport(false)} />}</AnimatePresence>
     </>}
   </main></MotionConfig>

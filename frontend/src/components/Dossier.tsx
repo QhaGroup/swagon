@@ -65,7 +65,7 @@ function RunFacts({ baseId, proposedId }: { baseId: string; proposedId: string }
   const rows = [['Situación actual (base)', baseId, runs?.[0]], ['Con tu cambio (propuesta)', proposedId, runs?.[1]]] as const
   return <dl className="dz-facts">{rows.map(([label, id, run]) => <div key={label}>
     <dt>{label}</dt>
-    <dd><code title={id}>{short(id)}</code>{run ? <> · terminó {when(run.finished_at)}{took(run) != null && <> · duró {num(took(run)!, 0)} s</>}</> : ''}</dd>
+    <dd><code title={id}>{short(id)}</code>{run ? <> · terminó {when(run.finished_at)}{took(run) != null && <> · duró {display(took(run)!, 's').text}</>}</> : ''}</dd>
   </div>)}</dl>
 }
 

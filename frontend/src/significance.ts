@@ -23,7 +23,7 @@ export function ciText(low: number | null | undefined, high: number | null | und
   return `IC 95%: ${v(low)} a ${v(high)} ${u.unit}`
 }
 
-/** "8 réplicas · IC 95% · 30 min medidos tras 15 min de calentamiento". Null en runs antiguos. */
+/** "12 réplicas · IC 95% · 30 min medidos tras 15 min de calentamiento". Null en runs antiguos. */
 export function methodText(m: Comparison['method']) {
   if (!m) return null
   const min = (s: number) => display(s, 's').text
