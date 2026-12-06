@@ -7,6 +7,8 @@ import { buses } from '../data/buses'
 import { levelOf, levels } from '../levels'
 import { LIGHT, lineOf } from './geometry'
 import { cityLife } from './cityLife'
+import { paintFor, speedRatio, type Layer } from '../layers'
+import { addContext, setContext, nearSensitive, type Nearby } from './context'
 import { addSignals, type Signal } from './junction'
 import { applyTheme, FOCUS } from './theme'
 import { stopMarker } from '../components/icons'
@@ -16,14 +18,14 @@ const EFFECT = { improved: '#22d39a', worsened: '#ff4d6a' }
 setWorkerUrl(workerUrl)
 
 export type MapMode = 'traffic' | 'bus'
-type Props = { data: MapResponse; edges: EdgeMetrics[]; selected: string | null; onSelect: (id: string) => void; intervened: string[]; intro: boolean; labels: string[] | null; before: EdgeMetrics[]; mode: MapMode; busFlow: Record<string, number>; effects: Record<string, 'improved' | 'worsened'> | null; focus: string[] | null; aside: boolean; onReady?: () => void }
+type Props = { data: MapResponse; edges: EdgeMetrics[]; selected: string | null; onSelect: (id: string) => void; intervened: string[]; intro: boolean; labels: string[] | null; before: EdgeMetrics[]; mode: MapMode; layer: Layer; context: string[]; onNearby?: (n: Nearby[]) => void; busFlow: Record<string, number>; effects: Record<string, 'improved' | 'worsened'> | null; focus: string[] | null; aside: boolean; onReady?: () => void }
 
-const toGeo = ({ data, edges, selected, intervened, busFlow, effects }: Omit<Props, 'onReady' | 'onSelect' | 'mode' | 'before' | 'intro' | 'labels' | 'focus' | 'aside'>) => ({
+const toGeo = ({ data, edges, selected, intervened, busFlow, effects }: Omit<Props, 'onReady' | 'onSelect' | 'mode' | 'layer' | 'context' | 'onNearby' | 'before' | 'intro' | 'labels' | 'focus' | 'aside'>) => ({
   type: 'FeatureCollection' as const,
   features: data.features.map((f) => ({
     ...f,
     geometry: f.properties.kind === 'edge' ? { type: 'LineString' as const, coordinates: lineOf(f) } : f.geometry,
-    properties: { ...f.properties, congestion: edges.find((e) => e.edge_id === f.properties.id)?.congestion ?? -1, selected: f.properties.id === selected, intervened: intervened.includes(f.properties.id), buses: busFlow[f.properties.id] ?? 0, effect: effects?.[f.properties.id] ?? 'same' },
+    properties: { ...f.properties, congestion: edges.find((e) => e.edge_id === f.properties.id)?.congestion ?? -1, selected: f.properties.id === selected, intervened: intervened.includes(f.properties.id), buses: busFlow[f.properties.id] ?? 0, ratio: f.properties.kind === 'edge' ? speedRatio(edges.find((e) => e.edge_id === f.properties.id)?.mean_speed_kmh, Number(f.properties.speed_kmh)) : -1, effect: effects?.[f.properties.id] ?? 'same' },
   })),
 }) as never
 
@@ -84,13 +86,14 @@ export function TrafficMap(props: Props) {
       icon.onload = () => {
         if (map.current !== m) return
         m.addImage('stop', icon, { pixelRatio: 2 })
-        m.addLayer({ id: 'stops', type: 'symbol', source: 'stops', layout: { 'icon-image': 'stop', 'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.55, 18, 1], 'icon-allow-overlap': true } })
+        m.addLayer({ id: 'stops', type: 'symbol', source: 'stops', layout: { visibility: 'none', 'icon-image': 'stop', 'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.55, 18, 1], 'icon-allow-overlap': true } })
       }
       icon.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(stopMarker)}`
       const tip = new Popup({ closeButton: false, offset: 8 })
       m.on('mouseenter', 'stops', (e) => { tip.setLngLat(e.lngLat).setText(`Paradero · ${e.features?.[0]?.properties.name}`).addTo(m) })
       m.on('mouseleave', 'stops', () => { tip.remove() })
       signals.current = addSignals(m, latest.current.data, (id) => latest.current.onSelect(id))
+      addContext(m)
       for (const layer of ['edges']) {
         m.on('click', layer, (e) => { const id = e.features?.[0]?.properties.id; if (id) latest.current.onSelect(String(id)) })
         m.on('mouseenter', layer, () => { m.getCanvas().style.cursor = 'pointer' })
@@ -106,7 +109,7 @@ export function TrafficMap(props: Props) {
   }, [ready, props])
 
   // Vista de tráfico (color = congestión) o de buses (grosor = buses por hora).
-  const { mode, busFlow, edges, before, data, intervened, intro, labels, selected, effects, focus, aside } = props
+  const { mode, layer, context, busFlow, edges, before, data, intervened, intro, labels, selected, effects, focus, aside } = props
 
   // Cámara: acercamiento a lo que se elige y, tras el análisis, a las calles afectadas.
   useEffect(() => {
@@ -160,14 +163,15 @@ export function TrafficMap(props: Props) {
     if (!ready || !m) return
     const byLevel = ['step', ['get', 'congestion'], ACTION, ...levels.flatMap((l) => [l.from, l.color])] as never
     const bus = mode === 'bus'
+    const paint = bus || effects ? null : paintFor(layer)
     // Vista de cambios: solo se encienden las calles que mejoran (verde) o empeoran (rojo).
     const changed = ['match', ['get', 'effect'], 'same', false, true]
     const byEffect = ['match', ['get', 'effect'], 'improved', EFFECT.improved, 'worsened', EFFECT.worsened, '#8fa3cf']
-    m.setPaintProperty('edges', 'line-color', bus ? ACTION : effects ? byEffect as never : byLevel)
+    m.setPaintProperty('edges', 'line-color', bus ? ACTION : effects ? byEffect as never : paint ? paint.color as never : byLevel)
     const dense = data.features.length > 20
-    m.setPaintProperty('edges', 'line-width', bus ? ['interpolate', ['linear'], ['get', 'buses'], 0, 3, 150, 20] as never : dense ? 3.5 : 7)
-    m.setPaintProperty('edge-casing', 'line-width', bus ? ['interpolate', ['linear'], ['get', 'buses'], 0, 7, 150, 25] as never : dense ? 6 : 11)
-    m.setPaintProperty('edge-glow', 'line-opacity', bus || dense ? 0 : 0.35)
+    m.setPaintProperty('edges', 'line-width', bus ? ['interpolate', ['linear'], ['get', 'buses'], 0, 3, 150, 20] as never : paint ? paint.width as never : dense ? 3.5 : 7)
+    m.setPaintProperty('edge-casing', 'line-width', bus ? ['interpolate', ['linear'], ['get', 'buses'], 0, 7, 150, 25] as never : paint ? ['+', paint.width, 4] as never : dense ? 6 : 11)
+    m.setPaintProperty('edge-glow', 'line-opacity', bus || dense || paint ? 0 : 0.35)
     m.setPaintProperty('edge-intervened', 'line-opacity', bus || effects ? 0 : 1)
     m.setPaintProperty('edge-aura', 'line-opacity', effects ? 0 : ['case', ['any', ['get', 'selected'], ['get', 'intervened']], 0.75, 0])
     if (effects && !bus) {
@@ -177,7 +181,22 @@ export function TrafficMap(props: Props) {
       m.setPaintProperty('edge-glow', 'line-width', 30)
       m.setPaintProperty('edge-glow', 'line-opacity', ['case', changed, 0.85, 0] as never)
     } else m.setPaintProperty('edge-glow', 'line-color', byLevel)
-  }, [ready, mode, data, !effects])
+  }, [ready, mode, layer, data, !effects])
+
+  useEffect(() => { if (ready && map.current) setContext(map.current, context) }, [ready, context.join()])
+
+  // Puntos sensibles (colegios, hospitales…) cerca de lo que se cambia: distancia real sobre el mapa cargado.
+  useEffect(() => {
+    const m = map.current
+    if (!ready || !m || !props.onNearby) return
+    const lines = data.features.filter((f) => intervened.includes(f.properties.id)).map((f) => f.properties.kind === 'edge' ? lineOf(f) : [f.geometry.coordinates as number[]])
+    if (!lines.length) { props.onNearby([]); return }
+    const run = () => props.onNearby?.(nearSensitive(m, lines))
+    run()
+    const t = setTimeout(run, 1800)
+    m.once('moveend', run)
+    return () => { clearTimeout(t); m.off('moveend', run) }
+  }, [ready, intervened.join(), data])
 
   useEffect(() => {
     for (const { id, el } of signals.current) el.classList.toggle('active', selected === id || intervened.includes(id))

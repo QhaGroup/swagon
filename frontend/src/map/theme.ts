@@ -3,7 +3,7 @@ import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl'
 import { LIGHT } from './geometry'
 
 export const FOCUS = '#4fe8f7'
-const ground = '#2b3d6b', water = '#1b5686', green = '#0f7276', road = '#5877b0', roadMain = '#6c8cc6', kerb = '#1b2a4d'
+const ground = '#1b2132', water = '#12304a', green = '#124244', road = '#3a4560', roadMain = '#4a5878', kerb = '#0d1019'
 const greens = [
   ['park', ['all']],
   ['landcover', ['match', ['get', 'class'], ['grass', 'wood'], true, false]],
@@ -21,9 +21,9 @@ export function applyTheme(m: MlMap) {
     if (source === 'poi' || source === 'aerodrome_label' || source === 'building' || (source === 'transportation' && layer.type !== 'symbol')) { m.removeLayer(layer.id); continue }
     if (layer.type === 'background') m.setPaintProperty(layer.id, 'background-color', ground)
     else if (layer.type === 'fill') m.setPaintProperty(layer.id, 'fill-color', source === 'water' ? water : ground)
-    else if (layer.type === 'line') m.setPaintProperty(layer.id, 'line-color', source === 'waterway' ? water : '#37508a')
+    else if (layer.type === 'line') m.setPaintProperty(layer.id, 'line-color', source === 'waterway' ? water : '#2c3550')
     else if (layer.type === 'symbol') {
-      m.setPaintProperty(layer.id, 'text-color', '#d3defa')
+      m.setPaintProperty(layer.id, 'text-color', '#c3cbdd')
       m.setPaintProperty(layer.id, 'text-halo-color', kerb)
     }
   }
@@ -38,7 +38,7 @@ export function applyTheme(m: MlMap) {
   m.addLayer({
     id: 'buildings-3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14,
     paint: {
-      'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 12], 0, '#44598c', 40, '#566aa0', 120, '#7487bc'],
+      'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 12], 0, '#2d3550', 40, '#38415f', 120, '#475070'],
       'fill-extrusion-opacity': 0.88, 'fill-extrusion-vertical-gradient': true,
       'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 12], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
     },
@@ -46,7 +46,7 @@ export function applyTheme(m: MlMap) {
   m.addLayer({
     id: 'park-names', type: 'symbol', source: 'openmaptiles', 'source-layer': 'poi', minzoom: 14.5, filter: ['match', ['get', 'class'], ['park', 'garden'], true, false] as never,
     layout: { 'text-field': ['get', 'name'], 'text-size': 13, 'text-font': ['Noto Sans Bold'], 'text-max-width': 9 },
-    paint: { 'text-color': '#b9f3d8', 'text-halo-color': '#0c4f52', 'text-halo-width': 1.6 },
+    paint: { 'text-color': '#b9f3d8', 'text-halo-color': '#0a2a28', 'text-halo-width': 1.6 },
   })
   plantTrees(m)
 }
@@ -67,7 +67,7 @@ function plantTrees(m: MlMap) {
     return [cx + (Math.cos(a) * metres) / 92900, cy + (Math.sin(a) * metres) / 111000]
   })]
   m.addSource('trees', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
-  for (const [id, color] of [['tree-low', '#12898a'], ['tree-top', '#1cab9c']] as const) m.addLayer({
+  for (const [id, color] of [['tree-low', '#14706a'], ['tree-top', '#1b8a7e']] as const) m.addLayer({
     id, type: 'fill-extrusion', source: 'trees', minzoom: 15, filter: ['==', ['get', 'part'], id],
     paint: { 'fill-extrusion-color': color, 'fill-extrusion-height': ['get', 'top'], 'fill-extrusion-base': ['get', 'bottom'] },
   }, 'park-names')
