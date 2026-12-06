@@ -38,6 +38,9 @@ const zoneCenter = (data: MapResponse): [number, number] => {
   return Math.hypot(lon - LIGHT[0], lat - LIGHT[1]) < 0.002 ? LIGHT : [lon, lat]
 }
 
+/** Centro geográfico de un conjunto de puntos (para centrar la cámara sin sumar el padding dos veces). */
+const midpoint = (lons: number[], lats: number[]): [number, number] => [(Math.min(...lons) + Math.max(...lons)) / 2, (Math.min(...lats) + Math.max(...lats)) / 2]
+
 /** Punto a `meters` del extremo de la línea más cercano al semáforo. */
 function along(line: number[][], meters: number): [number, number] {
   const dist = (a: number[], b: number[]) => Math.hypot((a[0] - b[0]) * 92900, (a[1] - b[1]) * 111000)
@@ -164,7 +167,9 @@ export function TrafficMap(props: Props) {
     if (points.length) {
       const lons = points.map((p) => p[0]), lats = points.map((p) => p[1])
       const camera = m.cameraForBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { bearing: -12, padding: { left: wide ? 100 : 20, top: 190, right: right + 100, bottom: 110 } })
-      if (camera) m.flyTo({ center: camera.center, zoom: Math.max(15.8, Math.min(18.1, camera.zoom ?? 17)), pitch: 52, bearing: -12, padding: { ...padding, left: 0 }, duration: 2200, essential: false })
+      // Centro geográfico de las calles, no camera.center: ese ya viene corrido por el padding y flyTo lo aplica
+      // otra vez, lo que llevaba la cámara cientos de metros fuera de la zona (más aún con el mapa inclinado).
+      if (camera) m.flyTo({ center: midpoint(lons, lats), zoom: Math.max(15.8, Math.min(18.1, camera.zoom ?? 17)), pitch: 52, bearing: -12, padding: { ...padding, left: 0 }, duration: 2200, essential: false })
       return
     }
     const f = data.features.find((x) => x.properties.id === selected)
@@ -190,7 +195,7 @@ export function TrafficMap(props: Props) {
     const lons = pts.map((p) => p[0]), lats = pts.map((p) => p[1])
     const cam = m.cameraForBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: { left: 100, top: 150, right: 330, bottom: 230 } })
     // Sin alejarse más de lo legible: si no caben todas, se encuadra la zona y las demás quedan marcadas al desplazarse.
-    if (cam) m.flyTo({ center: cam.center, zoom: Math.max(15.8, Math.min(17, cam.zoom ?? 16)), duration: 1400, essential: false })
+    if (cam) m.flyTo({ center: midpoint(lons, lats), zoom: Math.max(15.8, Math.min(17, cam.zoom ?? 16)), duration: 1400, essential: false })
   }, [ready, mentioned.join()])
 
   // Bienvenida: la ciudad en movimiento detrás de la tarjeta.
