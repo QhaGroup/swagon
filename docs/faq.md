@@ -198,12 +198,17 @@ En el cierre de pista en Lota, **el CO₂ "mejora" 4,5%**. ¿Cerrar una pista co
 > "Fíjense: el CO₂ mejora. ¿Cerrar una pista contamina menos? No: 232 autos ya no alcanzan a llegar, y lo que no llega no se cuenta. Por eso Swagon compara los mismos vehículos uno a uno: 695 viajes que hoy terminan dejan de terminar, y el 18 % de los viajes empeora."
 
 **Lo que NO hay que decir:**
-- ❌ "Detectamos la paradoja de Simpson en Providencia." En los 4 escenarios actuales, cuando el promedio empeora, los viajes uno a uno también empeoran: no hay inversión pura. El caso del CO₂ es **sesgo de composición** (primo cercano), y así hay que llamarlo si preguntan.
+- ❌ "Detectamos la paradoja de Simpson en Providencia" como titular. Hay **un** caso de inversión (el 5.º preset, abajo) y es modesto (−1,6 %); el resto es **sesgo de composición** (primo cercano), y así hay que llamarlo si preguntan.
 - ❌ Explicar la estadística en detalle frente a un jurado no técnico. Basta el ejemplo del CO₂.
 
 **Si un jurado técnico pregunta:** *"Simpson es cuando el total muestra una tendencia y los grupos la contraria, porque cambia la composición. En tráfico pasa porque el promedio solo cuenta los viajes que terminan: si una medida atasca autos, salen del promedio. Lo corregimos emparejando cada vehículo consigo mismo (misma semilla, mismo id) y separando por tipo de vehículo y calle de origen."*
 
-**En curso:** se está buscando una intervención con inversión real (el promedio mejora, pero los viajes uno a uno empeoran) para un 5.º escenario precargado, "el promedio engaña". Si no aparece, el ejemplo del CO₂ basta.
+**5.º preset, "el promedio engaña" (`preset-providencia-oriente-promedio-engana-holanda`):** casi todo el verde a una fase del semáforo Holanda / Nueva Providencia (8 s vs 90 s) + cierre de una pista en Andrés Bello. SUMO real, 3 réplicas:
+- El tiempo de viaje promedio **baja 1,6 %** (152,5 → 150,0 s), la demora baja, la velocidad sube y el CO₂ baja 7,6 %. **Impact Score 50: "neutro".**
+- Pero los mismos 7.341 vehículos comparados uno a uno demoran **+3,7 s**, **468 viajes netos ya no terminan** y los pendientes suben 14,5 %. Riesgo alto.
+- Por qué: los autos de la fase castigada quedan atrapados en fila; eran viajes largos (~250 s vs ~143 s típico) y salen del promedio.
+- Guion: *"Un tablero tradicional diría 'mejora o empata'. Swagon dice: ojo, 468 personas no llegaron."*
+- Hallazgo de la búsqueda (90 candidatos, confirmados con 6 semillas): cierres, pistas bus y velocidades nunca producen la inversión en esta red; solo un semáforo que deja sin verde a una calle. La mejora del promedio es frágil (−0,9 % a −1,8 % según semillas); el empeoramiento uno a uno se mantiene.
 
 ---
 

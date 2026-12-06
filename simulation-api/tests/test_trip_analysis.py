@@ -83,3 +83,23 @@ def test_comparison_endpoint_includes_trip_analysis(client):
     assert t["median_delta_s"] > 0 and t["share_worse"] > t["share_better"]
     assert {g["key"] for g in t["groups"]} >= {"car"}
     assert t["warnings"] and t["warnings"][0] in cmp["impact_score"]["rationale"]
+
+
+def co2_metrics(co2_improved: bool, done_improved: bool) -> list[ComparisonMetric]:
+    def m(key, improved, delta):
+        return ComparisonMetric(
+            key=key, label=key, unit="u", better="lower", baseline=100, proposed=100 + delta,
+            delta=delta, delta_pct=float(delta), improved=improved,
+        )  # fmt: skip
+
+    return travel_metric(False) + [m("co2_total", co2_improved, -5), m("throughput", done_improved, -40)]
+
+
+def test_co2_composition_warning_when_trips_are_lost(trip_zone, make_trips):
+    base = make_trips(rows(100, 100) + rows(40, 900, prefix="long"))
+    prop = make_trips(rows(100, 150))
+    t = _trip_analysis(trip_zone, base, prop, co2_metrics(co2_improved=True, done_improved=False))
+    assert any(w.startswith("El CO₂ baja 5%") and "40 vehículos menos" in w for w in t.warnings)
+    # sin viajes perdidos netos no hay advertencia de CO₂
+    t = _trip_analysis(trip_zone, make_trips(rows(100, 100)), make_trips(rows(100, 90)), co2_metrics(True, False))
+    assert not any("CO₂" in w for w in t.warnings)

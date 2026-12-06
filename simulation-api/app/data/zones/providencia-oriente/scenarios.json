@@ -72,5 +72,35 @@
         }
       }
     ]
+  },
+  {
+    "slug": "promedio-engana-holanda",
+    "name": "Casi todo el verde a una fase en Holanda con Nueva Providencia",
+    "description": "El tiempo de viaje promedio de la zona baja, pero comparando los mismos vehículos uno a uno empeoran y cientos de viajes ya no terminan: salen de la estadística. Caso «los promedios mienten» (sesgo de composición / paradoja de Simpson).",
+    "interventions": [
+      {
+        "type": "TRAFFIC_LIGHT_TIMING",
+        "params": {
+          "tls_id": "joinedS_1718165396_5496985595",
+          "phase_durations": [
+            {
+              "index": 0,
+              "duration_s": 8.0
+            },
+            {
+              "index": 3,
+              "duration_s": 90.0
+            }
+          ]
+        }
+      },
+      {
+        "type": "LANE_CLOSURE",
+        "params": {
+          "edge_id": "-278424025#1",
+          "lane_index": 0
+        }
+      }
+    ]
   }
 ]

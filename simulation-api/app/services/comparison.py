@@ -200,7 +200,9 @@ def _impact_score(
     for m in ranked[:2]:
         verb = "mejora" if m.improved else "empeora"
         rationale.append(f"{m.label} {verb} {abs(m.delta_pct):g}% ({m.baseline:g} → {m.proposed:g} {m.unit})")
-    for e in secondary[:2]:
+    seen_names: set[str] = set()
+    distinct = [e for e in secondary if (e.name or e.edge_id) not in seen_names and not seen_names.add(e.name or e.edge_id)]
+    for e in distinct[:2]:
         pts = round(e.delta_congestion * 100)
         rationale.append(f"Efecto secundario: aumenta la congestión en {e.name or e.edge_id} (+{pts} pts)")
     improved_streets = [e for e in edges if e.effect == "improved"]
@@ -248,8 +250,7 @@ def _trip_analysis(
 
     overall = _stats(pairs)
     groups = _trip_groups(zone, pairs)
-    travel = next((m for m in metrics if m.key == "avg_travel_time"), None)
-    warnings = _trip_warnings(overall, groups, lost, new, base_done, travel)
+    warnings = _trip_warnings(overall, groups, lost, new, base_done, {m.key: m for m in metrics})
     return TripAnalysis(
         paired_trips=len(pairs),
         lost_trips=lost,
@@ -305,9 +306,10 @@ def _trip_groups(zone: Zone, pairs: list[tuple]) -> list[TripGroup]:
 
 
 def _trip_warnings(
-    overall: dict, groups: list[TripGroup], lost: int, new: int, base_done: int, travel: ComparisonMetric | None
+    overall: dict, groups: list[TripGroup], lost: int, new: int, base_done: int, metrics: dict[str, ComparisonMetric]
 ) -> list[str]:
     warnings = []
+    travel = metrics.get("avg_travel_time")
     balance = overall["share_worse"] - overall["share_better"]
     if travel and travel.improved and (overall["mean_delta_s"] > 0 or balance > SIMPSON_MARGIN):
         warnings.append(
@@ -319,6 +321,13 @@ def _trip_warnings(
     net_lost = lost - new
     if base_done and net_lost / base_done > LOST_TRIPS_WARN:
         warnings.append(f"{net_lost} viajes que terminaban en la situación actual ya no alcanzan a terminar.")
+        # Las métricas totales (CO₂) bajan solo porque menos vehículos recorren la red: sesgo de composición.
+        co2, done = metrics.get("co2_total"), metrics.get("throughput")
+        if co2 and co2.improved and done and not done.improved and co2.delta_pct is not None:
+            warnings.append(
+                f"El CO₂ baja {abs(co2.delta_pct):g}%, pero porque {abs(round(done.delta))} vehículos menos "
+                "completan su viaje, no porque la medida contamine menos."
+            )
     for g in groups:
         g_balance = g.share_worse - g.share_better
         if g_balance >= GROUP_DIVERGENCE_SHARE and balance <= 0:
