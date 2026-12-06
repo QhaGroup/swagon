@@ -105,13 +105,13 @@ export function TrafficMap(props: Props) {
     const m = map.current
     if (!ready || !m || intro) return
     const wide = m.getContainer().clientWidth > 980
-    const right = aside && wide ? 460 : 0
-    const padding = { left: wide ? 480 : 0, top: 60, right, bottom: 0 }
+    const right = wide ? (aside ? 460 : 340) : 0
+    const padding = { left: wide ? 370 : 0, top: 110, right, bottom: 60 }
     const points = data.features.filter((x) => focus?.includes(x.properties.id)).flatMap((x) => [along(lineOf(x), 0), along(lineOf(x), 60), along(lineOf(x), 110)])
     if (points.length) {
       const lons = points.map((p) => p[0]), lats = points.map((p) => p[1])
-      const camera = m.cameraForBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { bearing: -12, padding: { left: wide ? 520 : 20, top: 130, right: right + 90, bottom: 70 } })
-      if (camera) m.flyTo({ center: camera.center, zoom: Math.max(17, Math.min(18.1, (camera.zoom ?? 17) + 0.2)), pitch: 52, bearing: -12, padding, duration: 2200, essential: false })
+      const camera = m.cameraForBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { bearing: -12, padding: { left: wide ? 100 : 20, top: 190, right: right + 100, bottom: 110 } })
+      if (camera) m.flyTo({ center: camera.center, zoom: Math.max(15.8, Math.min(18.1, camera.zoom ?? 17)), pitch: 52, bearing: -12, padding: { ...padding, left: 0 }, duration: 2200, essential: false })
       return
     }
     const f = data.features.find((x) => x.properties.id === selected)
