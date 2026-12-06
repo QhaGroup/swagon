@@ -39,10 +39,19 @@ export default class SimulationApi {
     listScenarios = (zoneId) => this.#request('GET', `/scenarios?zone_id=${encodeURIComponent(zoneId)}`);
     createScenario = (body) => this.#request('POST', '/scenarios', body);
     startRun = (scenarioId) => this.#request('POST', `/scenarios/${encodeURIComponent(scenarioId)}/runs`, {});
+    getZone = (zoneId) => this.#request('GET', `/zones/${encodeURIComponent(zoneId)}`);
+    exploreZone = ({ center, side_m: sideM, name }) => this.#request('POST', '/zones/explore', { center, ...(sideM ? { side_m: sideM } : {}), ...(name ? { name } : {}) });
+    getCity = () => this.#request('GET', '/city');
+    searchStreets = ({ q, comuna, near, limit = 10 }) => {
+        const params = new URLSearchParams({ q, limit: String(limit) });
+        if (comuna) params.set('comuna', comuna);
+        if (near) params.set('near', Array.isArray(near) ? near.join(',') : near);
+        return this.#request('GET', `/streets/search?${params}`);
+    };
     getRun = (runId) => this.#request('GET', `/runs/${encodeURIComponent(runId)}`);
 
     // Espera a que el run termine (DONE) o falle. Un run SUMO con 3 réplicas tarda ~10-30 s.
-    waitRun = async (runId, { timeoutMs = 90_000, everyMs = 1_500 } = {}) => {
+    waitRun = async (runId, { timeoutMs = 80_000, everyMs = 1_500 } = {}) => {
         const until = Date.now() + timeoutMs;
         while (Date.now() < until) {
             const run = await this.getRun(runId);

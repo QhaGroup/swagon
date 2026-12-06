@@ -19,7 +19,8 @@ const EXPLAIN_PROMPT = `Eres el asistente de Swagon, una herramienta municipal q
 Explicas en español de Chile, para alguien que no es experto, el resultado de comparar un escenario propuesto con la situación actual.
 Reglas:
 - Usa SOLO los números del JSON. No inventes cifras, calles ni supuestos.
-- Nombra las calles por su nombre, nunca por su ID.
+- Nombra las calles y comunas por su nombre, nunca por su ID.
+- Si el JSON trae zonaCambiada, aclara en una frase que se evaluó en esa zona.
 - 3 a 5 frases (máximo 110 palabras), texto plano, sin listas ni markdown.
 - Empieza por lo que más importa para decidir: el Impact Score (50 = neutro, menos de 50 empeora) y el efecto principal.
 - Menciona los efectos secundarios (calles no intervenidas que empeoran) si existen.
@@ -36,12 +37,25 @@ const INTERPRET_PROMPT = `Traduces la pregunta de un funcionario municipal a UNA
 - LANE_CLOSURE: cerrar una pista (por defecto la derecha, lane_index 0).
 - BUS_LANE: pista exclusiva bus (solo si la calle lo permite; lane_index 0 = derecha).
 - SPEED_LIMIT: velocidad máxima en km/h (10 a 120).
-Usa la calle seleccionada en el mapa si existe y la pregunta no nombra otra. Si nombra una calle, elige su nombre EXACTO de la lista "calles".
-Si la pregunta pide algo fuera del catálogo (semáforos, cerrar la calle completa, construir), responde type = null y explica por qué en "reason".
-Responde SOLO un JSON: {"type": "LANE_CLOSURE"|"BUS_LANE"|"SPEED_LIMIT"|null, "street_name": string|null, "use_selected_edge": boolean, "speed_kmh": number|null, "reason": string}`;
+Usa la calle seleccionada en el mapa si existe y la pregunta no nombra otra.
+Si la pregunta nombra una calle, devuélvela en "street_name" sin el tipo de vía ("Apoquindo", "Pajaritos", "Vicuña Mackenna"); si coincide con una de la lista "calles" de la zona actual, usa su nombre EXACTO. Si la calle no está en esa lista, igual devuelve el nombre que dijo el usuario: se buscará en toda la ciudad.
+Si menciona una comuna ("en Las Condes", "de Maipú", "frente a la plaza de Ñuñoa") devuélvela en "comuna" con su nombre oficial; si no hay, null. No inventes la comuna ni la calle.
+Si la pregunta pide algo fuera del catálogo (semáforos, cerrar la calle completa, construir), responde type = null y explica por qué en "reason" (español de Chile).
+Responde SOLO un JSON: {"type": "LANE_CLOSURE"|"BUS_LANE"|"SPEED_LIMIT"|null, "street_name": string|null, "comuna": string|null, "use_selected_edge": boolean, "speed_kmh": number|null, "reason": string}`;
+
+const RUN_WAIT_MS = 80_000; // bajo el timeout de simulation-api (90 s)
+const norm = (s) =>
+    String(s || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/^(avenida|avda|av|calle|pasaje|camino)\.?\s+/, '')
+        .trim();
+const CITY_UNAVAILABLE = (e) => e instanceof SimulationApiError && (e.code === 'CITY_NOT_AVAILABLE' || e.status === 404 || e.status === 501);
 
 export default class AskService {
-    constructor({ client = openai, api = new SimulationApi(), model = config.openai.model } = {}) {
+    constructor({ client = openai, api = new SimulationApi(), model = config.openai.model, runWaitMs = RUN_WAIT_MS } = {}) {
+        this.runWaitMs = runWaitMs;
         this.client = client;
         this.api = api;
         this.model = model;
@@ -52,15 +66,20 @@ export default class AskService {
         if (!this.client) return fail(503, 'AGENT_NOT_CONFIGURED', 'Falta OPENAI_API_KEY en ai-service');
         try {
             let id = scenarioId;
+            let effectiveZone = zoneId;
+            let moved = null; // { street, comuna } si la IA cambió de zona
             if (!id) {
                 const created = await this.#createFromQuestion(question, zoneId, selectedEdgeId);
                 if (!created.success) return created;
-                id = created.data;
+                if (created.data.done) return ok(created.data.done); // aclaración, zona en construcción o run en curso
+                ({ scenarioId: id, zoneId: effectiveZone, moved } = created.data);
             }
-            const [comparison, alternatives] = await Promise.all([this.api.getComparison(id), this.#alternatives(zoneId, id)]);
-            const facts = this.#facts(question, comparison, alternatives);
+            const [comparison, alternatives] = await Promise.all([this.api.getComparison(id), this.#alternatives(effectiveZone, id)]);
+            const facts = this.#facts(question, comparison, alternatives, moved);
             const out = await this.#json(EXPLAIN_PROMPT, facts, 600);
-            return ok(this.#validate(out, id, comparison, alternatives));
+            const data = this.#validate(out, id, comparison, alternatives);
+            if (effectiveZone !== zoneId) Object.assign(data, { zone_id: effectiveZone, zone_status: 'READY' });
+            return ok(data);
         } catch (error) {
             if (error instanceof SimulationApiError) return fail(error.status >= 500 ? 502 : error.status, error.code, error.message);
             console.error('⚠️  Ask - Error:', error.message);
@@ -70,9 +89,25 @@ export default class AskService {
 
     // ---------- Pregunta → escenario en simulation-api ----------
 
-    #createFromQuestion = async (question, zoneId, selectedEdgeId) => {
+    // Respuesta que no corre simulación: aclaración, zona en construcción o run que sigue corriendo.
+    #done = (answer, extra = {}) => ({ success: true, data: { done: { answer, scenario_id: null, recommendation: null, affected_edges: [], assumptions: [], zone_id: null, zone_status: null, ...extra } } });
+
+    #mapEdges = async (zoneId) => {
         const map = await this.api.getMap(zoneId);
-        const edges = map.features.filter((f) => f.properties.kind === 'edge').map((f) => f.properties);
+        return map.features.filter((f) => f.properties.kind === 'edge').map((f) => f.properties);
+    };
+
+    // El tramo con más pistas (y que admita pista bus si corresponde).
+    #pick = (edges, type) => edges.filter((e) => type !== 'BUS_LANE' || e.allows_bus_lane).sort((a, b) => b.lanes - a.lanes)[0];
+
+    #createFromQuestion = async (question, zoneId, selectedEdgeId) => {
+        let edges = [];
+        try {
+            edges = await this.#mapEdges(zoneId);
+        } catch (e) {
+            // La zona pedida puede estar en construcción: igual se puede nombrar una calle de otra zona.
+            if (!(e instanceof SimulationApiError) || ![404, 409, 423, 425].includes(e.status)) throw e;
+        }
         const selected = selectedEdgeId ? edges.find((e) => e.id === selectedEdgeId) : null;
         const streets = [...new Set(edges.map((e) => e.name).filter(Boolean))].sort();
 
@@ -87,14 +122,23 @@ export default class AskService {
         );
         if (!intent.type) return fail(422, 'QUESTION_NOT_SUPPORTED', intent.reason || 'No pude traducir la pregunta a una intervención del catálogo');
 
-        // La calle: la seleccionada, o el tramo con más pistas de la calle nombrada.
+        // La calle: la seleccionada, o el tramo con más pistas de la calle nombrada en la zona pedida.
         let edge = intent.use_selected_edge || !intent.street_name ? selected : null;
+        let effectiveZone = zoneId;
+        let moved = null;
         if (!edge && intent.street_name) {
-            edge = edges
-                .filter((e) => e.name === intent.street_name && (intent.type !== 'BUS_LANE' || e.allows_bus_lane))
-                .sort((a, b) => b.lanes - a.lanes)[0];
+            const local = this.#pick(edges.filter((e) => norm(e.name) === norm(intent.street_name)), intent.type);
+            if (local) edge = local;
+            else {
+                const found = await this.#findElsewhere(intent, zoneId);
+                if (found.response) return found.response;
+                if (found.edge) ({ edge, zoneId: effectiveZone, moved } = found);
+            }
         }
-        if (!edge) return fail(422, 'STREET_NOT_FOUND', 'Selecciona una calle en el mapa o nómbrala en la pregunta');
+        if (!edge) {
+            if (!edges.length) return this.#zoneNotReady(zoneId);
+            return fail(422, 'STREET_NOT_FOUND', intent.street_name ? `No encontré la calle «${intent.street_name}» en la zona ni en el índice de la ciudad` : 'Selecciona una calle en el mapa o nómbrala en la pregunta');
+        }
 
         const intervention = {
             LANE_CLOSURE: { type: 'LANE_CLOSURE', params: { edge_id: edge.id, lane_index: 0 } },
@@ -103,10 +147,81 @@ export default class AskService {
         }[intent.type];
         if (!intervention) return fail(422, 'QUESTION_NOT_SUPPORTED', `Intervención no soportada: ${intent.type}`);
 
-        const scenario = await this.api.createScenario({ zone_id: zoneId, name: `Asistente: ${question.slice(0, 80)}`, interventions: [intervention] });
+        const scenario = await this.api.createScenario({ zone_id: effectiveZone, name: `Asistente: ${question.slice(0, 80)}`, interventions: [intervention] });
         const run = await this.api.startRun(scenario.id);
-        await this.api.waitRun(run.id);
-        return ok(scenario.id);
+        try {
+            await this.api.waitRun(run.id, { timeoutMs: this.runWaitMs });
+        } catch (e) {
+            if (e instanceof SimulationApiError && e.code === 'RUN_TIMEOUT') {
+                return this.#done('La simulación sigue corriendo y aún no tengo resultados. Pregunta de nuevo en un momento y la reviso.', {
+                    scenario_id: scenario.id,
+                    ...(effectiveZone !== zoneId ? { zone_id: effectiveZone, zone_status: 'READY' } : {}),
+                });
+            }
+            throw e;
+        }
+        return ok({ scenarioId: scenario.id, zoneId: effectiveZone, moved });
+    };
+
+    #zoneNotReady = async (zoneId) => {
+        try {
+            const zone = await this.api.getZone?.(zoneId);
+            if (zone?.status === 'BUILDING') return this.#done(`La zona «${zone.name}» todavía se está preparando (~2–3 min). Vuelve a preguntar en un momento.`, { zone_id: zone.id, zone_status: 'BUILDING' });
+        } catch {
+            /* se cae al error genérico */
+        }
+        return fail(422, 'STREET_NOT_FOUND', 'Selecciona una calle en el mapa o nómbrala en la pregunta');
+    };
+
+    // Calle que no está en la zona pedida: índice de calles de la ciudad → zona READY, aclaración o zona nueva.
+    #findElsewhere = async (intent, zoneId) => {
+        let results;
+        try {
+            results = await this.api.searchStreets({ q: intent.street_name, comuna: intent.comuna || undefined, limit: 10 });
+        } catch (e) {
+            if (CITY_UNAVAILABLE(e)) return {}; // sin red ciudad: conducta de zona única
+            throw e;
+        }
+        results = Array.isArray(results) ? results : results?.results || [];
+        if (intent.comuna) {
+            const byComuna = results.filter((r) => norm(r.comuna) === norm(intent.comuna));
+            if (byComuna.length) results = byComuna;
+        }
+        const exact = results.filter((r) => norm(r.name) === norm(intent.street_name));
+        const candidates = exact.length ? exact : results;
+        if (!candidates.length) return {};
+
+        const comunas = [...new Set(candidates.map((r) => r.comuna).filter(Boolean))];
+        if (comunas.length > 1 && !intent.comuna) {
+            const lista = comunas.slice(0, 5).join(', ');
+            return { response: this.#done(`Hay más de una «${intent.street_name}» en Santiago: ${lista}. ¿En cuál comuna quieres evaluarla?`) };
+        }
+        const street = candidates[0];
+        const ready = street.zone_ids || [];
+        if (ready.length) {
+            const target = ready.includes(zoneId) ? zoneId : ready[0];
+            const edges = await this.#mapEdges(target);
+            const ids = new Set(street.edge_ids || []);
+            let own = edges.filter((e) => ids.has(e.id));
+            if (!own.length) own = edges.filter((e) => norm(e.name) === norm(street.name));
+            const edge = this.#pick(own, intent.type);
+            if (!edge) return { response: fail(422, 'STREET_NOT_FOUND', `La calle «${street.name}» no admite ${intent.type === 'BUS_LANE' ? 'pista exclusiva para buses' : 'esa intervención'} en la zona disponible`) };
+            return { edge, zoneId: target, moved: target === zoneId ? null : { street: street.name, comuna: street.comuna } };
+        }
+
+        const name = `${street.name} · ${street.comuna}`;
+        let zone;
+        try {
+            zone = await this.api.exploreZone({ center: street.center, name });
+        } catch (e) {
+            if (CITY_UNAVAILABLE(e) && e.code === 'CITY_NOT_AVAILABLE') return {};
+            throw e;
+        }
+        if (zone.status === 'READY') {
+            const edge = this.#pick((await this.#mapEdges(zone.id)).filter((e) => norm(e.name) === norm(street.name)), intent.type);
+            if (edge) return { edge, zoneId: zone.id, moved: { street: street.name, comuna: street.comuna } };
+        }
+        return { response: this.#done(`Estoy preparando la zona ${zone.name || name} (~2–3 min). Vuelve a preguntar en un momento.`, { zone_id: zone.id, zone_status: 'BUILDING' }) };
     };
 
     // ---------- Datos para la explicación ----------
@@ -128,10 +243,11 @@ export default class AskService {
         return scored.filter(Boolean);
     };
 
-    #facts = (question, c, alternatives) => {
+    #facts = (question, c, alternatives, moved = null) => {
         const ta = c.trip_analysis;
         return {
             pregunta: question,
+            ...(moved ? { zonaCambiada: `Se evaluó en una zona alrededor de ${moved.street} (${moved.comuna}), distinta a la que el usuario tenía abierta` } : {}),
             escenario: { name: c.scenario.name, intervenciones: c.scenario.interventions.map((i) => i.summary || i.type) },
             impactScore: {
                 score: c.impact_score.score,
@@ -176,7 +292,7 @@ export default class AskService {
         const alt = rec && alternatives.find((a) => a.scenario_id === rec.scenario_id);
         const recommendation = alt && alt.score > c.impact_score.score && typeof rec.text === 'string' ? { text: rec.text.trim(), scenario_id: alt.scenario_id } : null;
 
-        return { answer, scenario_id: scenarioId, recommendation, affected_edges: affected, assumptions: [] };
+        return { answer, scenario_id: scenarioId, recommendation, affected_edges: affected, assumptions: [], zone_id: null, zone_status: null };
     };
 
     #json = async (system, facts, maxTokens) => {
