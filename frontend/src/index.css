@@ -1162,3 +1162,17 @@ body:has(.report) .deck{visibility:hidden}
    Así los contenedores nunca se pisan ni se salen, sea cual sea el tamaño de ventana o el zoom del navegador. */
 .hud{position:absolute;left:0;top:0;z-index:3;width:calc(100% / var(--ui,1));height:calc(100% / var(--ui,1));transform:scale(var(--ui,1));transform-origin:0 0;pointer-events:none}
 .hud>*{pointer-events:auto}
+
+/* Filtros del mapa: opciones como mosaicos */
+.mv-head{display:flex;align-items:center;justify-content:space-between;margin:0 4px -4px;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#a8a8b3}.mv-head .dd-clear{margin:0;font-size:12px;letter-spacing:0;text-transform:none}
+.cg.tiles{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}
+.cg.tiles>.dd-head,.cg.tiles>.dd-note,.cg.tiles>.cg-hint{grid-column:1/-1}
+.cg.tiles .dd-head{margin:0 2px 2px;align-items:baseline}.cg.tiles .dd-head h3{font-size:13px}.cg.tiles .dd-head span{flex-direction:row;align-items:baseline;gap:8px}.cg.tiles .dd-head small{font-size:11px}
+.cg.tiles .ck{grid-template-columns:22px 1fr;gap:9px;min-height:44px;padding:7px 28px 7px 9px;border-radius:12px}
+.cg.tiles .ck-dot{width:22px;height:22px;border-radius:7px}.cg.tiles .ck-dot::after{width:8px;height:8px;box-shadow:none}
+.cg.tiles .ck-switch,.cg.tiles .ck-radio{display:none}
+.cg.tiles .ck-text b{font-size:12.5px;line-height:1.25}.cg.tiles .ck-text small{display:none}
+.cg.tiles .ck[data-on]::after{content:'✓';position:absolute;right:9px;top:50%;margin-top:-8px;font-size:12px;font-weight:700;line-height:16px;color:var(--c,#8ab4ff)}
+.cg.tiles .ck.choice[data-on]::after{color:#8ab4ff}
+.cg-hint{margin:2px 4px 0;font-size:11.5px;line-height:1.4;color:#a8a8b3}
+.cg.tiles .dd-note{margin-top:4px;padding-top:8px;font-size:11px}
