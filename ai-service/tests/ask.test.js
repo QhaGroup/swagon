@@ -170,3 +170,14 @@ test('alternativas: solo presets de la zona efectiva', async () => {
     assert.deepEqual(asked, ['condes']);
     assert.equal(res.data.recommendation, null);
 });
+
+test('baseline de la zona aún corriendo: responde que siga esperando, sin cifras', async () => {
+    const { SimulationApiError } = await import('../libs/simulationApi.js');
+    const api = fakeApi({ getComparison: async () => { throw new SimulationApiError(409, 'RUN_NOT_DONE', 'Baseline sin terminar'); } });
+    const client = fakeClient({ answer: 'no debería usarse', recommendation: null, affected_edges: [] });
+    const res = await new AskService({ client, api }).ask({ question: '¿Qué pasa?', zone_id: 'z', scenario_id: 'scn_1' });
+    assert.equal(res.success, true);
+    assert.equal(res.data.scenario_id, 'scn_1');
+    assert.match(res.data.answer, /sigue corriendo/);
+    assert.equal(client.calls.length, 0);
+});

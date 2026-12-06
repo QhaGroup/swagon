@@ -74,7 +74,20 @@ export default class AskService {
                 if (created.data.done) return ok(created.data.done); // aclaración, zona en construcción o run en curso
                 ({ scenarioId: id, zoneId: effectiveZone, moved } = created.data);
             }
-            const [comparison, alternatives] = await Promise.all([this.api.getComparison(id), this.#alternatives(effectiveZone, id)]);
+            let comparison;
+            try {
+                comparison = await this.api.getComparison(id);
+            } catch (e) {
+                // Zona recién creada: el baseline puede seguir corriendo aunque el run propuesto ya terminó.
+                if (e instanceof SimulationApiError && e.code === 'RUN_NOT_DONE') {
+                    return ok(this.#done('La simulación de la situación actual de esta zona sigue corriendo. Pregunta de nuevo en un momento y te doy el resultado.', {
+                        scenario_id: id,
+                        ...(effectiveZone !== zoneId ? { zone_id: effectiveZone, zone_status: 'READY' } : {}),
+                    }).data.done);
+                }
+                throw e;
+            }
+            const alternatives = await this.#alternatives(effectiveZone, id);
             const facts = this.#facts(question, comparison, alternatives, moved);
             const out = await this.#json(EXPLAIN_PROMPT, facts, 600);
             const data = this.#validate(out, id, comparison, alternatives);
