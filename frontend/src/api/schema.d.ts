@@ -425,6 +425,8 @@ export interface components {
             name: string;
             description?: string | null;
             is_baseline: boolean;
+            /** @description Escenario precargado del guion de demo (id preset-{zone_id}-{slug}); ya viene simulado */
+            is_preset?: boolean;
             /** @description `baseline-{zone_id}` para escenarios propuestos, null para el baseline */
             baseline_scenario_id?: string | null;
             interventions: components["schemas"]["Intervention"][];

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import Stepper, { Step } from './components/reactbits/Stepper'
-import { api, isMock, waitRun, type Comparison, type EdgeMetrics, type Intervention, type InterventionType, type MapResponse, type Schedule, type Zone } from './api'
+import { api, isMock, waitRun, type Comparison, type EdgeMetrics, type Intervention, type InterventionType, type MapResponse, type Scenario, type Schedule, type Zone } from './api'
 import { TrafficMap, type MapMode } from './map/TrafficMap'
 import { CountUp } from './components/CountUp'
 import { Compare, Impacts, Results, Segmented, schedules } from './components/ui'
@@ -50,6 +50,14 @@ export default function App() {
   const [view, setView] = useState<'baseline' | 'proposed' | 'changes'>('changes')
   const [error, setError] = useState('')
   const [report, setReport] = useState(false)
+  const [presets, setPresets] = useState<Scenario[]>([])
+  useEffect(() => {
+    let live = true
+    setPresets([])
+    // Un backend sin escenarios precargados no debe romper la app.
+    if (zoneId) api.listPresets(zoneId).then((p) => { if (live) setPresets(p) }, () => {})
+    return () => { live = false }
+  }, [zoneId])
   useEffect(() => {
     Promise.all([api.listZones(), api.getCatalog()]).then(([z, c]) => {
       setZones(z); setCatalog(c)
@@ -79,12 +87,13 @@ export default function App() {
   const result = history.find((h) => h.id === shown) ?? null
   const edit = (next: Change[]) => { setChanges(next); setShown(null); setUnderstood(null); setAskError('') }
 
-  async function simulate(measures: Change[], title: string) {
+  /** `saved` es un escenario ya creado en el backend (los del guion). */
+  async function simulate(measures: Change[], title: string, saved?: string) {
     setError(''); setShown(null); setSelected(null); setType(null); setProgress(0); setStep(0)
     try {
       const body = { zone_id: zoneId, name: title.slice(0, 100), interventions: measures.map((c) => c.value) }
       // `schedule` no está en el contrato: solo se usa con datos simulados.
-      const sc = await api.createScenario(isMock ? { ...body, schedule } : body)
+      const sc = saved ? { id: saved } : await api.createScenario(isMock ? { ...body, schedule } : body)
       setStep(1)
       const base = await waitRun((await api.startRun(zone!.baseline_scenario_id)).id, (p) => setProgress(p / 2))
       setStep(2)
@@ -96,6 +105,12 @@ export default function App() {
     } catch (e) {
       setError((e as Error).message)
     } finally { setProgress(null) }
+  }
+
+  function runPreset(p: Scenario) {
+    const list = p.interventions.map((value) => ({ key: crypto.randomUUID(), label: value.summary ?? p.name, value }))
+    setChanges(list); setUnderstood(null); setAskError('')
+    simulate(list, p.name, p.id)
   }
 
   async function ask(text: string) {
@@ -145,6 +160,8 @@ export default function App() {
 
   const rivals = result ? history.filter((h) => h.period === result.period) : []
   const effects = result && view === 'changes' && mode === 'traffic' ? Object.fromEntries(impacts.map((e) => [e.edge_id, e.effect])) : null
+  // La licencia de estos datos exige citar la fuente (ver simulation-api/README.md).
+  const sectra = !isMock && zoneId === 'providencia-oriente' ? 'Demanda de autos repartida según flujos SECTRA, publicados por el Observatorio de Ciudades UC (CC BY-NC 4.0, uso no comercial). Es una estimación, no conteos observados.' : ''
   const hasBus = data.features.some((f) => buses.streets[f.properties.id])
 
   const stage = result ? 2 : busy || feature || changes.length ? 1 : 0
@@ -201,8 +218,9 @@ export default function App() {
         {zones.length < 2 && <span className="eyebrow"><Icon name="pin" size={14} />{data.zone.name}</span>}
         <h1>Prueba un cambio en la calle antes de hacerlo</h1>
         <p>Mira dónde está el problema, elige una medida y compara el resultado.</p>
-        {zones.length > 1 ? <><ol className="journey"><li aria-current="step"><i>1</i>Problema</li><li><i>2</i>Medida</li><li><i>3</i>Resultado</li></ol><ZoneCards zones={zones} onPick={(id) => { setIntro(false); changeZone(id) }} /></> : <><ol><li><Icon name="pin" size={20} />Ubica el problema</li><li><Icon name="road" size={20} />Elige una medida</li><li><Icon name="check" size={20} />Compara</li></ol>
-        <button className="primary" autoFocus onClick={() => setIntro(false)}>Comenzar<Icon name="arrow" /></button></>}
+        <ol className="journey"><li aria-current="step"><i>1</i>Problema</li><li><i>2</i>Medida</li><li><i>3</i>Resultado</li></ol>
+        {zones.length > 1 ? <ZoneCards zones={zones} onPick={(id) => { setIntro(false); changeZone(id) }} />
+          : <button className="primary" autoFocus onClick={() => setIntro(false)}>Comenzar<Icon name="arrow" /></button>}
         {isMock && <small>Versión de demostración: las cifras de tráfico son ficticias.</small>}
       </div></motion.div>
     </motion.div>}</AnimatePresence>
@@ -236,6 +254,12 @@ export default function App() {
               <p>Congestión {Math.round(worst.congestion * 100)}% · espera {worst.waiting_time_s.toLocaleString('es-CL')} s</p>
               <button className="primary" onClick={() => select(worst.edge_id)}>Ver qué puedo cambiar<Icon name="arrow" /></button>
             </section> : <div className="skeleton" />}
+            {presets.length > 0 && <div className="block">
+              <h2>Escenarios preparados</h2>
+              {presets.map((p) => <button key={p.id} className="street preset" onClick={() => runPreset(p)}>
+                <span>{p.name}<small>{p.description}</small></span><Icon name="arrow" />
+              </button>)}
+            </div>}
             <details>
               <summary>Ver otras calles</summary>
               {ranking.slice(0, 6).map((e) => <button key={e.edge_id} className="street" onClick={() => select(e.edge_id)}>
@@ -300,6 +324,7 @@ export default function App() {
             <summary>Origen de los datos y límites</summary>
             <p>Exploración preliminar: modelo no calibrado; no reemplaza un estudio ni un IMIV.</p>
             <p>La pregunta se interpreta por reglas (IA aún no conectada).</p>
+            {sectra && <p>{sectra}</p>}
             <p>Buses: {buses.source}. Calles: OpenStreetMap. Semáforo J001311: listado UOCT (2023).</p>
             <p>{isMock ? 'Cifras, fases, pistas y velocidades: supuestas.' : `Cifras del backend de simulación. Demanda: ${zone?.demand_profile}.`}</p>
           </details>}
@@ -312,7 +337,7 @@ export default function App() {
       </aside>
 
       <AnimatePresence>{report && result && <Report zone={data.zone.name} period={isMock ? schedules.find(([v]) => v === result.period)![1] : 'Punta mañana'} title={result.title} conclusion={conclusion(impacts)} comparison={result.comparison}
-        note={isMock ? 'Cifras ficticias de demostración.' : `Cifras del backend de simulación (puede ser un motor simulado). Demanda: ${zone?.demand_profile}.`} onClose={() => setReport(false)} />}</AnimatePresence>
+        note={isMock ? 'Cifras ficticias de demostración.' : `Cifras del backend de simulación (puede ser un motor simulado). Demanda: ${zone?.demand_profile}. ${sectra}`} onClose={() => setReport(false)} />}</AnimatePresence>
 
       <CommandBar examples={stage === 0 ? examplesFor(data) : []} busy={busy} error={askError || (understood && !busy && !result ? error : '')} understood={understood}
         conclusion={result && result.title === understood ? conclusion(impacts) : null} onAsk={ask} onType={() => setAskError('')} onClose={() => { setUnderstood(null); setAskError('') }}

@@ -165,6 +165,7 @@ const runInfo = (id: string): Run => {
 export const mockApi: Api = {
   listZones: () => wait(zones),
   getMap: (zoneId) => wait(mapOf(zoneId)),
+  listPresets: () => wait([]),
   getCatalog: () => wait([
     { type: 'TRAFFIC_LIGHT_TIMING', label: 'Cambiar ciclo de semáforo', description: 'Modifica la duración de las fases.', target_kind: 'traffic_light', complexity: 'low' },
     { type: 'LANE_CLOSURE', label: 'Cerrar pista', description: 'Cierra una pista al tránsito.', target_kind: 'edge', complexity: 'medium' },
@@ -181,7 +182,7 @@ export const mockApi: Api = {
     ] })
   },
   createScenario: (b) => {
-    const s = { id: `scn_${scenarios.size + 1}`, zone_id: b.zone_id, name: b.name, is_baseline: false, interventions: b.interventions, created_at: new Date().toISOString(), schedule: b.schedule ?? 'morning_peak' }
+    const s = { id: `scn_${scenarios.size + 1}`, zone_id: b.zone_id, name: b.name, is_baseline: false, is_preset: false, interventions: b.interventions, created_at: new Date().toISOString(), schedule: b.schedule ?? 'morning_peak' }
     scenarios.set(s.id, s)
     current = s.schedule
     return wait(s)

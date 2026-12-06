@@ -715,3 +715,9 @@ body:has(.report) :is(.command,.legend,.layers){visibility:hidden}
 .welcome .hero .journey li+li::before{content:'';display:block;border:0;border-radius:0;background:rgba(255,255,255,.18)}
 .welcome .hero .journey li:first-child::before{content:none}
 .welcome .hero .zones .list .speed>span{display:block;flex:none;line-height:1;text-align:right}.welcome .hero .zones .list .speed{flex:none;align-items:flex-end}
+/* Escenarios preparados */
+.panel .street.preset{height:auto;align-items:center;gap:10px;padding:12px 14px;text-align:left}
+.panel .street.preset span{display:flex;flex-direction:column;gap:4px;font-size:14px;line-height:1.3;white-space:normal}
+.panel .street.preset small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:400;line-height:1.45}
+.panel .street.preset svg{flex:none;color:#9cc0ff}
+.welcome .hero .journey+.primary{margin-top:24px}
