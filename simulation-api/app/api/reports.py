@@ -5,7 +5,7 @@ from typing import Literal
 from fastapi import APIRouter, Query
 from fastapi.responses import HTMLResponse, Response
 
-from app.api.deps import SessionDep, ZonesDep
+from app.api.deps import SessionDep, SettingsDep, ZonesDep
 from app.reports.data import build_report_data
 from app.reports.render import render_html, render_pdf
 
@@ -27,9 +27,10 @@ def get_report(
     scenario_id: str,
     session: SessionDep,
     zones: ZonesDep,
+    settings: SettingsDep,
     format: Literal["pdf", "html"] = Query(default="pdf"),
 ) -> Response:
-    data = build_report_data(session, zones, scenario_id)
+    data = build_report_data(session, zones, scenario_id, settings)
     html = render_html(data)
     if format == "html":
         return HTMLResponse(html)

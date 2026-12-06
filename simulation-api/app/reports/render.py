@@ -3,12 +3,14 @@
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader
+from markupsafe import Markup
 
 from app.errors import ApiError
 from app.reports.data import ReportData
 from app.reports.map_svg import COLORS
 
-TEMPLATES = Path(__file__).parent / "templates"
+REPORTS_DIR = Path(__file__).parent
+TEMPLATES = REPORTS_DIR / "templates"
 _env = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=True)
 
 
@@ -37,10 +39,23 @@ def _arrow(value) -> str:
 
 
 def _pct(fraction, decimals: int = 0) -> str:
-    return _num(fraction * 100, decimals) + " %"
+    return _num(fraction * 100, decimals) + "%"
 
 
-_env.filters.update(num=_num, signed=_signed, arrow=_arrow, pct=_pct)
+def _css_string(value: str) -> Markup:
+    """Literal de cadena CSS (para `content:` en los márgenes de página)."""
+    s = str(value).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\A ")
+    return Markup('"' + s.replace("<", "\\3C ") + '"')
+
+
+def _tone(value, better: str = "lower") -> str:
+    """Clase de color de un cambio: 'good' | 'bad' | 'neutral' (0 = neutral)."""
+    if not value:
+        return "neutral"
+    return "good" if (value < 0) == (better == "lower") else "bad"
+
+
+_env.filters.update(num=_num, signed=_signed, arrow=_arrow, pct=_pct, css_string=_css_string, tone=_tone)
 
 
 def render_html(data: ReportData) -> str:
@@ -48,11 +63,12 @@ def render_html(data: ReportData) -> str:
     return _env.get_template("report.html.j2").render(d=data, css=css, colors=COLORS)
 
 
+
 def render_pdf(html: str) -> bytes:
     try:
         from weasyprint import HTML  # import perezoso: necesita pango del sistema
 
-        return HTML(string=html).write_pdf()
+        return HTML(string=html, base_url=str(REPORTS_DIR) + "/").write_pdf()
     except (ImportError, OSError) as exc:  # OSError: libs nativas (pango/gobject) no encontradas
         raise ApiError(
             501,
