@@ -53,14 +53,16 @@ const demos: Record<string, Demo> = {
 const mapOf = (id: string): MapResponse => {
   const d = demos[id]
   return {
-    zone: { id, name: d.name, bbox: d.bbox, center: d.center }, type: 'FeatureCollection',
+    zone: { id, name: d.name, bbox: d.bbox, center: d.center, polygon: rect(d.bbox) }, type: 'FeatureCollection',
     features: [
       ...Object.entries(d.streets).map(([edgeId, s]) => ({ type: 'Feature' as const, geometry: { type: 'LineString' as const, coordinates: s.line }, properties: { kind: 'edge' as const, id: edgeId, name: s.name, lanes: s.lanes, speed_kmh: 50, allows_bus_lane: s.lanes > 1 } })),
       ...Object.entries(d.lights).map(([tls, l]) => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: l.at }, properties: { kind: 'traffic_light' as const, id: tls, name: l.name, cycle_seconds: 90 } })),
     ],
   }
 }
-const zones: Zone[] = Object.entries(demos).map(([id, d]) => ({ id, name: d.name, demand_profile: 'Datos ficticios', bbox: d.bbox, center: d.center, baseline_scenario_id: `baseline-${id}` }))
+/** Polígono de la zona (en la demo ficticia es el rectángulo del bbox, como en Providencia). */
+const rect = ([w, s, e, n]: number[]) => ({ type: 'Polygon' as const, coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] })
+const zones: Zone[] = Object.entries(demos).map(([id, d]) => ({ id, name: d.name, demand_profile: 'Datos ficticios', bbox: d.bbox, center: d.center, polygon: rect(d.bbox), kind: 'curated' as const, status: 'READY' as const, baseline_scenario_id: `baseline-${id}` }))
 const zoneOf = (scenarioId: string, saved?: { zone_id: string }) => saved?.zone_id ?? scenarioId.replace('baseline-', '')
 const scenarios = new Map<string, Scenario & { schedule: Schedule }>()
 const runs = new Map<string, { scenario: string; start: number }>()

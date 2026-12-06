@@ -24,7 +24,6 @@ import type { AssistantState } from './components/Assistant'
 const presetIcon = (type?: string): IconName => type === 'BUS_LANE' ? 'bus' : type === 'TRAFFIC_LIGHT_TIMING' ? 'traffic' : 'road'
 import { caveats, conclusion } from './conclusion'
 import { greens, phaseName } from './components/phases'
-import { ZoneCards } from './components/ZoneCards'
 import { Report } from './components/Report'
 import { CommandBar } from './components/CommandBar'
 import { LIGHT, lineOf, setAnchor } from './map/geometry'
@@ -40,6 +39,8 @@ import { levels, levelOf } from './levels'
 type Change = { key: string; label: string; value: Intervention }
 type Result = { id: string; title: string; period: Schedule; comparison: Comparison; proposed: EdgeMetrics[]; baseline: EdgeMetrics[]; measures: string[] }
 
+/** Zonas que muestra la demo. Si el backend no tiene ninguna de ellas (p. ej. el simulador ficticio), se muestran todas. */
+const DEMO_ZONES = ['providencia-oriente']
 const none: EdgeMetrics[] = []
 const kinds: Record<InterventionType['type'], IconName> = { BUS_LANE: 'bus', LANE_CLOSURE: 'road', SPEED_LIMIT: 'traffic', TRAFFIC_LIGHT_TIMING: 'light' }
 
@@ -85,6 +86,8 @@ export default function App() {
   }, [zoneId])
   useEffect(() => {
     Promise.all([api.listZones(), api.getCatalog()]).then(([z, c]) => {
+      // Por ahora la demo usa solo Providencia / Los Leones: el backend ya trae más zonas, pero no se muestran.
+      const demo = z.filter((x) => DEMO_ZONES.includes(x.id)); if (demo.length) z = demo
       setZones(z); setCatalog(c)
       // Parte por la zona que contiene el cruce de la demo.
       const here = z.find(({ bbox }) => LIGHT[0] >= bbox[0] && LIGHT[1] >= bbox[1] && LIGHT[0] <= bbox[2] && LIGHT[1] <= bbox[3])
@@ -289,8 +292,7 @@ export default function App() {
         <div className="hero">
         <Logo size={64} />
         <h1 className="sr">Swagon: prueba un cambio en la calle antes de hacerlo</h1>
-        {zones.length > 1 ? <ZoneCards zones={zones} onPick={(id) => { setIntro(false); changeZone(id) }} />
-          : <button className="primary" autoFocus onClick={() => setIntro(false)}>Comenzar<Icon name="arrow" /></button>}
+        <button className="primary" autoFocus onClick={() => setIntro(false)}>Comenzar<Icon name="arrow" /></button>
         <p className="hint">Toca una calle, cámbiale algo y mira qué pasa.</p>
         {isMock && <small>Versión de demostración: las cifras de tráfico son ficticias.</small>}
       </div></motion.div>
