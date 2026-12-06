@@ -1,7 +1,8 @@
 """Zonas de la demo (3-5): geometría + elementos intervenibles, desde archivos precalculados.
 
 Cada zona es una carpeta en `zones_dir/<zone_id>/` con:
-- zone.json            metadatos (id, name, description, demand_profile, bbox, center)
+- zone.json            metadatos (id, name, description, demand_profile, bbox, center, polygon opcional:
+                       si falta se deriva del bbox)
 - map.json             GeoJSON FeatureCollection con edges y traffic_lights
 - traffic_lights.json  programa de cada semáforo + edges que controla
 - scenarios.json       (opcional) escenarios precargados del guion de demo
@@ -19,6 +20,13 @@ from app.schemas import TrafficLight, ZoneInfo
 
 def baseline_id(zone_id: str) -> str:
     return f"baseline-{zone_id}"
+
+
+def bbox_polygon(bbox: list[float]) -> dict[str, Any]:
+    """Rectángulo del bbox como GeoJSON Polygon (antihorario, cerrado). Es el borde real de la red SUMO,
+    que build_zone.py recorta por bbox."""
+    w, s, e, n = bbox
+    return {"type": "Polygon", "coordinates": [[[w, s], [e, s], [e, n], [w, n], [w, s]]]}
 
 
 class Zone:
@@ -53,12 +61,14 @@ class Zone:
         return list(self.meta.get("assumption_limits", []))
 
     def info(self) -> ZoneInfo:
-        return ZoneInfo(**{k: v for k, v in self.meta.items() if k != "assumption_limits"}, baseline_scenario_id=self.baseline_scenario_id)
+        meta = {k: v for k, v in self.meta.items() if k != "assumption_limits"}
+        meta["polygon"] = meta.get("polygon") or bbox_polygon(meta["bbox"])
+        return ZoneInfo(**meta, baseline_scenario_id=self.baseline_scenario_id)
 
     def map_response(self) -> dict[str, Any]:
         z = self.info()
         return {
-            "zone": {"id": z.id, "name": z.name, "bbox": z.bbox, "center": z.center},
+            "zone": {"id": z.id, "name": z.name, "bbox": z.bbox, "center": z.center, "polygon": z.polygon.model_dump()},
             **self.geojson,
         }
 

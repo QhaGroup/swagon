@@ -13,6 +13,33 @@
     -70.60575,
     -33.42
   ],
+  "polygon": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          -70.612,
+          -33.424
+        ],
+        [
+          -70.5995,
+          -33.424
+        ],
+        [
+          -70.5995,
+          -33.416
+        ],
+        [
+          -70.612,
+          -33.416
+        ],
+        [
+          -70.612,
+          -33.424
+        ]
+      ]
+    ]
+  },
   "assumptions": [
     "Red vial de OpenStreetMap (zona de ~1 km² en Providencia).",
     "Demanda calibrada con flujos SECTRA, que son estimaciones de capacidad, no conteos observados; escala 0,4 (la demanda más alta que la red sostiene sin colapsar).",

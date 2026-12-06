@@ -42,6 +42,8 @@ Evaluar una alternativa hoy toma semanas (modelar, simular, informar), así que 
 | Ventana: 15 min calentamiento + 30 min medidos + 15 min margen | ✅ Real | `APP_SIM_WARMUP_S`, `APP_SIM_DURATION_S`, `APP_SIM_COOLDOWN_S` |
 | 4 escenarios precargados | ✅ Se simulan al arrancar | `GET /scenarios?zone_id=providencia-oriente` |
 | Comparación + Impact Score + efectos por calle | ✅ | `GET /scenarios/{id}/comparison` |
+| Polígono de la zona (`polygon`) | ✅ Backend (contrato 0.7.0) | `GET /zones`, `GET /zones/{id}/map` |
+| Dibujar un polígono propio y simularlo | ❌ No existe | Las zonas son preconstruidas: **no prometerlo** |
 | Análisis viaje a viaje (`trip_analysis`) | ✅ Backend | Campo en la comparación |
 | Informe PDF/HTML | ✅ Backend (diseño provisorio) | `GET /scenarios/{id}/report` |
 | Puente con la IA (`POST /assistant/ask`) | ✅ Backend, con fallback | Campo `source`: `llm` o `fallback` |
@@ -83,6 +85,9 @@ Front ──POST /assistant/ask──▶ simulation-api ──POST /ask──▶
 
 **¿La red es real?**
 Sí. Calles, pistas, sentidos y semáforos vienen de **OpenStreetMap**, para un recorte de ~1,1 × 1,0 km en Providencia (entorno Los Leones / Providencia / Andrés Bello / Nueva Providencia / Suecia / Lota).
+
+**¿Qué es el polígono de la zona?**
+El área exacta que cubre la simulación (`polygon` en `GET /zones` y en el mapa, GeoJSON). El Impact Score, los intervalos de confianza y el análisis viaje a viaje se calculan sobre **todo** lo que está dentro: el front lo dibuja tal cual y no recorta calles por su cuenta, porque un recorte en pantalla no cambiaría los números. En `providencia-oriente` es un rectángulo, porque la red se recortó así; una forma libre exigiría reconstruir la red y recalibrar, y cambiarían todas las cifras de este FAQ. No se puede dibujar un polígono nuevo y simularlo en vivo: generar y calibrar una zona toma minutos y necesita revisión.
 
 **¿Tenemos el mapa de todo Santiago?**
 No, y no hace falta. SUMO simula cada vehículo; una ciudad entera pasaría de ~10 s a horas por corrida y no tenemos demanda para calibrarla. `scripts/build_zone.py --bbox=...` genera otra zona en minutos; lo difícil es calibrar su demanda, no bajar el mapa.

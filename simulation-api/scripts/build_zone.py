@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from app.engine.sumo_tools import binary, sumo_available, tool  # noqa: E402
+from app.zone import bbox_polygon  # noqa: E402
 
 # Solo calles para autos (formato JSON que espera osmGet --road-types).
 ROAD_TYPES = json.dumps({"highway": [
@@ -249,6 +250,7 @@ def export_zone(net_path: Path, api_dir: Path, zone_id: str, name: str, descript
         "demand_profile": f"Punta mañana (demanda sintética, ~{cars_per_hour} autos/h)",
         "bbox": bbox,
         "center": [round((w + e) / 2, 6), round((s + n) / 2, 6)],
+        "polygon": bbox_polygon(bbox),  # la red se recorta por bbox: ese es el borde real de lo simulado
     }
     api_dir.mkdir(parents=True, exist_ok=True)
     (api_dir / "zone.json").write_text(json.dumps(zone, ensure_ascii=False, indent=2))

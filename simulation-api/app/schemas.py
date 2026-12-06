@@ -86,6 +86,13 @@ class InterventionType(BaseModel):
 # ---------- Zonas ----------
 
 
+class GeoJsonPolygon(BaseModel):
+    type: Literal["Polygon"] = "Polygon"
+    coordinates: list[list[list[float]]] = Field(
+        description="Anillos [lon, lat]; el primero es el borde exterior, cerrado (primer punto = último)"
+    )
+
+
 class ZoneInfo(BaseModel):
     id: str
     name: str
@@ -93,6 +100,9 @@ class ZoneInfo(BaseModel):
     demand_profile: str = Field(description="Perfil de demanda simulado, ej: 'Punta mañana 08:00-09:00'")
     bbox: list[float] = Field(min_length=4, max_length=4, description="[min_lon, min_lat, max_lon, max_lat]")
     center: list[float] = Field(min_length=2, max_length=2, description="[lon, lat]")
+    polygon: GeoJsonPolygon = Field(
+        description="Área exacta que cubre la simulación; todas las métricas, IC y trip_analysis corresponden a esta área"
+    )
     baseline_scenario_id: str
     assumptions: list[str] = Field(
         default_factory=list, description="Supuestos y procedencia de los datos de la zona (lista canónica)"
