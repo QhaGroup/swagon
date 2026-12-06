@@ -25,7 +25,8 @@ section.page-break { break-before: page; }
 .box.warn { border-left-color: #c77d0a; background: #fff8ec; }
 .box.not { border-left-color: var(--bad); background: #fdf2f2; }
 .box ul { margin: 4pt 0 0; padding-left: 14pt; }
-table { width: 100%; border-collapse: collapse; margin: 6pt 0; break-inside: avoid; }
+table { width: 100%; border-collapse: collapse; margin: 6pt 0; }  /* tablas largas se parten por fila (tr), no se saltan página */
+thead { display: table-header-group; }
 th, td { text-align: left; padding: 4pt 6pt; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { font-size: 8pt; text-transform: uppercase; color: var(--muted); }
 td.n, th.n { text-align: right; white-space: nowrap; }

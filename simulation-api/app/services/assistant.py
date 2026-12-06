@@ -117,9 +117,9 @@ def _answer_from_comparison(session: Session, zones: ZoneRegistry, zone: Zone, c
     score = comp.impact_score
     parts = [f"«{comp.scenario.name}» obtiene un Impact Score de {score.score}/100."]
     parts += [r.rstrip(".") + "." for r in score.rationale[:2]]
-    secondary = [e for e in comp.edge_impacts if e.effect == "worsened" and not e.is_intervened]
-    if secondary:
-        parts.append(f"Efectos secundarios: empeora la congestión en {len(secondary)} calle(s) no intervenidas.")
+    # Mismo criterio que el riesgo del Impact Score (worsened_edges), para no contradecir al resumen.
+    if score.worsened_edges:
+        parts.append(f"Efectos secundarios: empeora claramente la congestión en {score.worsened_edges} calle(s) no intervenidas.")
     else:
         parts.append("No se detectan efectos secundarios relevantes en otras calles.")
 

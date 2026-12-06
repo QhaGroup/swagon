@@ -81,9 +81,10 @@
     {% for m in d.comparison.metrics %}
       <tr>
         <td>{{ m.label }} <span class="muted">({{ m.unit }})</span></td>
-        <td class="n">{{ m.baseline|num(1) }}</td>
-        <td class="n">{{ m.proposed|num(1) }}</td>
-        <td class="n">{{ m.delta|arrow }} {{ m.delta|signed(1) }}</td>
+        {% set dec = 0 if m.unit == "veh" else 1 %}
+        <td class="n">{{ m.baseline|num(dec) }}</td>
+        <td class="n">{{ m.proposed|num(dec) }}</td>
+        <td class="n">{{ m.delta|arrow }} {{ m.delta|signed(dec) }}</td>
         <td class="n">{% if m.delta_pct is none %}—{% else %}{{ m.delta_pct|signed(1) }} %{% endif %}</td>
         <td>{% if m.delta == 0 %}Sin cambio{% elif m.improved %}<span class="good">✔ Mejora</span>{% else %}<span class="bad">✖ Empeora</span>{% endif %}</td>
       </tr>
@@ -96,16 +97,14 @@
   <h2>4. Efectos por calle</h2>
   {% if d.comparison.edge_impacts %}
   <table>
-    <thead><tr><th>Calle</th><th>Efecto</th><th class="n">Congestión base</th><th class="n">Congestión propuesta</th><th class="n">Velocidad base (km/h)</th><th class="n">Velocidad propuesta (km/h)</th></tr></thead>
+    <thead><tr><th>Calle</th><th>Efecto</th><th class="n">Congestión</th><th class="n">Velocidad (km/h)</th></tr></thead>
     <tbody>
     {% for e in d.comparison.edge_impacts %}
       <tr>
         <td>{{ e.name or e.edge_id }}{% if e.is_intervened %} <span class="muted">(intervenida)</span>{% else %}{% if e.effect == "worsened" %} <span class="muted">(efecto secundario)</span>{% endif %}{% endif %}</td>
         <td>{% if e.effect == "worsened" %}<span class="bad">▲ Empeora</span>{% else %}<span class="good">▼ Mejora</span>{% endif %}</td>
-        <td class="n">{{ (e.baseline_congestion * 100)|num(0) }} %</td>
-        <td class="n">{{ (e.proposed_congestion * 100)|num(0) }} % ({{ (e.delta_congestion * 100)|signed(0) }} pts)</td>
-        <td class="n">{{ e.baseline_speed_kmh|num(1) }}</td>
-        <td class="n">{{ e.proposed_speed_kmh|num(1) }} ({{ e.delta_speed_kmh|signed(1) }})</td>
+        <td class="n">{{ (e.baseline_congestion * 100)|num(0) }} % → {{ (e.proposed_congestion * 100)|num(0) }} %<br><span class="muted">{{ (e.delta_congestion * 100)|signed(0) }} pts</span></td>
+        <td class="n">{{ e.baseline_speed_kmh|num(1) }} → {{ e.proposed_speed_kmh|num(1) }}<br><span class="muted">{{ e.delta_speed_kmh|signed(1) }}</span></td>
       </tr>
     {% endfor %}
     </tbody>
@@ -125,16 +124,15 @@
     <div class="card"><div class="label">Viajes perdidos</div><div class="value">{{ ta.lost_trips|num }}</div><div class="muted">terminaban en la base y ya no</div></div>
     <div class="card"><div class="label">Viajes nuevos</div><div class="value">{{ ta.new_trips|num }}</div><div class="muted">no terminaban y ahora sí</div></div>
   </div>
-  <p>Cambio medio por viaje: <strong>{{ ta.mean_delta_s|arrow }} {{ ta.mean_delta_s|signed(1) }} s</strong> (mediana {{ ta.median_delta_s|signed(1) }} s; positivo = el viaje demora más).
+  <p>Cambio medio por viaje: <strong>{{ ta.mean_delta_s|arrow }} {{ ta.mean_delta_s|signed(1) }} s</strong> (positivo = el viaje demora más).
      Empeoran <strong>{{ ta.share_worse|pct(1) }}</strong> de los viajes y mejoran <strong>{{ ta.share_better|pct(1) }}</strong> (cambio mayor a 15 s y 10 %).</p>
   {% if ta.groups %}
   <table>
-    <thead><tr><th>Grupo</th><th class="n">Viajes</th><th class="n">Cambio medio (s)</th><th class="n">Cambio mediano %</th><th class="n">Empeoran</th><th class="n">Mejoran</th></tr></thead>
+    <thead><tr><th>Grupo</th><th class="n">Viajes</th><th class="n">Cambio medio (s)</th><th class="n">Empeoran</th><th class="n">Mejoran</th></tr></thead>
     <tbody>
     {% for g in ta.groups %}
       <tr><td>{{ g.label }}</td><td class="n">{{ g.paired_trips|num }}</td>
         <td class="n">{{ g.mean_delta_s|arrow }} {{ g.mean_delta_s|signed(1) }}</td>
-        <td class="n">{% if g.median_delta_pct is none %}—{% else %}{{ g.median_delta_pct|signed(1) }} %{% endif %}</td>
         <td class="n">{{ g.share_worse|pct(1) }}</td><td class="n">{{ g.share_better|pct(1) }}</td></tr>
     {% endfor %}
     </tbody>

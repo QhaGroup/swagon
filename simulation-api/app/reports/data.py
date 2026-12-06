@@ -24,7 +24,7 @@ TYPE_LABELS = {t.type.value: t.label for t in CATALOG}
 
 class ReportIntervention(BaseModel):
     type_label: str  # "Cerrar pista"
-    summary: str  # "Cierre de pista 0 en Av. Providencia"
+    summary: str  # "Cierre de la pista derecha en Av. Providencia"
 
 
 class ReportData(BaseModel):
