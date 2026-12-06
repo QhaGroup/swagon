@@ -313,7 +313,7 @@ export default function App() {
       </div>
 
       {/* Estado de la zona: siempre a la vista, antes y después de un cambio. */}
-      <aside className="panel status" aria-label="Estado de la zona">
+      <aside className={`panel status${editing ? ' editing' : ''}`} aria-label={editing ? 'Tus cambios' : 'Estado de la zona'}>
         <DrawerGrip width={dw} onChange={setDwPref} onReset={() => setDwPref(null)} max={maxDw} />
         <div className="sheet">
           {result && !busy && <DossierNav tab={tab} onTab={setTab} tabs={dossierTabs(!!trip, social.worse.length)} zone={data.zone.name} period={isMock ? schedules.find(([v]) => v === result.period)![1] : (zone?.demand_profile.split(' (')[0] ?? 'Punta mañana')} title={result.title} />}
@@ -321,7 +321,31 @@ export default function App() {
           {busy ? <Loader progress={progress} step={step} /> : result ? <Dossier tab={tab} result={result} zone={zone} zoneName={data.zone.name} periodLabel={isMock ? schedules.find(([v]) => v === result.period)![1] : (zone?.demand_profile.split(' (')[0] ?? 'Punta mañana')}
             verdict={verdict} tone={tone} conflict={conflict} conclusion={conclusion(impacts)} perTrip={perTrip} hours={hours} better={better} worse={worse}
             streetFilter={streetFilter} onFilter={setStreetFilter} view={view} onSelect={select} social={social} servicesTotal={services.length} warnings={warnings} sectra={sectra}
-            rivals={rivals} onPick={setShown} onSuggest={tone !== 'up' ? suggest : null} onPrint={() => setReport(true)} /> : <>
+            rivals={rivals} onPick={setShown} onSuggest={tone !== 'up' ? suggest : null} onPrint={() => setReport(true)} /> : editing ? <>
+            <header>
+              <h2>{feature ? feature.properties.name ?? feature.properties.id : 'Tu propuesta'}</h2>
+              <button className="icon" aria-label="Cerrar editor" onClick={restart}><Icon name="close" /></button>
+            </header>
+            {feature && <>
+              {feature.properties.kind === 'edge' && <p className="fact"><Icon name="road" size={20} /><span><b>{String(feature.properties.lanes)} {feature.properties.lanes === 1 ? 'pista' : 'pistas'} · límite {String(feature.properties.speed_kmh)} km/h</b><small>{feature.properties.allows_bus_lane ? 'Admite pista exclusiva de bus' : 'No admite pista exclusiva de bus'} · datos del modelo</small></span></p>}
+              {feature.properties.kind === 'traffic_light' && feature.properties.cycle_seconds != null && <p className="fact"><Icon name="traffic" size={20} /><span><b>Ciclo de {String(feature.properties.cycle_seconds)} s</b><small>Valor del modelo, no medido en terreno</small></span></p>}
+              {nearby.length > 0 && <p className="fact warn"><Icon name="pin" size={20} /><span><b>Cerca del cambio</b><small>{nearby.map((n) => `${n.name} (${n.kind.toLowerCase()}, a ${n.metres} m)`).join(' · ')}</small></span></p>}
+              {bus && <p className="fact"><Icon name="bus" size={20} /><span><b>{bus.busesPerHour} buses/h</b> en {bus.routes.length} recorridos<small>GTFS DTPM, programado</small></span></p>}
+              <Collapse title="Atajos"><Presets key={selected} zoneId={zoneId} feature={feature} onAdd={(m) => { addAll(m); setType(null) }} /></Collapse>
+              <h2>Ajustar a medida</h2>
+              <div className="options">{options.map((c, i) => <motion.div key={c.type} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .08 + i * .07, type: 'spring', stiffness: 320, damping: 24 }}><SpotlightCard theme="light" spotlightColor="#1668ff" intensity={0.5} borderGlow={0.9} className={c.type === type ? 'option open' : 'option'}>
+                <button aria-expanded={c.type === type} onClick={() => setType(c.type === type ? null : c.type)}><i><Icon name={kinds[c.type] ?? 'road'} size={22} /></i><span>{c.label}<small>{c.description}</small></span></button>
+                <AnimatePresence initial={false}>{c.type === type && <motion.div className="reveal" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 30 }}><div className="form"><Editor key={`${type}-${selected}`} current={changes.find((x) => x.value.type === 'TRAFFIC_LIGHT_TIMING' && x.value.params.tls_id === selected)?.value} zoneId={zoneId} type={c.type} feature={feature} onAdd={add} /></div></motion.div>}</AnimatePresence>
+              </SpotlightCard></motion.div>)}</div>
+              {light && feature.properties.kind === 'edge' && <button className="link" onClick={() => select(light.properties.id)}>O ajustar el semáforo del cruce</button>}
+            </>}
+            {changes.length > 0 && <div className="block">
+              <h2>Tus cambios ({changes.length})</h2>
+              <AnimatePresence mode="popLayout">{changes.map((c) => <motion.div layout className="change" key={c.key} initial={{ opacity: 0, scale: .8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, x: 60 }} transition={{ type: 'spring', stiffness: 400, damping: 26 }}><Icon name={kinds[c.value.type]} size={18} /><span>{c.label}</span><button className="icon" aria-label={`Quitar ${c.label}`} onClick={() => edit(changes.filter((x) => x.key !== c.key))}><Icon name="close" /></button></motion.div>)}</AnimatePresence>
+              <p className="muted">Puedes sumar otra: toca otra calle en el mapa.</p>
+            </div>}
+            {error && <p role="alert" className="error">{error}</p>}
+          </> : <>
             <header><span>Hoy</span></header>
             {!updating && stopped > 0 && <section className="lead-stat"><strong>{stopped}<small> %</small></strong><span>del viaje se pierde detenido</span><small>Promedio de la zona · {display(travel, 's').text} por viaje</small></section>}
             {updating ? <div className="skeleton" /> : !todayMetrics.length ? <p>Las cifras de la zona aparecen al probar un cambio.</p> : <dl className="figures">
@@ -339,43 +363,12 @@ export default function App() {
             <Collapse title="Origen de los datos y límites"><Sources zone={zone} sectra={sectra} /></Collapse>
           </>}
         </div>
+        {editing && <div className="foot"><button className="primary" disabled={!changes.length} onClick={run}>{changes.length ? `Simular (${changes.length})` : 'Elige una medida'}<Icon name="arrow" /></button></div>}
         {result && !busy && <div className="foot">
           <div className="actions"><button className="secondary" onClick={adjust}>Ajustar</button><button className="secondary" onClick={restart}>Nueva</button><button className="primary" onClick={() => setTab('informe')}>Informe</button></div>
         </div>}
         </div>
       </aside>
-
-      {/* Editor: aparece solo al tocar algo en el mapa o cuando hay cambios pendientes. */}
-      <AnimatePresence>{editing && <motion.aside key="edit" className="panel edit" aria-label="Tus cambios" initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }}>
-        <div className="sheet">
-          <div className="body">
-            <header>
-              <h2>{feature ? feature.properties.name ?? feature.properties.id : 'Tu propuesta'}</h2>
-              <button className="icon" aria-label="Cerrar editor" onClick={restart}><Icon name="close" /></button>
-            </header>
-            {feature && <>
-              {feature.properties.kind === 'edge' && <p className="fact"><Icon name="road" size={20} /><span><b>{String(feature.properties.lanes)} {feature.properties.lanes === 1 ? 'pista' : 'pistas'} · límite {String(feature.properties.speed_kmh)} km/h</b><small>{feature.properties.allows_bus_lane ? 'Admite pista exclusiva de bus' : 'No admite pista exclusiva de bus'} · datos del modelo</small></span></p>}
-              {feature.properties.kind === 'traffic_light' && feature.properties.cycle_seconds != null && <p className="fact"><Icon name="traffic" size={20} /><span><b>Ciclo de {String(feature.properties.cycle_seconds)} s</b><small>Valor del modelo, no medido en terreno</small></span></p>}
-              {nearby.length > 0 && <p className="fact warn"><Icon name="pin" size={20} /><span><b>Cerca del cambio</b><small>{nearby.map((n) => `${n.name} (${n.kind.toLowerCase()}, a ${n.metres} m)`).join(' · ')}</small></span></p>}
-              {bus && <p className="fact"><Icon name="bus" size={20} /><span><b>{bus.busesPerHour} buses/h</b> en {bus.routes.length} recorridos<small>GTFS DTPM, programado</small></span></p>}
-              <Presets key={selected} zoneId={zoneId} feature={feature} onAdd={(m) => { addAll(m); setType(null) }} />
-              <h2>Ajustar a medida</h2>
-              <div className="options">{options.map((c, i) => <motion.div key={c.type} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .08 + i * .07, type: 'spring', stiffness: 320, damping: 24 }}><SpotlightCard theme="light" spotlightColor="#1668ff" intensity={0.5} borderGlow={0.9} className={c.type === type ? 'option open' : 'option'}>
-                <button aria-expanded={c.type === type} onClick={() => setType(c.type === type ? null : c.type)}><i><Icon name={kinds[c.type] ?? 'road'} size={22} /></i><span>{c.label}<small>{c.description}</small></span></button>
-                <AnimatePresence initial={false}>{c.type === type && <motion.div className="reveal" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 30 }}><div className="form"><Editor key={`${type}-${selected}`} current={changes.find((x) => x.value.type === 'TRAFFIC_LIGHT_TIMING' && x.value.params.tls_id === selected)?.value} zoneId={zoneId} type={c.type} feature={feature} onAdd={add} /></div></motion.div>}</AnimatePresence>
-              </SpotlightCard></motion.div>)}</div>
-              {light && feature.properties.kind === 'edge' && <button className="link" onClick={() => select(light.properties.id)}>O ajustar el semáforo del cruce</button>}
-            </>}
-            {changes.length > 0 && <div className="block">
-              <h2>Tus cambios ({changes.length})</h2>
-              <AnimatePresence mode="popLayout">{changes.map((c) => <motion.div layout className="change" key={c.key} initial={{ opacity: 0, scale: .8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, x: 60 }} transition={{ type: 'spring', stiffness: 400, damping: 26 }}><Icon name={kinds[c.value.type]} size={18} /><span>{c.label}</span><button className="icon" aria-label={`Quitar ${c.label}`} onClick={() => edit(changes.filter((x) => x.key !== c.key))}><Icon name="close" /></button></motion.div>)}</AnimatePresence>
-              <p className="muted">Puedes sumar otra: toca otra calle en el mapa.</p>
-            </div>}
-            {error && <p role="alert" className="error">{error}</p>}
-          </div>
-          <div className="foot"><button className="primary" disabled={!changes.length} onClick={run}>{changes.length ? `Simular (${changes.length})` : 'Elige una medida'}<Icon name="arrow" /></button></div>
-        </div>
-      </motion.aside>}</AnimatePresence>
 
       <CommandBar examples={!editing && !result && !presets.length ? examplesFor(data) : []} busy={busy} error={askError || (understood && !busy && !result ? error : '')} understood={busy || !result ? understood : null}
         conclusion={null} onAsk={ask} onType={() => setAskError('')} onClose={() => { setUnderstood(null); setAskError('') }}

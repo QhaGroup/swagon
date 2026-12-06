@@ -717,12 +717,11 @@ body:has(.report) :is(.command,.legend,.layers){visibility:hidden}
 .welcome .hero .journey+.primary{margin-top:24px}
 
 /* ============ Sandbox: mapa completo e islas flotantes ============ */
-.panel.status,.panel.edit{position:absolute;display:flex;flex-direction:column;gap:0;width:320px;animation:none;pointer-events:none}
+.panel.status{position:absolute;display:flex;flex-direction:column;gap:0;width:320px;animation:none;pointer-events:none}
 .panel.status{top:14px;right:14px;left:auto;bottom:84px}
-.panel.edit{top:128px;left:14px;bottom:14px;width:340px}
-.panel:is(.status,.edit) .sheet{flex:0 1 auto;min-height:0;max-height:100%;display:flex;flex-direction:column;border-radius:22px;overflow:hidden;pointer-events:auto}
-.panel:is(.status,.edit) .body{flex:0 1 auto;min-height:0;overflow-y:auto;padding:16px 18px;gap:12px}
-.panel:is(.status,.edit) .body header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.panel.status .sheet{flex:0 1 auto;min-height:0;max-height:100%;display:flex;flex-direction:column;border-radius:22px;overflow:hidden;pointer-events:auto}
+.panel.status .body{flex:0 1 auto;min-height:0;overflow-y:auto;padding:16px 18px;gap:12px}
+.panel.status .body header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .panel.status header>span{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .panel.status .points{font:600 24px/1 var(--sw-font-title);color:#fff}.panel.status .points small{font-size:12px}
 .panel.status .points.up{color:var(--good,#4fe0ac)}.panel.status .points.down{color:var(--bad)}
@@ -748,7 +747,7 @@ body:has(.report) :is(.command,.legend,.layers){visibility:hidden}
 body:has(.report) :is(.panel.status,.scenarios){visibility:hidden}
 @media(max-width:980px){main{height:100vh}.topbar{max-width:calc(100% - 28px)}.scenarios{right:14px;top:76px}
   .panel.status{top:auto;right:14px;left:14px;bottom:84px;width:auto;height:34%;justify-content:flex-end}
-  .panel.edit{top:auto;left:14px;right:14px;width:auto;height:60%;bottom:14px;justify-content:flex-end;z-index:4}
+  .panel.status.editing{height:62%;z-index:4}
   .command{top:124px;bottom:auto;width:calc(100% - 28px)}}
 @media(prefers-reduced-transparency:reduce){.panel .sheet{background:#121214}}
 @media print{.panel,.scenarios{display:none}}
