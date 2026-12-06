@@ -35,8 +35,8 @@ services:
       # Servicio de IA del asistente (servicio ai-service de este compose). Vacío = fallback determinista.
       # Si la IA corre en tu máquina (fuera de Docker): AI_SERVICE_URL=http://host.docker.internal:5002
       APP_AI_SERVICE_URL: ${AI_SERVICE_URL-http://ai-service:5002}
-      # Sin escenario, la IA crea y simula uno (~10-30 s): el timeout cubre eso.
-      APP_AI_TIMEOUT_S: ${AI_TIMEOUT_S:-90}
+      # Sin escenario, la IA crea y simula uno (~40-90 s con 12 réplicas de 1 h): el timeout cubre eso.
+      APP_AI_TIMEOUT_S: ${AI_TIMEOUT_S:-200}
     volumes:
       - sim-db:/data
       - ./simulation-api/sim-data:/app/sim-data

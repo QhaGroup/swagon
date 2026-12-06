@@ -75,7 +75,7 @@ simulation-api (backend FastAPI, **fuente de verdad** de simulaciones, comparaci
   3. Está en una zona `READY` (`zone_ids`) → usa esa zona (tramo con más pistas; con `allows_bus_lane` si es `BUS_LANE`) y devuelve `zone_id`.
   4. No hay zona → `POST /zones/explore` en el centro de la calle → `zone_status: "BUILDING"`, `zone_id` nuevo y un `answer` que pide volver a preguntar en ~2–3 min (también si la zona ya estaba `BUILDING`).
   5. `503 CITY_NOT_AVAILABLE` en search/explore → degrada a zona única (`422 STREET_NOT_FOUND` si la calle no está en la zona pedida).
-- **Timeout del run:** se espera hasta 80 s (`runWaitMs`); si no termina, responde con el `scenario_id` y que la simulación sigue corriendo, sin cifras.
+- **Timeout del run:** se espera hasta 180 s (`runWaitMs`, bajo los 200 s de `APP_AI_TIMEOUT_S`); si no termina, responde con el `scenario_id` y que la simulación sigue corriendo, sin cifras.
 - **Recomendación:** solo un escenario precargado de la zona *efectiva* con mejor score que el actual (se valida; IDs inventados se descartan).
 - **Supuestos:** vacíos; los pone simulation-api (lista oficial de la zona).
 - **Errores:** `422 QUESTION_NOT_SUPPORTED` (fuera del catálogo; simulation-api muestra el motivo), `422 STREET_NOT_FOUND` (calle que no existe en el índice), `503 AGENT_NOT_CONFIGURED` (sin `OPENAI_API_KEY`; simulation-api usa su resumen determinista).

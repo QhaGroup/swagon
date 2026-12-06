@@ -50,8 +50,8 @@ export default class SimulationApi {
     };
     getRun = (runId) => this.#request('GET', `/runs/${encodeURIComponent(runId)}`);
 
-    // Espera a que el run termine (DONE) o falle. Un run SUMO con 3 réplicas tarda ~10-30 s.
-    waitRun = async (runId, { timeoutMs = 80_000, everyMs = 1_500 } = {}) => {
+    // Espera a que el run termine (DONE) o falle. Un run SUMO (12 réplicas de 1 h simulada) tarda ~40-90 s.
+    waitRun = async (runId, { timeoutMs = 180_000, everyMs = 2_000 } = {}) => {
         const until = Date.now() + timeoutMs;
         while (Date.now() < until) {
             const run = await this.getRun(runId);

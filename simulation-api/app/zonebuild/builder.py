@@ -33,11 +33,31 @@ from app.zonebuild.sectra import (
     write_counts,
 )
 
-DURATION_S = 900
+def _window_s() -> int:
+    """La demanda debe cubrir calentamiento + medición + margen del motor (APP_SIM_*): 3.600 s por defecto."""
+    from app.config import get_settings
+
+    st = get_settings()
+    return st.sim_warmup_s + st.sim_duration_s + st.sim_cooldown_s
+
+
+DURATION_S = _window_s()
+
+
+def _window_text() -> str:
+    from app.config import get_settings
+
+    st = get_settings()
+    return (
+        f"Punta mañana: {st.sim_warmup_s // 60} min de calentamiento sin medir + {st.sim_duration_s // 60} min medidos, "
+        f"promedio de {st.sim_replications} réplicas SUMO con intervalo de confianza 95 %."
+    )
 CARS_CANDIDATES_PER_HOUR = 30000
 BUSES_PER_HOUR = 60
 SEED = 42
-SCALES = (DEFAULT_SCALE, 0.45, 0.33, 0.25)  # escalas sobre SECTRA que se prueban, de mayor a menor
+# Escalas sobre SECTRA que se prueban, de mayor a menor. 0,4 es la más alta que Providencia sostiene una hora sin
+# una fila que crece sin fin (docs/faq.md §4); se baja si la red de la zona no absorbe la demanda.
+SCALES = (0.4, 0.33, 0.25, 0.2)
 MIN_INSERTED_PCT = 92.0  # % de autos que logran entrar a la red en 15 min
 MAX_TELEPORT_PCT = 3.0
 PROBE_TIMEOUT_S = 240
@@ -154,16 +174,16 @@ def zone_meta(
             f"Red vial de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL): zona de ~{area} km² en {where}.",
             (
                 "Demanda SINTÉTICA (sin calibrar): la capa SECTRA no tiene flujos en esta zona, así que los viajes se "
-                f"generan al azar sobre la red (~{cars} autos en 15 min, ajustados a lo que la red absorbe). Los "
+                f"generan al azar sobre la red (~{cars} autos en {DURATION_S // 60} min, ajustados a lo que la red absorbe). Los "
                 "volúmenes son mucho menos confiables que en las zonas calibradas."
             ) if synthetic else (
                 "Demanda calibrada con flujos SECTRA (Observatorio de Ciudades UC, CC BY-NC 4.0), que son estimaciones de "
-                f"capacidad, no conteos observados; escala {str(scale).replace('.', ',')} (se baja desde 0,6 hasta que la red de la zona absorba la demanda; ~{cars} autos en 15 min)."
+                f"capacidad, no conteos observados; escala {str(scale).replace('.', ',')} (se baja desde 0,4 hasta que la red de la zona absorba la demanda; ~{cars} autos en {DURATION_S // 60} min)."
             ),
             "Orígenes y destinos de los viajes son estimados.",
             "Semáforos generados por SUMO a partir de OSM (fases fijas), no los programas reales de la UOCT.",
             "Solo se simula dentro del borde de la zona: el tráfico que se desvía hacia afuera no se ve.",
-            "Punta mañana, 15 minutos simulados, promedio de 3 réplicas SUMO.",
+            _window_text(),
         ],
         "assumption_limits": [
             "el número de pistas y los giros permitidos dependen de OSM y pueden no coincidir con la demarcación vigente ni con obras en curso.",

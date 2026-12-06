@@ -148,7 +148,7 @@ El nombre de una zona explorada por defecto: «<calle principal> · <comuna>» (
    - No hay zona → `POST /zones/explore` en el centro de la calle → responde `zone_status: BUILDING`.
 2. Con zona lista: igual que hoy (interpreta → crea escenario → corre → explica). Las alternativas que puede
    recomendar son los presets de **esa** zona; si no tiene, `recommendation: null`.
-3. Timeouts: crear + simular puede tardar más en zonas grandes. Si el run no termina en ~80 s, responde con el
+3. Timeouts: crear + simular puede tardar más en zonas grandes. Si el run no termina en ~180 s (12 réplicas de 1 h simulada), responde con el
    `scenario_id` y "la simulación sigue corriendo, pregunta de nuevo en un momento" (no inventa resultados).
 4. Sin cambios en la regla: los números los calcula simulation-api; la IA solo interpreta y redacta.
 

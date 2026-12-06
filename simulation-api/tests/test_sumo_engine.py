@@ -97,3 +97,19 @@ def test_trip_records_per_seed(grid_zone):
     dur, cls, origin = next(iter(trips[42].values()))
     assert dur > 0 and cls in ("c", "b") and origin.startswith(("A", "B", "C", "D")) and "_" not in origin
     assert trips[42].keys() != trips[43].keys() or trips[42] != trips[43]  # semillas distintas, registros propios
+
+
+def test_measurement_window_and_replicates(grid_zone):
+    """Calentamiento + ventana + margen: solo se miden viajes programados en la ventana, y hay métricas por réplica."""
+    from app.engine.base import SimulationSpec
+    from app.engine.sumo import SumoEngine
+
+    engine = SumoEngine(grid_zone, replications=2, warmup_s=200, cooldown_s=200)
+    out = engine.run(SimulationSpec(scenario_id="w", zone_id="grid", interventions=[], duration_s=200), lambda p: None)
+    scheduled = engine.scheduled_departures(grid_zone / "grid" / "osm.sumocfg", (200, 400))
+    metrics = {m.key: m.value for m in out.metrics}
+    assert 0 < metrics["throughput"] <= scheduled
+    assert metrics["throughput"] + metrics["pending_trips"] == scheduled  # cada viaje programado: terminó o quedó pendiente
+    assert set(out.replicate_metrics) == {42, 43}
+    assert out.window == {"warmup_s": 200, "measure_s": 200, "cooldown_s": 200}
+    assert all(len(t) <= scheduled for t in out.trips.values())

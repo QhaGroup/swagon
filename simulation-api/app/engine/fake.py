@@ -60,7 +60,7 @@ class FakeEngine(SimulationEngine):
         self.delay_s = delay_s
 
     def fingerprint(self, zone_id: str) -> str:
-        return "fake-v3"
+        return "fake-v4"
 
     def run(self, spec: SimulationSpec, on_progress: ProgressCallback) -> SimulationOutput:
         steps = 10
@@ -90,7 +90,21 @@ class FakeEngine(SimulationEngine):
             metrics=metrics,
             edge_metrics=self._edge_metrics(zone, spec, rng),
             trips=self._trips(zone, spec, values["avg_travel_time"] / (BASELINE["avg_travel_time"] * load)),
+            replicate_metrics=self._replicates(spec, values),
         )
+
+    def _replicates(self, spec: SimulationSpec, values: dict[str, float]) -> dict[int, dict[str, float]]:
+        """Métricas por semilla: variación por semilla común a todos los runs (±3%, como el caos de SUMO) más un
+        ruido propio del escenario (±0,5%). Así un cambio chico queda dentro del IC y uno grande no."""
+        ivs = [iv.model_dump(exclude={"summary"}) for iv in spec.interventions]
+        out = {}
+        for seed in (42, 43, 44):
+            shared, own = _rng(spec.zone_id, "seed", seed), _rng(spec.zone_id, "seed-own", seed, ivs)
+            out[seed] = {
+                k: build_metric(k, v * shared.uniform(0.97, 1.03) * (own.uniform(0.995, 1.005) if ivs else 1)).value
+                for k, v in values.items()
+            }
+        return out
 
     # ---------- Viajes por vehículo (comparación pareada) ----------
 
@@ -154,7 +168,7 @@ class FakeEngine(SimulationEngine):
                     spill({p.edge_id}, 0.18, 2)  # tráfico desviado a calles vecinas (≥ umbral de riesgo)
                 case BusLaneIntervention(params=p):
                     congestion[p.edge_id] += 0.10  # autos pierden una pista
-                    spill({p.edge_id}, 0.05, 1)
+                    spill({p.edge_id}, 0.13, 1)  # sobre el umbral por calle (0,12)
                 case SpeedLimitIntervention(params=p):
                     for e in p.edge_ids:
                         speed_cap[e] = p.speed_kmh
@@ -171,7 +185,7 @@ class FakeEngine(SimulationEngine):
                     sign = 1 if favored_first else -1
                     congestion[main] -= 0.15 * sign
                     for e in others:
-                        congestion[e] += 0.08 * sign
+                        congestion[e] += 0.13 * sign  # sobre el umbral por calle (0,12)
 
         out = []
         for e in zone.edges:

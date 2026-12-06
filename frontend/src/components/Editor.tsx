@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { greens, phaseName } from './phases'
+import { Select } from './Dropdown'
 import { api, type Intervention, type InterventionType, type MapResponse, type TrafficLight } from '../api'
 
 type Feature = MapResponse['features'][number]
@@ -21,11 +22,9 @@ export function Editor({ zoneId, type, feature, current, onAdd }: { current?: In
   if (type === 'BUS_LANE' && !p.allows_bus_lane) return <p className="muted">Esta calle no admite pista bus.</p>
   const label = type === 'BUS_LANE' ? 'Pista solo bus' : 'Cerrar pista'
   return <>
-    <label>¿Qué pista?
-      <select value={lane} onChange={(e) => setLane(+e.target.value)}>
-        {Array.from({ length: p.lanes ?? 1 }, (_, i) => <option key={i} value={i}>Pista {i + 1}{i === 0 ? ' (derecha)' : ''}</option>)}
-      </select>
-    </label>
+    <div className="field"><span>¿Qué pista?</span>
+      <Select label="Pista" align="start" className="wide" value={String(lane)} onChange={(v) => setLane(+v)} options={Array.from({ length: p.lanes ?? 1 }, (_, i) => ({ value: String(i), label: `Pista ${i + 1}${i === 0 ? ' (derecha)' : ''}` }))} />
+    </div>
     <button className="add" onClick={() => onAdd({ type, params: { edge_id: p.id, lane_index: lane } }, `${label} ${lane + 1} · ${name}`)}>Agregar al escenario</button>
   </>
 }

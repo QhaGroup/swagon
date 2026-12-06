@@ -50,6 +50,9 @@ class RunRow(SQLModel, table=True):
     edge_metrics: list[dict[str, Any]] | None = Field(default=None, sa_column=Column(JSONType))
     # {semilla: {veh_id: [duración_s, "c"|"b", calle_origen]}}; None en runs antiguos
     trips: dict[str, dict[str, list]] | None = Field(default=None, sa_column=Column(JSONType))
+    # {"window": {warmup_s, measure_s, cooldown_s} | None, "seeds": {semilla: {métrica: valor}}}: base de los
+    # intervalos de confianza. None en runs antiguos.
+    replicate_metrics: dict[str, Any] | None = Field(default=None, sa_column=Column(JSONType))
 
 
 class AssistantAnswerRow(SQLModel, table=True):

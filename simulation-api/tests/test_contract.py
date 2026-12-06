@@ -23,6 +23,6 @@ def test_contract_paths_match_implementation(client):
 def test_contract_schemas_cover_response_fields(client):
     contract = yaml.safe_load(CONTRACT.read_text())["components"]["schemas"]
     app_schemas = client.app.openapi()["components"]["schemas"]
-    for name in ["Scenario", "Run", "Comparison", "ComparisonMetric", "EdgeImpact", "ImpactScore", "ZoneInfo", "TrafficLight", "AssistantQuestion", "AssistantAnswer", "AssistantRecommendation", "ZoneBuild", "ZoneBuildFailure", "ExploreRequest", "StreetMatch", "CityInfo"]:
+    for name in ["Scenario", "Run", "Comparison", "ComparisonMethod", "TripAnalysis", "TripGroup", "ComparisonMetric", "EdgeImpact", "ImpactScore", "ZoneInfo", "TrafficLight", "AssistantQuestion", "AssistantAnswer", "AssistantRecommendation", "ZoneBuild", "ZoneBuildFailure", "ExploreRequest", "StreetMatch", "CityInfo"]:
         missing = set(app_schemas[name]["properties"]) - set(contract[name]["properties"])
         assert not missing, f"{name}: campos {missing} no están en el contrato"

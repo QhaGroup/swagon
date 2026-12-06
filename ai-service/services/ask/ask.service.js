@@ -43,7 +43,7 @@ Si menciona una comuna ("en Las Condes", "de Maipú", "frente a la plaza de Ñu�
 Si la pregunta pide algo fuera del catálogo (semáforos, cerrar la calle completa, construir), responde type = null y explica por qué en "reason" (español de Chile).
 Responde SOLO un JSON: {"type": "LANE_CLOSURE"|"BUS_LANE"|"SPEED_LIMIT"|null, "street_name": string|null, "comuna": string|null, "use_selected_edge": boolean, "speed_kmh": number|null, "reason": string}`;
 
-const RUN_WAIT_MS = 80_000; // bajo el timeout de simulation-api (90 s)
+const RUN_WAIT_MS = 180_000; // bajo el timeout de simulation-api (APP_AI_TIMEOUT_S = 200 s)
 const norm = (s) =>
     String(s || '')
         .normalize('NFD')

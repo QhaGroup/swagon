@@ -2,6 +2,8 @@
 
 Swagon es un Digital Twin de movilidad urbana. El usuario propone una intervención vial, **simulation-api** la simula con **SUMO** sobre una red real de **OpenStreetMap**, la compara contra la situación actual y el **ai-service** explica los resultados y propone alternativas.
 
+> Si algo de aquí contradice a [faq.md](faq.md), manda el FAQ.
+
 Contexto de producto, persona y guion de demo: [product-brief.md](product-brief.md).
 
 ---
@@ -10,18 +12,17 @@ Contexto de producto, persona y guion de demo: [product-brief.md](product-brief.
 
 ```mermaid
 flowchart LR
-    U([Usuario]) --> FE[frontend]
+    U([Usuario]) --> FE[frontend<br/>React + MapLibre]
 
-    FE -- "REST /api/v1<br/>zonas, escenarios, runs, comparación" --> SIM[simulation-api<br/>FastAPI]
-    FE -- "chat / explicar" --> AI[ai-service<br/>agente IA]
-    AI -- "REST /api/v1<br/>(tools del agente)" --> SIM
+    FE -- "REST /api/v1<br/>zonas, escenarios, runs,<br/>comparación, informe, asistente" --> SIM[simulation-api<br/>FastAPI]
+    SIM -- "POST /ask<br/>(si APP_AI_SERVICE_URL)" --> AI[ai-service<br/>Express + LLM]
+    AI -- "REST /api/v1<br/>lee comparación, crea y simula" --> SIM
 
     SIM --> DB[(SQLite<br/>scenarios, simulation_runs)]
     SIM --> ZF["app/data/zones/&lt;id&gt;/<br/>zone.json, map.json,<br/>traffic_lights.json"]
     SIM -- "TraCI<br/>1 proceso por run" --> SUMO[[SUMO]]
     SUMO --> SD["sim-data/zones/&lt;id&gt;/<br/>red, rutas, outputs"]
 
-    AI -.-> AIDB[(DB propia<br/>opcional)]
     AI -.-> LLM[[LLM]]
 
     BZ["scripts/build_zone.py<br/>offline"] -- "osmGet" --> OSM[(OSM / Overpass)]
@@ -31,8 +32,8 @@ flowchart LR
 
 **Reglas de comunicación**
 
-- El frontend llama a simulation-api (datos y simulaciones) y a ai-service (chat y explicaciones).
-- ai-service llama a simulation-api **solo por la API REST**: sus endpoints son las *tools* del agente.
+- El frontend solo habla con simulation-api. El asistente (`POST /assistant/ask`) lo atiende simulation-api: reenvía la pregunta al ai-service y, si este no está configurado o no responde, contesta con un resumen determinista (`source: fallback`).
+- ai-service llama a simulation-api **solo por la API REST** para leer números y simular; redacta, no calcula.
 - **Nadie lee la base de datos de otro servicio.** El contrato OpenAPI es la única interfaz.
 - SUMO solo lo conoce simulation-api, y únicamente dentro de `engine/`.
 
@@ -52,7 +53,7 @@ flowchart LR
 - **Escenarios:** cada zona tiene un baseline (`baseline-{zone_id}`); los escenarios propuestos son baseline + lista de intervenciones validadas contra la zona.
 - **Runs asíncronos:** `POST /scenarios/{id}/runs` responde `202` y la simulación corre en un `ThreadPoolExecutor`; el cliente hace polling a `GET /runs/{id}`. Si ya existe un run `DONE` o en curso, se reutiliza (caché), salvo `force: true`.
 - **Métricas:** lista abierta con `key`, `label`, `unit`, `value` y `better` (`lower`/`higher`).
-- **Comparación:** `GET /scenarios/{id}/comparison` devuelve deltas por métrica, `edge_impacts` (calles que mejoran o empeoran, marcando si fueron intervenidas) e `impact_score`.
+- **Comparación:** `GET /scenarios/{id}/comparison` devuelve deltas por métrica con su **intervalo de confianza 95%** (`ci95_low/high`, `significant`), `edge_impacts` (calles que mejoran o empeoran, marcando si fueron intervenidas), `trip_analysis` (mismos vehículos uno a uno), `method` (réplicas y ventana) e `impact_score`.
 - **Impact Score determinista:** puntaje 0-100 (50 = neutro), estrellas, complejidad (por tipo de intervención), riesgo (por efectos secundarios) y `rationale` legible. Lo calcula el backend, no la IA.
 
 ### ai-service
@@ -143,7 +144,7 @@ uv run python scripts/build_zone.py --id el-cortijo --name "Acceso El Cortijo" -
 uv run python scripts/try_zone.py el-cortijo   # prueba 4 intervenciones típicas y muestra la comparación
 ```
 
-Construir una zona de ~1 km² toma ~10 s y cada simulación de 15 min ~2 s (medido en `providencia-oriente`).
+Construir una zona de ~1 km² toma ~10 s. En `providencia-oriente` cada réplica de 1 hora simulada tarda ~12–20 s; después de construirla, calibrar la demanda para 1 h (`calibrate_zone.py --duration 3600`), porque `build_zone.py` genera 15 min.
 
 ```mermaid
 flowchart LR
@@ -159,7 +160,7 @@ flowchart LR
 |---|---|
 | OSM | API oficial de OSM (`/api/0.6/map`, rápida para zonas chicas); si falla, `osmGet.py` con mirrors de Overpass. El OSM crudo no se versiona |
 | Red | `netconvert` con semáforos estáticos, para que sus fases se puedan editar |
-| Demanda | `randomTrips.py` genera viajes sintéticos (~4000 autos/h + 60 buses/h). En `providencia-oriente` los autos se recalibran con los flujos de SECTRA (`scripts/calibrate_zone.py` + routeSampler, escala 0.6) |
+| Demanda | `randomTrips.py` genera viajes sintéticos (~4000 autos/h + 60 buses/h). En `providencia-oriente` los autos se recalibran con los flujos de SECTRA para 1 hora (`scripts/calibrate_zone.py --duration 3600` + routeSampler, escala 0,4: la demanda más alta que la red sostiene sin que la fila crezca sin fin) y el patrón de buses se repite hasta cubrir la hora |
 | Config | `osm.sumocfg` une red y demanda |
 | Validación | Corre un baseline y reporta duración real, vehículos completados y teleports |
 | Salida para la API | `app/data/zones/<id>/zone.json`, `map.json` (GeoJSON con edges y semáforos) y `traffic_lights.json` (fases + `controlled_edges`) |
@@ -168,7 +169,7 @@ flowchart LR
 ### 4.2 Ejecución online: un run
 
 1. Se lanza **un proceso `sumo` por run**, controlado vía TraCI con un *label* propio, lo que permite runs en paralelo.
-2. En **t = 0** se aplican las intervenciones:
+2. En **t = 0** se aplican las intervenciones. La simulación dura 1 hora: **15 min de calentamiento** (la red parte vacía; no se mide), **30 min de medición** y **15 min de margen** con demanda para que los viajes medidos alcancen a terminar (`APP_SIM_WARMUP_S`, `APP_SIM_DURATION_S`, `APP_SIM_COOLDOWN_S`):
 
 | Intervención | Llamada TraCI |
 |---|---|
@@ -185,22 +186,26 @@ flowchart LR
 
 ### 4.3 De outputs de SUMO a métricas
 
+Se miden los viajes cuya **salida programada** cae en la ventana de medición (los mismos vehículos en todos los escenarios).
+
 | Métrica (`key`) | Fuente SUMO |
 |---|---|
-| `avg_travel_time` | `tripinfo.xml`: promedio de `duration` |
-| `avg_waiting_time` | `tripinfo.xml`: promedio de `waitingTime` |
-| `avg_speed` | `tripinfo.xml`: `routeLength / duration` |
-| `avg_queue_length`, `max_queue_length` | queue output: la fila más larga de la zona en cada segundo → promedio y máximo |
-| `throughput` | `tripinfo.xml`: vehículos que terminaron su viaje |
-| `pending_trips` | `summary.xml`: `running + waiting` al final |
-| `co2_total` | `tripinfo.xml`: `emissions/CO2_abs` (con `--device.emissions.probability 1`) |
-| `edge_metrics` (por calle) | `edgeData`: velocidad, espera y vehículos. Congestión = `1 − velocidad / límite` |
+| `avg_travel_time` | `tripinfo.xml`: promedio de `duration + departDelay` (desde la salida programada; incluye la espera para entrar a la red) |
+| `avg_waiting_time` | `tripinfo.xml`: promedio de `waitingTime + departDelay` |
+| `avg_speed` | `tripinfo.xml`: `routeLength / (duration + departDelay)` |
+| `avg_queue_length`, `max_queue_length` | queue output dentro de la ventana: la fila más larga de la zona en cada segundo → promedio y máximo |
+| `throughput` | viajes medidos que terminaron |
+| `pending_trips` | viajes medidos que no terminaron al final del margen (programados − terminados; incluye los que ni entraron) |
+| `co2_total` | `tripinfo.xml`: `emissions/CO2_abs` de los viajes medidos (con `--device.emissions.probability 1`) |
+| `edge_metrics` (por calle) | `edgeData` de la ventana: velocidad, espera y vehículos. Congestión = `1 − velocidad / límite` |
 
 En la comparación, `edge_impacts` ignora calles con menos de 30 vehículos (ruido estadístico) y muestra como máximo las 20 más afectadas. El riesgo del Impact Score cuenta calles no intervenidas que empeoran ≥ 15 pts: bajo ≤ 2, medio ≤ 5, alto > 5 (o si los viajes pendientes suben > 15%).
 
 **Validez de la comparación:** todos los escenarios de una zona usan **la misma demanda y las mismas semillas**; la única diferencia entre baseline y propuesto es la intervención.
 
-**Réplicas:** con la red cargada SUMO es caótico: un cambio de +1 s en un semáforo (sin efecto real) movía las métricas ±4% y "empeoraba" ~10 calles. Por eso cada simulación corre `APP_SIM_REPLICATIONS` (3) semillas en paralelo y se promedia; con 3 réplicas el ruido baja a ±1-2% y ≤ 2 calles sobre el umbral. Cada run tarda ~6-10 s. Los umbrales de riesgo se midieron contra ese ruido.
+**Réplicas e intervalos de confianza:** con la red cargada SUMO es caótico: un cambio de +1 s en un semáforo (sin efecto real) mueve las métricas igual. Por eso cada simulación corre `APP_SIM_REPLICATIONS` semillas en paralelo y se guardan las métricas **de cada réplica**. La comparación calcula, para cada métrica y para el cambio medio por viaje, la diferencia pareada por semilla (propuesto_s − baseline_s) y su IC 95% con t de Student. La unidad independiente es la semilla, no el viaje: los viajes de una misma corrida comparten el mismo caos. Si el IC incluye el 0 (`significant: false`), el cambio "no se distingue del ruido" y aporta 0 al Impact Score.
+
+El número de réplicas y los umbrales por calle salen de `scripts/measure_noise.py`, que corre intervenciones casi nulas con muchas semillas y escribe [`simulation-api/docs/noise-study.md`](../simulation-api/docs/noise-study.md).
 
 ---
 
@@ -315,7 +320,9 @@ Las zonas no viven en la DB: son archivos versionados en git (`app/data/zones/`)
 | SQLite | Cero configuración, un solo escritor | Sin concurrencia de escritura real; sin migraciones |
 | Engine fake | Front e IA trabajan desde el día 1; respaldo de la demo | Hay que mantener dos implementaciones del mismo contrato |
 | Multi-zona por carpetas | Agregar una zona es dejar archivos, sin tocar código | Los datos de zona viven en git |
-| Impact Score determinista | Reproducible y defendible ante el jurado; la IA no decide | Fórmula simple, no calibrada |
+| Impact Score determinista | Reproducible y defendible ante el jurado; la IA no decide | Fórmula simple, no calibrada (pesos de criterio); ignora cambios dentro del ruido |
+| IC por semilla (t de Student) | Honesto con pocas réplicas; no subestima la incertidumbre como un IC sobre miles de viajes correlacionados | Con pocas réplicas los IC son anchos; cada run tarda más |
+| Ventana de 1 h (calentamiento + medición + margen) | Sin calentamiento se miden calles vacías; sin margen el promedio excluye los viajes largos | ~4× más tiempo de simulación por réplica |
 | Demanda sintética | No depende de conseguir datos reales | Menos realismo; hay que explicarlo (ver product brief) |
 | Sin CI pagado | No usamos GitHub Actions | Los tests se corren a mano: `uv run pytest` |
 
@@ -326,7 +333,7 @@ Las zonas no viven en la DB: son archivos versionados en git (`app/data/zones/`)
 | Riesgo | Mitigación |
 |---|---|
 | SUMO falla o no está instalado | Modo `auto` cae a `FakeEngine`; la API sigue funcionando |
-| Simulación lenta en vivo | Zonas de ~1 km², 15 min simulados, timeout; escenarios del guion precalculados (caché) |
+| Simulación lenta en vivo | Zonas de ~1 km², réplicas en paralelo, timeout; escenarios del guion precalculados al arrancar (caché) |
 | Red OSM con errores (calles cortadas, gridlock) | Validación del baseline en `build_zone.py` (teleports, completados); elegir otra zona o ajustar la demanda |
 | Intervención sin efecto visible | Elegir calles y semáforos con flujo alto para el guion |
 | ai-service no disponible | El camino por clic en el mapa funciona sin IA; `impact_score.rationale` ya trae texto legible |

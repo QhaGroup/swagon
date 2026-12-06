@@ -28,7 +28,7 @@ Evaluar una alternativa hoy toma semanas (modelar, simular, informar), así que 
 - No es toda la ciudad a la vez: se simula **por zonas de ~1–4 km²** recortadas de la red de Santiago urbano (ver §4).
 
 **¿Cuál es la historia de la demo?**
-"El sistema te evita meter la pata": las mejoras posibles en esta zona son modestas (+3–5 puntos de score), pero las malas ideas y sus efectos secundarios se ven con claridad.
+"El sistema te evita meter la pata": las malas ideas y sus efectos secundarios se ven con claridad y fuera del ruido (cerrar una pista en Lota: +31 s por viaje). Ninguno de los ajustes "buenos" del guion mejora la zona de forma distinguible, y el sistema lo dice así en vez de inflar un +1 s.
 
 ---
 
@@ -38,7 +38,8 @@ Evaluar una alternativa hoy toma semanas (modelar, simular, informar), así que 
 |---|---|---|
 | Zona real `providencia-oriente` con SUMO | ✅ Real | Logs: `Zona providencia-oriente -> engine sumo` |
 | Demanda calibrada con SECTRA | ✅ Real (con límites, ver §4) | `simulation-api/scripts/calibrate_zone.py` |
-| 3 réplicas por simulación | ✅ Real | Logs: `seed=42`, `43`, `44` |
+| 12 réplicas por simulación + IC 95% | ✅ Real | Logs: `seed=42` … `53`; campo `method` en la comparación |
+| Ventana: 15 min calentamiento + 30 min medidos + 15 min margen | ✅ Real | `APP_SIM_WARMUP_S`, `APP_SIM_DURATION_S`, `APP_SIM_COOLDOWN_S` |
 | 4 escenarios precargados | ✅ Se simulan al arrancar | `GET /scenarios?zone_id=providencia-oriente` |
 | Comparación + Impact Score + efectos por calle | ✅ | `GET /scenarios/{id}/comparison` |
 | Análisis viaje a viaje (`trip_analysis`) | ✅ Backend | Campo en la comparación |
@@ -73,7 +74,7 @@ Front ──POST /assistant/ask──▶ simulation-api ──POST /ask──▶
  una sola URL (localhost:8000)   PostgreSQL (runs, zonas, cola, calles) + SUMO
 ```
 
-**¿Por qué el front no llama directo a la IA?** Una sola URL; si la IA cae o tarda más de 20 s, el backend responde con un resumen determinista (`source: "fallback"`) y la demo no se cuelga; las respuestas quedan en caché; y los **supuestos los pone siempre el backend**, para que la IA no invente procedencia de datos.
+**¿Por qué el front no llama directo a la IA?** Una sola URL; si la IA cae o tarda más que `APP_AI_TIMEOUT_S` (200 s en Docker, para cubrir una simulación nueva), el backend responde con un resumen determinista (`source: "fallback"`) y la demo no se cuelga; las respuestas quedan en caché; y los **supuestos los pone siempre el backend**, para que la IA no invente procedencia de datos.
 
 **Trabajos y zonas (backend):** los runs y la construcción de zonas son trabajos de una cola en la base. Por defecto la API los ejecuta con hilos propios (`APP_WORKER_MODE=embedded`, un solo contenedor); con `external` la API solo encola y `python -m app.worker` (otro contenedor, misma base) los ejecuta. Las zonas prioritarias se registran al arrancar; las exploradas (`POST /zones/explore`) nacen `BUILDING`, pasan a `READY` al terminar su construcción y su baseline corre como un run normal. Sin la red de la ciudad construida (`APP_CITY_DIR`), explorar responde 503 `CITY_NOT_AVAILABLE`: hoy solo hay zonas prioritarias reales.
 
@@ -101,11 +102,11 @@ De la capa *"Flujo Vehicular en el Área Metropolitana de Santiago"* (fuente ori
 **¿Esos flujos son conteos reales?**
 **No.** Son **estimaciones por capacidad/categoría de la vía** (valores que son casi múltiplos de ~1.111 veh/h por pista). Sirven para repartir la demanda entre ejes principales y secundarios, no para afirmar cuántos autos pasan un martes.
 
-**¿Qué es la "escala 0,6"?**
-Con los flujos SECTRA al 100% la red se satura por completo. Se usa el 60% por **criterio**, no por medición. Hay que decirlo así.
+**¿Qué es la "escala 0,4"?**
+Con los flujos SECTRA al 100% la red colapsa. Antes usábamos 60% por criterio, pero al simular una hora completa se vio que con 60% (y también con 45%) la red **no da abasto**: la fila de autos esperando entrar crece sin parar y cada vez menos viajes terminan. La ventana de 15 min lo escondía. Con **40%** la red está cargada (demora promedio ~2 min por viaje) pero estable: termina el 92–99% de los viajes medidos y el tiempo de viaje se mantiene. Es la demanda más alta que la red sostiene; sigue siendo un ajuste nuestro, no una medición.
 
 **¿Y los buses?**
-`buses.rou.xml` define 16 buses en 15 minutos; terminan ~10 por réplica. Son pocos: por eso el análisis de la pista bus **no** muestra beneficio para buses (ver §10).
+`buses.rou.xml` repite cada 15 min un patrón de 16 buses (~64 por hora). Son pocos para medir el beneficio de una pista bus (ver §10).
 
 **¿Orígenes y destinos?**
 Estimados (rutas aleatorias ajustadas a los flujos). No usamos la Encuesta Origen-Destino; sería el siguiente paso.
@@ -123,16 +124,39 @@ Estimados (rutas aleatorias ajustadas a los flujos). No usamos la Encuesta Orige
 Simulador de tráfico **microscópico** y open source (Eclipse): cada vehículo tiene su ruta, acelera, frena, cambia de pista y espera en los semáforos. Es distinto de los modelos **agregados** (asignación de tráfico tipo BPR/Wardrop, como usa YOLKA), que calculan flujos promedio por tramo.
 
 **¿Qué se simula exactamente?**
-Punta mañana, **15 minutos** (900 s). Las intervenciones se aplican en t=0. Los vehículos **se re-rutean** cada 60 s si su camino empeora: así aparecen los efectos secundarios reales (el tráfico se va por otras calles).
+Una hora de punta mañana con demanda constante. Las intervenciones se aplican en t=0 y los vehículos **se re-rutean** cada 60 s si su camino empeora: así aparecen los efectos secundarios (el tráfico se va por otras calles).
+- **15 min de calentamiento, sin medir:** la simulación parte con las calles vacías, y eso no es una hora punta.
+- **30 min de medición:** se miden los viajes cuya **salida programada** cae en esta ventana. Son los mismos vehículos en todos los escenarios.
+- **15 min de margen**, con demanda: para que esos viajes alcancen a terminar. Los que igual no terminan cuentan como "viajes pendientes".
 
-**¿Por qué 3 réplicas?**
-Con la red saturada SUMO es caótico: con una sola semilla, cambiar un semáforo en 1 s movía las métricas ±4% y "empeoraba" calles al azar. Se corre cada escenario con 3 semillas (42, 43, 44) y se promedia. Baseline y propuesta usan **las mismas semillas**, así que son comparables.
+El tiempo de viaje se cuenta **desde la salida programada**, incluida la espera para entrar a la red. Si una medida bloquea los accesos, ese costo no desaparece del promedio.
+
+**¿Por qué cambió esto (antes eran 15 min)?**
+Con 15 min desde la red vacía se medían calles que todavía se estaban llenando, y ~29% de los autos seguía en la red al final, fuera del promedio: justo los viajes más largos. Además escondía que la demanda superaba la capacidad (ver §4, escala 0,4).
+
+**¿Cuántas réplicas y por qué?**
+**12.** Con la red cargada SUMO es caótico: un +1 s en un semáforo (sin efecto real) mueve el tiempo de viaje en ±10 s de una semilla a otra. Se mide así ([estudio de ruido](../simulation-api/docs/noise-study.md), `scripts/measure_noise.py`):
+
+| Réplicas | Margen de error (IC 95%) del cambio en tiempo de viaje |
+|---|---|
+| 3 (lo que usábamos) | ±24 s |
+| 8 | ±8 s |
+| **12 (actual)** | **±6 s** |
+| 20 | ±4,6 s |
+
+Cambios menores que ese margen **no se distinguen del ruido**, y la API los marca así (`significant: false`). Más réplicas achican el margen, pero cada escenario tarda más. Baseline y propuesta usan **las mismas semillas** (42 a 53), así que se comparan por pares.
+
+**¿Cómo se calcula el intervalo de confianza?**
+Para cada semilla se calcula la diferencia propuesta − actual, y con esas 12 diferencias el IC 95% (t de Student). La unidad de réplica es la **semilla, no el viaje**: los ~6.000 viajes de una corrida comparten el mismo caos. Un IC sobre viajes daría márgenes falsamente chicos. Se aplica a cada métrica, al cambio medio por viaje y a cada grupo ("Salen de X").
+
+**Entonces, ¿"empeora 3,5 s por viaje" es real?**
+Con 12 réplicas, 3,5 s está dentro del margen de ±6 s: la respuesta honesta es "no se distingue del ruido", y así se muestra. Con 3 réplicas el margen era de ±24 s, así que esas cifras chicas no tenían respaldo.
 
 **¿Cuánto tarda?**
-~6–10 s por réplica, en paralelo. Los escenarios precargados se calculan al arrancar la API (~25–35 s) y quedan en caché.
+~12–20 s por réplica de 1 hora sin otra carga, en paralelo (12 réplicas en 8 núcleos ≈ 30–60 s por escenario). Los escenarios precargados se calculan al arrancar la API (unos minutos) y quedan en caché.
 
 **¿Qué son los "teleports" de los logs?**
-Si un vehículo queda atascado más de 120 s, SUMO lo "teletransporta" para no bloquear la red. Hay 40–90 por réplica. Es una limitación conocida de la simulación en red saturada; el análisis viaje a viaje ayuda a que no distorsione la conclusión.
+Si un vehículo queda atascado más de 120 s, SUMO lo "teletransporta" para no bloquear la red. Hay ~370 por réplica de 1 hora (~2% de los vehículos). Es una limitación conocida de la simulación en red cargada.
 
 **¿Qué pasa si se recalibra la demanda?**
 Cada run guarda un "fingerprint" (hash de red + demanda). Si cambia, los resultados viejos se invalidan y se vuelve a simular.
@@ -158,20 +182,24 @@ Promedio ponderado de la mejora % de cada métrica, cada una acotada a ±20%:
 
 Score = 50 + (promedio ponderado) × 2,5. Un ±20% en todas las métricas da 0 o 100.
 
+**Las métricas cuyo cambio no se distingue del ruido (IC 95% incluye el 0) aportan 0.** Un azar de la simulación no sube ni baja el score. Si ninguna métrica sale del ruido, el score es 50 y la explicación lo dice.
+
+*Limitación conocida:* el largo de fila máximo casi no varía (se topa con el largo del tramo más largo de la zona), así que en la práctica ese 15% casi nunca mueve el score.
+
 **Estrellas:** <35 → ★ · 35–44 → ★★ · 45–54 → ★★★ · 55–69 → ★★★★ · ≥70 → ★★★★★
 
 **Complejidad:** según el tipo de medida (catálogo): semáforo y velocidad = baja; pista bus y cierre = media.
 
-**Riesgo (efectos secundarios):** cuenta calles **no intervenidas** que empeoran su congestión en ≥15 puntos. 0–2 → bajo · 3–5 → medio · >5 → alto. Si los viajes pendientes suben más de 15%, el riesgo es alto.
+**Riesgo (efectos secundarios):** cuenta calles **no intervenidas** que empeoran su congestión en ≥15 puntos. 0–2 → bajo · 3–5 → medio · >5 → alto. Si los viajes pendientes suben más de 15% (y el cambio sale del ruido), el riesgo es alto. En el estudio de ruido, un +1 s en un semáforo empeora 0–1 calles en ≥15 pts; cerrar una pista en Lota, 15.
 
 **¿Qué cuenta como "efecto por calle"?**
-Calles con cambio de congestión ≥5 puntos y al menos 30 vehículos (menos que eso es ruido). Se muestran las 20 más afectadas.
+Calles con cambio de congestión **≥12 puntos** y al menos 30 vehículos. Los 12 puntos son el percentil 99,5 del ruido medido: con el umbral anterior (5 pts), un +1 s en un semáforo "afectaba" 13–19 calles. Ahora un caso sin efecto real muestra ~1. Se muestran las 20 más afectadas.
 
 **¿Es un número validado?**
 No. Es un **indicador comparativo bajo estos supuestos**. Los pesos son de criterio. Por eso siempre se muestra junto con las métricas originales y los efectos por calle.
 
 **¿Un 54 contra un 48 es una diferencia real?**
-Pequeña. Diferencias de pocos puntos están cerca del ruido de la simulación. Lo robusto es lo grande: un 30 (cierre de Lota) es claramente malo.
+Mirar las métricas: si sus cambios salen "dentro del ruido", ya aportan 0 al score. Lo que queda son cambios que sí se distinguen, pero los pesos del score son de criterio: el número en sí no está validado.
 
 ---
 
@@ -194,8 +222,11 @@ Con datos reales la mediana por viaje es 0: la mayoría de los viajes no cambia.
 **¿Por qué "perdidos" es neto?**
 Incluso un cambio casi neutro "pierde" ~4% de viajes y "gana" otros tantos por el caos de una red saturada. La advertencia se activa si el **neto** (perdidos − nuevos) supera el 5%.
 
-**Ejemplo real para explicar Simpson en la demo:**
-En el cierre de pista en Lota, **el CO₂ "mejora" 4,5%**. ¿Cerrar una pista contamina menos? No: **232 vehículos menos alcanzan a completar su viaje** en los 15 minutos, y las emisiones se cuentan por viaje terminado. Es exactamente el tipo de promedio engañoso que el análisis viaje a viaje desarma.
+**¿Sigue pasando con la ventana nueva?**
+Mucho menos, y es intencional. Ahora se mide un conjunto fijo de viajes (los programados en la ventana), con margen para que terminen, y el tiempo cuenta desde la salida programada. Con eso los promedios de la zona dejaron de "mejorar" en las malas ideas. El ejemplo que usábamos (con 15 min, cerrar una pista en Lota "bajaba" el CO₂ 4,5%) ya no se da: con la ventana nueva el CO₂ **sube** 7,2%. El análisis viaje a viaje queda como **segunda verificación** y sigue avisando cuando se pierden viajes.
+
+**Ejemplo real de viajes perdidos (12 réplicas):**
+Darle casi todo el verde a una fase en Holanda / Nueva Providencia deja **~450 viajes por réplica sin terminar** (pendientes 212 → 666). La advertencia automática salta: "5.448 viajes que terminaban en la situación actual ya no alcanzan a terminar" (suma de las 12 réplicas).
 
 ### Mensaje para la presentación: "los promedios mienten"
 
@@ -204,20 +235,18 @@ En el cierre de pista en Lota, **el CO₂ "mejora" 4,5%**. ¿Cerrar una pista co
 **Frase:** *"Los promedios mienten; nosotros seguimos a cada vehículo."* Nombrar "paradoja de Simpson" una sola vez, como respaldo técnico, no como titular.
 
 **Texto para la demo (20–30 s, justo después de la mala idea):**
-> "Fíjense: el CO₂ mejora. ¿Cerrar una pista contamina menos? No: 232 autos ya no alcanzan a llegar, y lo que no llega no se cuenta. Por eso Swagon compara los mismos vehículos uno a uno: 695 viajes que hoy terminan dejan de terminar, y el 18 % de los viajes empeora."
+> "Fíjense en dos cosas. Primero, cada número trae su margen de error: cerrar una pista en Lota suma 31 segundos por viaje, ± 8, en 12 simulaciones distintas. No es ruido. Segundo, seguimos a cada vehículo: los que salen de Los Leones pierden dos minutos. Y cuando una medida no cambia nada, Swagon lo dice: 'sin diferencia distinguible', en vez de venderte un segundo."
 
 **Lo que NO hay que decir:**
-- ❌ "Detectamos la paradoja de Simpson en Providencia" como titular. Hay **un** caso de inversión (el 5.º preset, abajo) y es modesto (−1,6 %); el resto es **sesgo de composición** (primo cercano), y así hay que llamarlo si preguntan.
-- ❌ Explicar la estadística en detalle frente a un jurado no técnico. Basta el ejemplo del CO₂.
+- ❌ "Detectamos la paradoja de Simpson en Providencia". Con la ventana nueva ningún preset invierte el promedio. Lo que sí hay son viajes perdidos (Holanda) y grupos que divergen del total (Los Leones).
+- ❌ Explicar la estadística en detalle frente a un jurado no técnico. Basta "margen de error" y "dentro del ruido".
 
 **Si un jurado técnico pregunta:** *"Simpson es cuando el total muestra una tendencia y los grupos la contraria, porque cambia la composición. En tráfico pasa porque el promedio solo cuenta los viajes que terminan: si una medida atasca autos, salen del promedio. Lo corregimos emparejando cada vehículo consigo mismo (misma semilla, mismo id) y separando por tipo de vehículo y calle de origen."*
 
-**5.º preset, "el promedio engaña" (`preset-providencia-oriente-promedio-engana-holanda`):** casi todo el verde a una fase del semáforo Holanda / Nueva Providencia (8 s vs 90 s) + cierre de una pista en Andrés Bello. SUMO real, 3 réplicas:
-- El tiempo de viaje promedio **baja 1,6 %** (152,5 → 150,0 s), la demora baja, la velocidad sube y el CO₂ baja 7,6 %. **Impact Score 50: "neutro".**
-- Pero los mismos 7.341 vehículos comparados uno a uno demoran **+3,7 s**, **468 viajes netos ya no terminan** y los pendientes suben 14,5 %. Riesgo alto.
-- Por qué: los autos de la fase castigada quedan atrapados en fila; eran viajes largos (~250 s vs ~143 s típico) y salen del promedio.
-- Guion: *"Un tablero tradicional diría 'mejora o empata'. Swagon dice: ojo, 468 personas no llegaron."*
-- Hallazgo de la búsqueda (90 candidatos, confirmados con 6 semillas): cierres, pistas bus y velocidades nunca producen la inversión en esta red; solo un semáforo que deja sin verde a una calle. La mejora del promedio es frágil (−0,9 % a −1,8 % según semillas); el empeoramiento uno a uno se mantiene.
+**5.º preset (`preset-providencia-oriente-promedio-engana-holanda`):** casi todo el verde a una fase del semáforo Holanda / Nueva Providencia (8 s vs 90 s) + cierre de una pista en Andrés Bello.
+- **Antes** (15 min, 3 réplicas): el promedio de la zona "mejoraba" 1,6% y el score daba 50. Era el ejemplo de promedio engañoso.
+- **Ahora** (ventana nueva, 12 réplicas): **score 15 ★**. Tiempo de viaje +70 s (+29%, IC 61 a 79), pendientes 212 → 666, buses +170 s por viaje. Ya no engaña a nadie: la medición corregida lo muestra como lo peor del guion.
+- Guion posible: *"Con la medición de antes, esto parecía neutro. Al medir bien (calentamiento, ventana completa, margen de error), resulta ser lo peor."* Es el mismo mensaje de credibilidad, ahora con un caso real de cómo cambió nuestro propio número.
 
 ---
 
@@ -238,7 +267,7 @@ Las cifras deben salir de `GET /comparison`. Los **supuestos los reemplaza siemp
 **Contrato acordado con César:**
 `POST /ask` recibe `{question, zone_id, selected_edge_id?, scenario_id?}` y responde `{answer, scenario_id, recommendation{text, scenario_id}, affected_edges[], assumptions[]}`.
 
-**Estado (2026-12-06):** conectado. El servicio de César vive en `ai-service/` (Express + OpenAI gpt-4.1) y expone `POST /ask`, que **lee los números de simulation-api** (comparación, Impact Score, viaje a viaje) y solo redacta. Sin `scenario_id`, traduce la pregunta a una intervención del catálogo (cierre de pista, pista bus, velocidad), la crea y la simula **en simulation-api** (~17 s). La recomendación se valida: solo un preset con mejor score. Fuera del catálogo (p. ej. semáforos) responde 422 y simulation-api muestra el motivo. Su SUMO propio (red y demanda calibrada con Google Routes) sigue en el repo pero **no se usa** en `/ask`. Sin `OPENAI_API_KEY` o con la IA caída, simulation-api responde con su resumen determinista (`source: fallback`). Costo: cada pregunta nueva son 1–2 llamadas a gpt-4.1 (centavos); las repetidas salen de caché.
+**Estado (2026-12-06):** conectado. El servicio de César vive en `ai-service/` (Express + OpenAI gpt-4.1) y expone `POST /ask`, que **lee los números de simulation-api** (comparación, Impact Score, viaje a viaje) y solo redacta. Sin `scenario_id`, traduce la pregunta a una intervención del catálogo (cierre de pista, pista bus, velocidad), la crea y la simula **en simulation-api** (~40–90 s con la medición actual). La recomendación se valida: solo un preset con mejor score. Fuera del catálogo (p. ej. semáforos) responde 422 y simulation-api muestra el motivo. Su SUMO propio (red y demanda calibrada con Google Routes) sigue en el repo pero **no se usa** en `/ask`. Sin `OPENAI_API_KEY` o con la IA caída, simulation-api responde con su resumen determinista (`source: fallback`). Costo: cada pregunta nueva son 1–2 llamadas a gpt-4.1 (centavos); las repetidas salen de caché.
 
 ---
 
@@ -254,24 +283,32 @@ Convierte el prototipo en una herramienta de trabajo: el resultado se puede disc
 
 ---
 
-## 10. Escenarios de la demo (números reales, SUMO, 3 réplicas)
+## 10. Escenarios de la demo (números reales, SUMO, 12 réplicas, IC 95%)
+
+15 min de calentamiento + 30 min medidos + 15 min de margen; demanda SECTRA × 0,4. Baseline: tiempo de viaje 238,9 s, demora 130,6 s, 5.668 viajes medidos terminan y 212 quedan pendientes (por réplica). Recalculado el 2026-12-06.
 
 | Escenario | Score | Lo que hay que saber |
 |---|---|---|
-| **Cerrar una pista en Lota** ("mala idea") | **30** ★ | Tiempo de viaje +8,1%, demora +16,7%, viajes pendientes +21,6% (1.073 → 1.305). **17 calles no intervenidas** empeoran claramente (Suecia +75 pts, Josué Smith Solar +64, Los Leones +41). 695 viajes netos ya no terminan. Riesgo alto. |
-| **Más verde para Andrés Bello en Nueva de Lyon** ("alternativa") | **54** ★★★ | Mejora leve: tiempo de viaje −0,3%, −1,3 s por viaje. Es la alternativa que recomienda el sistema frente al cierre. **No venderla como gran mejora.** |
-| **Prioridad a Lota en el cruce con Los Leones** ("trade-off") | **48** ★★★ | Casi neutro en total, pero reparte: los que salen de Santa María pierden +11 s y los de San Sebastián ganan −13,5 s. Sirve para mostrar trade-offs. |
-| **Pista exclusiva bus en Andrés Bello** | **48** ★★★ | Autos +2,2 s por viaje y **los buses no ganan nada (0,0 s, 27 viajes)**. Con la demanda actual este escenario **no** demuestra beneficio al transporte público. Evitarlo o explicarlo como límite de los datos. |
+| **Cerrar una pista en Lota** ("mala idea") | **23** ★ · riesgo alto | Tiempo de viaje **+31,5 s (+13%, IC +24 a +39)**, demora +20%, pendientes 212 → 347, CO₂ +7%. Todo fuera del ruido. Calles no intervenidas que empeoran claramente: Adelaida La Fetra +77 pts, Josué Smith Solar +73, Suecia +52, Los Leones +40. **Los que salen de Los Leones: +121 s por viaje.** |
+| **Más verde para Andrés Bello en Nueva de Lyon** ("alternativa") | **50** ★★★ | **Ningún indicador sale del ruido** (tiempo de viaje −0,7 s, IC −6,5 a +5,1). Ninguna calle cambia sobre el umbral. Es "no hace daño", **no "mejora"**. Antes se mostraba como mejora de −1,3 s: era ruido. |
+| **Prioridad a Lota en el cruce con Los Leones** ("trade-off") | **50** ★★★ · riesgo alto | El total de la zona queda dentro del ruido, pero viaje a viaje **sí empeora: +11,5 s (IC +0,8 a +22)**, y los que salen de Los Leones pierden **+31 s (IC +23 a +39)**. Los Leones +33 pts y Suecia +21 empeoran; Lota se alivia (−17 pts). Sirve para mostrar que el promedio de la zona no basta: el costo cae en una calle. |
+| **Pista exclusiva bus en Andrés Bello** | **50** ★★★ | Todo dentro del ruido. Buses −20 s por viaje, pero el IC (−50 a +10) incluye el 0: con ~29 buses por réplica no se puede afirmar beneficio. Explicarlo como límite de los datos. |
+| **Casi todo el verde a una fase en Holanda** (5.º) | **15** ★ · riesgo alto | Tiempo de viaje +70 s (+29%), pendientes 212 → 666, buses +170 s. Ver §7. |
+
+**Consecuencia para el guion:** la "alternativa" ya no se puede presentar como mejora. Opciones: (a) presentarla como "la opción que no hace daño" frente a la mala idea; (b) correr `scripts/explore_presets.py` con la medición nueva para buscar un ajuste con mejora fuera del ruido, si existe (~20–40 min de cómputo).
 
 ---
 
 ## 11. Preguntas difíciles del jurado
 
 **"¿Esto no es solo un mock?"**
-La simulación es SUMO real sobre red OSM, con 3 réplicas; se puede mostrar en los logs y en Swagger. Lo que aún no está conectado es el servicio de IA: lo decimos.
+La simulación es SUMO real sobre red OSM, con 12 réplicas y margen de error en cada número; se puede mostrar en los logs y en Swagger.
+
+**"¿Cómo saben que una diferencia no es azar?"**
+Cada escenario se simula 12 veces con semillas distintas, siempre las mismas para la situación actual y la propuesta. Con las 12 diferencias se calcula un intervalo de confianza 95%. Si incluye el 0, mostramos "sin diferencia distinguible" y el cambio no cuenta para el score. El tamaño del ruido lo medimos con intervenciones casi nulas ([estudio de ruido](../simulation-api/docs/noise-study.md)).
 
 **"¿Por qué confiar en los números si la demanda no es real?"**
-No pedimos confiar en el número absoluto. Comparamos alternativas **bajo la misma demanda**: si cerrar una pista empeora 17 calles con esta demanda, es una alerta razonable para estudiarla antes de ejecutarla. El siguiente paso es calibrar con aforos.
+No pedimos confiar en el número absoluto. Comparamos alternativas **bajo la misma demanda**: si cerrar una pista empeora 15 calles con esta demanda, es una alerta razonable para estudiarla antes de ejecutarla. El siguiente paso es calibrar con aforos.
 
 **"¿Qué diferencia hay con Waze o Google Maps?"**
 Ellos describen el tráfico de hoy y rutean a cada conductor. Swagon simula un **cambio que todavía no existe** y su efecto en toda la red.
@@ -319,10 +356,11 @@ Detalle en el [benchmark](../reports/Benchmark%20Swagon%20digital%20twins.md) (a
 
 - **Baseline / situación actual:** el escenario sin intervenciones, contra el que se compara todo.
 - **Escenario:** conjunto de intervenciones sobre una zona.
-- **Run:** una simulación de un escenario (3 réplicas promediadas).
+- **Run:** una simulación de un escenario (12 réplicas promediadas, con IC 95%).
 - **Edge:** tramo de calle en SUMO (una calle tiene varios edges, uno por sentido y cuadra; por eso una calle puede aparecer repetida).
 - **Congestión (0–100%):** 1 − velocidad media / velocidad máxima del tramo.
-- **Viajes pendientes:** vehículos que siguen en la red al final de los 15 minutos.
+- **Viajes pendientes:** viajes programados en la ventana de medición que no terminaron al final del margen (incluye los que ni alcanzaron a entrar a la red).
+- **IC 95% / "dentro del ruido":** rango en que cae el cambio real con 95% de confianza, calculado con la diferencia por réplica. Si incluye el 0, el cambio no se distingue del azar de la simulación.
 - **Teleport:** vehículo que SUMO mueve por estar atascado >120 s.
 - **Réplica / semilla:** repetición con otra aleatoriedad; promediar reduce el ruido.
 - **SECTRA:** Programa de Vialidad y Transporte Urbano del Estado de Chile; estudios y modelos de transporte.
@@ -337,7 +375,7 @@ Detalle en el [benchmark](../reports/Benchmark%20Swagon%20digital%20twins.md) (a
 
 ```bash
 docker compose up --build -d simulation-api        # API + SUMO en :8000
-docker compose logs -f simulation-api              # buscar "engine sumo" y "SUMO run ... seed=42/43/44"
+docker compose logs -f simulation-api              # buscar "engine sumo" y "SUMO run ... seed=42 … 53"
 cd frontend && cp .env.example .env.local          # VITE_USE_MOCK=false, VITE_API_URL=http://localhost:8000/api/v1
 npm install && npm run dev                         # front en :5173
 ```
@@ -354,6 +392,9 @@ npm install && npm run dev                         # front en :5173
 - Servicio de IA de César (contrato acordado, §8).
 - Front: usar `POST /assistant/ask`, mostrar `source`, resaltar `affected_edges`, mostrar `trip_analysis.warnings`, botón "Descargar informe".
 - Diseño final del informe (prompt para Claude Design listo).
-- Pista bus: la demanda tiene muy pocos buses para mostrar beneficio.
+- Pista bus: la demanda tiene muy pocos buses (~29 por réplica en la ventana) para mostrar beneficio fuera del ruido.
+- Guion: buscar una "alternativa" con mejora fuera del ruido (`scripts/explore_presets.py` con la medición nueva) o presentarla como "no hace daño".
+- Validación externa: comparar la situación actual simulada con datos observados (tiempos de viaje o aforos). Hoy los números son comparativos, no predictivos.
+- `max_queue_length` casi no varía (topa con el tramo más largo): revisar si sigue pesando 15% en el score.
 - Confirmar con el mentor qué quiso decir con "informes viales" (¿IMIV?) y "PTRouting" (¿ruteo de transporte público?).
 - Actualizar el product brief: dice "demanda sintética"; hoy es SECTRA, la red cubre Santiago urbano y hay 5 zonas prioritarias (+ exploradas bajo pedido).
