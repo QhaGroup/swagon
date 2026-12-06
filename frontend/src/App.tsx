@@ -3,21 +3,20 @@ import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { api, isMock, waitRun, type Comparison, type EdgeMetrics, type Intervention, type InterventionType, type MapResponse, type Run, type Scenario, type Schedule, type Zone } from './api'
 import { TrafficMap, type MapMode } from './map/TrafficMap'
 import { CountUp } from './components/CountUp'
-import { Compare, Impacts, Results, Segmented, schedules } from './components/ui'
+import { Segmented, schedules } from './components/ui'
 import { Editor } from './components/Editor'
 import { Presets, type Measure } from './components/Presets'
 import { examplesFor, interpret, isQuestion, shortName } from './ask'
 import { display, num } from './format'
 import { legendOf, type Layer } from './layers'
 import { nearChange, socialImpact, type Service } from './map/social'
-import { Social } from './components/Social'
 import { MapView, layerName } from './components/MapView'
 import { Legend } from './components/Legend'
-import { usePersisted } from './usePersisted'
+import { usePersisted, usePersistedNumber } from './usePersisted'
 import { useUiScale } from './useUiScale'
 import { Collapse, Select } from './components/Dropdown'
-import { ReportTab } from './components/ReportTab'
-import { Trips } from './components/Trips'
+import { Dossier, DossierNav, Sources, dossierTabs, type DossierTab } from './components/Dossier'
+import { DrawerGrip } from './components/DrawerGrip'
 import type { AssistantState } from './components/Assistant'
 
 const presetIcon = (type?: string): IconName => type === 'BUS_LANE' ? 'bus' : type === 'TRAFFIC_LIGHT_TIMING' ? 'traffic' : 'road'
@@ -63,6 +62,7 @@ export default function App() {
   const [layer, setLayer] = useState<Layer>('congestion')
   const [context, setContext] = useState<string[]>([])
   useUiScale()
+  const [dwPref, setDwPref] = usePersistedNumber('swagon.drawerW')
   const [deckOpen, setDeckOpen] = usePersisted('swagon.deck', true)
   const [viewOpen, setViewOpen] = usePersisted('swagon.vista', true)
   const [services, setServices] = useState<Service[]>([])
@@ -109,8 +109,11 @@ export default function App() {
 
   const busy = progress !== null
   const result = history.find((h) => h.id === shown) ?? null
-  const [tab, setTab] = useState<'resumen' | 'viajes' | 'calles' | 'social' | 'informe'>('resumen')
+  // Ancho del panel derecho: el que eligió el usuario o, si no, el que pide el contenido (más ancho con un resultado y sus gráficos).
+  const maxDw = () => Math.max(360, Math.round(window.innerWidth / (Number(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1)) - 560)
+  const dw = Math.min(dwPref ?? (result && !busy ? 480 : 340), maxDw())
   const [streetFilter, setStreetFilter] = useState<'all' | 'improved' | 'worsened'>('all')
+  const [tab, setTab] = useState<DossierTab>('resumen')
   // Cada resultado nuevo se abre en el resumen, sin filtros heredados.
   useEffect(() => { setTab('resumen'); setStreetFilter('all') }, [result?.id])
   const edit = (next: Change[]) => { setChanges(next); setShown(null); setUnderstood(null); setAskError('') }
@@ -214,14 +217,10 @@ export default function App() {
   const conflict = !!tm && tm.delta !== 0 && (tm.improved ? better === 0 && worse > 0 : worse === 0 && better > 0)
   const tone = !score || (score.score >= 48 && score.score <= 52) ? '' : score.score > 52 ? 'up' : 'down'
   const verdict = tone === 'up' ? 'Mejora la zona' : tone === 'down' ? 'Empeora la zona' : 'Sin cambio relevante'
-  const levelName = { low: 'bajo', medium: 'medio', high: 'alto' }
 
   const rivals = result ? history.filter((h) => h.period === result.period) : []
   // El filtro de la pestaña «Calles» también atenúa el resto en el mapa.
   const effects = result && view === 'changes' && mode === 'traffic' ? Object.fromEntries(impacts.filter((e) => streetFilter === 'all' || e.effect === streetFilter).map((e) => [e.edge_id, e.effect])) : null
-  const at = (t: typeof tab) => !result || tab === t
-  const tabs: [typeof tab, string][] = [['resumen', 'Resumen'], ['viajes', 'Viajes'], ['calles', 'Calles'], ['social', `Social${social.worse.length ? ` · ${social.worse.length}` : ''}`], ['informe', 'Informe']]
-  const shownImpacts = impacts.filter((e) => streetFilter === 'all' || e.effect === streetFilter)
   // La licencia de estos datos exige citar la fuente (ver simulation-api/README.md).
   const sectra = !isMock && zoneId === 'providencia-oriente' ? 'Demanda de autos repartida según flujos SECTRA, publicados por el Observatorio de Ciudades UC (CC BY-NC 4.0, uso no comercial). Es una estimación, no conteos observados.' : ''
   const hasBus = data.features.some((f) => buses.streets[f.properties.id])
@@ -266,9 +265,9 @@ export default function App() {
   const targets = changes.flatMap(({ value }) => value.type === 'SPEED_LIMIT' ? value.params.edge_ids : value.type === 'TRAFFIC_LIGHT_TIMING' ? [] : [value.params.edge_id])
   const labels = result ? [...new Set([...targets, ...impacts.map((e) => e.edge_id)])].slice(0, 4) : [selected ?? worst?.edge_id ?? '']
 
-  return <MotionConfig reducedMotion="user"><main>
+  return <MotionConfig reducedMotion="user"><main style={{ ['--dw' as string]: `${dw}px` }}>
     <TrafficMap key={data.zone.id} data={data} onReady={() => document.getElementById('backdrop')?.classList.add('gone')} edges={edges} selected={selected} onSelect={select} intro={intro} labels={labels}
-      focus={result ? labels : null} aside={report && !!result}
+      focus={result ? labels : null} aside={!!result && !busy}
       intervened={touched}
       mode={mode} layer={layer} context={context} onServices={setServices} before={result && view !== 'baseline' ? result.baseline : none} effects={effects} mentioned={assistant?.answer?.affected_edges ?? []} onUserMove={minimize}
       busFlow={Object.fromEntries(Object.entries(buses.streets).map(([id, p]) => [id, p[schedule].busesPerHour]))} />
@@ -308,73 +307,34 @@ export default function App() {
       </div>
 
       {/* Estado de la zona: siempre a la vista, antes y después de un cambio. */}
-      <aside className={`panel status${result && !busy && tab === 'informe' ? ' wide' : ''}`} aria-label="Estado de la zona">
+      <aside className="panel status" aria-label="Estado de la zona">
+        <DrawerGrip width={dw} onChange={setDwPref} onReset={() => setDwPref(null)} max={maxDw} />
         <div className="sheet">
-          {result && !busy && <nav className="tabs" role="tablist" aria-label="Secciones del resultado">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}</nav>}
+          {result && !busy && <DossierNav tab={tab} onTab={setTab} tabs={dossierTabs(!!trip, social.worse.length)} zone={data.zone.name} period={isMock ? schedules.find(([v]) => v === result.period)![1] : 'Punta mañana'} title={result.title} />}
           <div className="body">
-          {busy ? <Loader progress={progress} step={step} /> : <>
-            {!(result && tab === 'informe') && <header>
-              <span>{result ? 'Con tu cambio' : 'Hoy'}</span>
-              {score && <b className={`points ${tone}`} title="50 es neutro">{score.score}<small>/100</small></b>}
-            </header>}
-            {result && tab === 'resumen' && <section className={`verdict ${tone}`}><h2>{verdict}</h2><p className="lead">{conclusion(impacts)}</p></section>}
-            {!result && !updating && stopped > 0 && <section className="lead-stat"><strong>{stopped}<small> %</small></strong><span>del viaje se pierde detenido</span><small>Promedio de la zona · {display(travel, 's').text} por viaje</small></section>}
-            {result && tab === 'resumen' && tm && tm.delta !== 0 && <section className={`impact ${conflict ? 'mixed' : !tone ? 'flat' : tm.improved ? 'up' : 'down'}`}>
-              {conflict ? <>
-                <p><strong>No concluyente</strong></p>
-                <small>El promedio por viaje cambia {display(Math.abs(perTrip), 's').text}, pero las calles apuntan al lado contrario. No lo tomes como {tm.improved ? 'ahorro' : 'pérdida'}: revisa el aviso.</small>
-              </> : <>
-                <p><strong>{display(Math.abs(perTrip), 's').text}</strong> {tm.improved ? 'menos' : 'más'} por viaje</p>
-                {trip ? <small>≈ {num(Math.abs(hours))} horas de viaje {hours >= 0 ? 'ahorradas' : 'perdidas'} entre los {num(trip.paired_trips, 0)} viajes comparados uno a uno</small> : done && <small>≈ {num(Math.abs(hours))} horas de viaje {tm.improved ? 'ahorradas' : 'perdidas'} entre los {num(done.baseline, 0)} viajes simulados · estimado</small>}
-              </>}
-              <div className="tally"><b className="good">{better} calles mejoran</b><b className="bad">{worse} empeoran</b></div>
-            </section>}
-            {result && tab === 'viajes' && (trip ? <Trips t={trip} /> : <p className="muted">Esta corrida no trae la comparación viaje a viaje.</p>)}
-            {result && tab === 'calles' && <section className="streets">
-              <div className="chips" role="group" aria-label="Filtrar calles">{([['all', `Todas (${impacts.length})`], ['improved', `Mejoran (${better})`], ['worsened', `Empeoran (${worse})`]] as const).map(([k, l]) => <button key={k} aria-pressed={streetFilter === k} onClick={() => setStreetFilter(k)}>{l}</button>)}</div>
-              <small className="muted">{view === 'changes' ? 'El filtro también atenúa el resto en el mapa.' : 'Cambia a la vista «Cambios» para verlo en el mapa.'}</small>
-              <Impacts impacts={shownImpacts} onSelect={select} limit={60} />
-            </section>}
-            {result && tab === 'social' && <Social worse={social.worse} better={social.better} total={services.length} onSelect={select} />}
-            {result && tab === 'informe' && <ReportTab key={result.id} scenarioId={result.id} zone={data.zone.name} period={isMock ? schedules.find(([v]) => v === result.period)![1] : 'Punta mañana'} title={result.title} measures={result.measures} verdict={verdict} tone={tone} conflict={conflict} conclusion={conclusion(impacts)} comparison={result.comparison}
-              nearby={nearby.map((n) => `${n.name} (${n.kind.toLowerCase()}, a ${n.metres} m)`)} social={social.worse} assumptions={zone?.assumptions ?? []} demand={zone?.demand_profile ?? ''} warnings={warnings} onPrint={() => setReport(true)} />}
-            {result && tab === 'resumen' && nearby.length > 0 && <p className="near"><Icon name="pin" size={14} /><span><b>Cerca del cambio:</b> {nearby.map((n) => `${n.name} (${n.kind.toLowerCase()}, a ${n.metres} m)`).join(' · ')}</span></p>}
-            {!at('resumen') ? null : updating && !result ? <div className="skeleton" /> : !result && !todayMetrics.length ? <p>Las cifras de la zona aparecen al probar un cambio.</p> : <dl className="figures">
-              {result ? metrics.slice(0, 3).map((m) => <div key={m.key}>
-                <dt>{m.label}</dt>
-                <dd><strong><CountUp value={display(m.proposed, m.unit).value} /></strong> <small>{display(m.proposed, m.unit).unit}</small></dd>
-                <dd className={m.delta === 0 ? 'was' : m.improved ? 'was good' : 'was bad'}>antes {display(m.baseline, m.unit).text}{m.delta_pct != null && m.delta !== 0 && ` · ${m.delta_pct > 0 ? '+' : ''}${m.delta_pct.toLocaleString('es-CL')}%`}</dd>
-              </div>) : todayMetrics.slice(0, 3).map((m) => <div key={m.key}>
+          {busy ? <Loader progress={progress} step={step} /> : result ? <Dossier tab={tab} result={result} zone={zone} zoneName={data.zone.name} periodLabel={isMock ? schedules.find(([v]) => v === result.period)![1] : 'Punta mañana'}
+            verdict={verdict} tone={tone} conflict={conflict} conclusion={conclusion(impacts)} perTrip={perTrip} hours={hours} better={better} worse={worse}
+            streetFilter={streetFilter} onFilter={setStreetFilter} view={view} onSelect={select} social={social} servicesTotal={services.length} warnings={warnings} sectra={sectra}
+            rivals={rivals} onPick={setShown} onSuggest={tone !== 'up' ? suggest : null} onPrint={() => setReport(true)} /> : <>
+            <header><span>Hoy</span></header>
+            {!updating && stopped > 0 && <section className="lead-stat"><strong>{stopped}<small> %</small></strong><span>del viaje se pierde detenido</span><small>Promedio de la zona · {display(travel, 's').text} por viaje</small></section>}
+            {updating ? <div className="skeleton" /> : !todayMetrics.length ? <p>Las cifras de la zona aparecen al probar un cambio.</p> : <dl className="figures">
+              {todayMetrics.slice(0, 3).map((m) => <div key={m.key}>
                 <dt>{m.label}</dt>
                 <dd><strong><CountUp value={display(m.value, m.unit).value} /></strong> <small>{display(m.value, m.unit).unit}</small></dd>
-                              </div>)}
+              </div>)}
             </dl>}
-            {at('resumen') && warnings.length > 0 && <Collapse className="caveat" open={!result || conflict} title={`Antes de concluir · ${warnings.length} ${warnings.length === 1 ? 'aviso' : 'avisos'}`}>{warnings.map((w) => <p key={w}>{w}</p>)}</Collapse>}
-            {!result && worst && !updating && <div className="crit"><small>Calles críticas · toca una para ver el detalle</small>
+            {worst && !updating && <div className="crit"><small>Calles críticas · toca una para ver el detalle</small>
               {[worst, ...ranking.filter((e) => e !== worst)].slice(0, 3).map((e, k) => <button key={e.edge_id} style={{ ['--sev' as string]: levelOf(e.congestion).color }} onClick={() => select(e.edge_id)}>
                 <i>{k + 1}</i><span>{nameOf(e.edge_id)}<small>{num(e.mean_speed_kmh)} km/h · congestión {Math.round(e.congestion * 100)}%</small></span><Icon name="arrow" size={16} />
               </button>)}
             </div>}
-            {result && tab === 'resumen' && <>
-              {tone !== 'up' && <button className="suggest" onClick={suggest}><Icon name="light" size={20} /><span>Probar otra alternativa<small>Sugerencia por reglas</small></span></button>}
-              {rivals.length > 1 && <Collapse open title="Comparar alternativas"><Compare items={rivals} shown={result.id} onPick={setShown} /></Collapse>}
-              <Collapse title="Todos los indicadores"><Results metrics={metrics} /></Collapse>
-              {score && score.rationale.length > 0 && <Collapse title="Por qué este puntaje"><p>Riesgo {levelName[score.risk]} · Complejidad {levelName[score.complexity]}</p><ul className="why">{score.rationale.map((r) => <li key={r}>{r}</li>)}</ul></Collapse>}
-            </>}
             {error && !editing && <p role="alert" className="error">{error}</p>}
-            {at('resumen') && <Collapse title="Origen de los datos y límites">
-              <p>Exploración preliminar: modelo no calibrado; no reemplaza un estudio ni un IMIV.</p>
-              <p>La barra de órdenes interpreta las instrucciones por reglas; las preguntas las responde el asistente (IA si el servidor la tiene conectada, y si no, un resumen por reglas).</p>
-              {zone?.assumptions && zone.assumptions.length > 0 && <><b className="sub">Supuestos de la zona (los entrega el backend)</b><ul className="why">{zone.assumptions.map((a) => <li key={a}>{a}</li>)}</ul></>}
-              {sectra && <p>{sectra}</p>}
-              <p>Pistas, límite de velocidad, apta para bus y ciclo de semáforo: los entrega el modelo de la zona, no son mediciones. Entorno (colegios, metro, ciclovías, paraderos): OpenStreetMap, puede estar incompleto.</p>
-              <p>Buses: {buses.source}. Calles: OpenStreetMap. Mapa base: OpenFreeMap, © OpenMapTiles, datos de OpenStreetMap. Semáforo J001311: listado UOCT (2023).</p>
-              <p>{isMock ? 'Cifras, fases, pistas y velocidades: supuestas.' : `Cifras del backend de simulación. Demanda: ${zone?.demand_profile}.`}</p>
-            </Collapse>}
+            <Collapse title="Origen de los datos y límites"><Sources zone={zone} sectra={sectra} /></Collapse>
           </>}
         </div>
         {result && !busy && <div className="foot">
-          <div className={`actions${tab === 'informe' ? ' two' : ''}`}><button className="secondary" onClick={adjust}>Ajustar</button><button className="secondary" onClick={restart}>Nueva</button>{tab !== 'informe' && <button className="primary" onClick={() => setTab('informe')}>Informe</button>}</div>
+          <div className="actions"><button className="secondary" onClick={adjust}>Ajustar</button><button className="secondary" onClick={restart}>Nueva</button><button className="primary" onClick={() => setTab('informe')}>Informe</button></div>
         </div>}
         </div>
       </aside>
