@@ -493,8 +493,8 @@ body:has(.welcome) .maplibregl-marker{opacity:0!important}
 
 /* Responsive: el panel acompaña el ancho y todo crece en pantallas grandes */
 @media(min-width:981px){.panel{width:clamp(320px,29vw,448px)}.legend{left:calc(50% + clamp(320px,29vw,448px)/2 + 8px)}}
-@media(min-width:1800px) and (min-height:950px){.panel,.topbar,.layers,.legend,.welcome .tilt{zoom:1.25}}
-@media(min-width:2500px) and (min-height:1200px){.panel,.topbar,.layers,.legend,.welcome .tilt{zoom:1.6}}
+@media(min-width:1800px) and (min-height:950px){.welcome .tilt{zoom:1.25}}
+@media(min-width:2500px) and (min-height:1200px){.welcome .tilt{zoom:1.6}}
 
 /* Tarjeta sólida y nítida: sin 3D, sin flotar, sin brillos */
 .welcome{perspective:none}.tilt{animation:none}
@@ -587,7 +587,7 @@ body:has(.welcome) .maplibregl-marker{opacity:0!important}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.panel .wizard.stepper,.panel .sheet{background:#121214}}
 
 /* Barra de órdenes sobre el mapa */
-.command{position:absolute;left:calc(50% + clamp(320px,29vw,448px)/2);translate:-50% 0;bottom:20px;z-index:3;display:flex;flex-direction:column;gap:8px;width:min(560px,calc(100% - clamp(320px,29vw,448px) - 140px));color:#f5f8ff}
+.command{position:absolute;left:calc(50% + 160px);translate:-50% 0;bottom:20px;z-index:3;display:flex;flex-direction:column;gap:8px;width:min(560px,calc(100% - clamp(320px,29vw,448px) - 140px));color:#f5f8ff}
 .command form,.command .answer{background:linear-gradient(165deg,rgba(36,36,39,.82),rgba(8,8,10,.88));backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%);border:1px solid rgba(255,255,255,.15);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 22px 48px -20px rgba(0,0,0,.75)}
 .command form{display:flex;gap:8px;padding:7px;border-radius:18px}
 .command input{flex:1;min-width:0;min-height:44px;padding:0 12px;border:0;background:transparent;color:#fff;font-size:15px}.command input::placeholder{color:#adadb6}
@@ -908,7 +908,7 @@ body:has(.report) .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group{margin-ri
 .panel b.sub{display:block;margin:6px 0 2px;font-size:12px;color:#fff}
 
 /* Asistente: tarjeta ancha y baja, minimizable a píldora */
-.command .answer.ai{align-self:center;width:max(100%,min(640px,calc(100vw - 820px)));padding:12px 14px;gap:8px}
+.command .answer.ai{align-self:center;width:max(100%,min(640px,calc(100vw / var(--ui,1) - 820px)));padding:12px 14px;gap:8px}
 .command .answer.ai .head{display:flex;align-items:center;gap:6px}.command .answer.ai .head small{flex:1}
 .command .answer.ai .mini{display:grid;place-items:center;width:28px;min-height:28px;height:28px;padding:0;border-radius:8px;border:0;background:transparent;color:#c2c2ca}
 .command .answer.ai .mini:hover{background:rgba(255,255,255,.14);color:#fff}
@@ -1021,7 +1021,7 @@ body:has(.report) .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group{margin-ri
 .dd.bare>button.dd-trigger{height:30px;padding:0 4px 0 0;border:0;border-radius:8px;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:inherit;font-size:13px}
 .dd.bare>button.dd-trigger:hover:not(:disabled),.dd.bare[data-open]>button.dd-trigger{background:rgba(255,255,255,.08)}
 .dd.bare .dd-trigger>svg:first-child{color:inherit}
-.dd-panel{position:absolute;z-index:20;min-width:100%;max-height:min(70vh,420px);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#3a3a42 transparent;display:flex;flex-direction:column;gap:2px;padding:8px;border:1px solid rgba(255,255,255,.14);border-radius:16px;background:rgba(14,14,16,.97);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 24px 44px -16px rgba(0,0,0,.75);animation:ddIn .16s ease both}
+.dd-panel{position:absolute;z-index:20;min-width:100%;max-height:min(calc(70vh / var(--ui,1)),420px);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#3a3a42 transparent;display:flex;flex-direction:column;gap:2px;padding:8px;border:1px solid rgba(255,255,255,.14);border-radius:16px;background:rgba(14,14,16,.97);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 24px 44px -16px rgba(0,0,0,.75);animation:ddIn .16s ease both}
 .dd-panel.down{top:calc(100% + 8px)}.dd-panel.up{bottom:calc(100% + 8px)}
 .dd-panel.start{left:0}.dd-panel.end{right:0}
 @keyframes ddIn{from{opacity:0;transform:translateY(-4px) scale(.98)}}
@@ -1080,7 +1080,7 @@ body:has(.report) .mapbar{visibility:hidden}
 .mapview .dd-panel{padding:14px 12px;gap:16px}
 .mapview .cg{display:flex;flex-direction:column;gap:6px}
 .mapview .cg+.cg{padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}
-.mapview .dd-panel{max-height:min(78vh,640px)}
+.mapview .dd-panel{max-height:min(calc(78vh / var(--ui,1)),640px)}
 .mv-now{max-width:150px;overflow:hidden;text-overflow:ellipsis}
 .ck.choice{width:100%;text-align:left;font:inherit;color:inherit}
 .ck.choice:disabled{opacity:.5;cursor:default}
@@ -1137,13 +1137,13 @@ body:has(.report) .deck{visibility:hidden}
    (termina un poco pasada la mitad de la pantalla) y, a su lado, la vista del mapa con su leyenda. Nada interrumpe el panel. */
 @media(min-width:981px){
   .panel.status{bottom:14px}
-  .deck{max-width:min(58vw,calc(100% - 756px))}
+  .deck{max-width:min(58%,calc(100% - 756px))}
   .deck{width:fit-content}
   .maplegend{top:14px;bottom:auto;right:346px;width:384px}
-  main .maplibregl-ctrl-bottom-right{right:332px}
+  main .maplibregl-ctrl-bottom-right{right:calc(332px * var(--ui,1))}
   main:has(.panel.status.wide) .maplegend{right:426px}
-  main:has(.panel.status.wide) .deck{max-width:min(58vw,calc(100% - 836px))}
-  main:has(.panel.status.wide) .maplibregl-ctrl-bottom-right{right:412px}
+  main:has(.panel.status.wide) .deck{max-width:min(58%,calc(100% - 836px))}
+  main:has(.panel.status.wide) .maplibregl-ctrl-bottom-right{right:calc(412px * var(--ui,1))}
   .panel.status>.sheet{flex:1 1 auto;min-height:0}
 }
 .maplegend .mv-now{max-width:140px}.maplegend>.lg-bar{flex-wrap:wrap}.maplegend .mapview{margin-left:auto}
@@ -1157,3 +1157,8 @@ body:has(.report) .deck{visibility:hidden}
 .deck>.topbar .fold{margin-left:auto}
 .maplegend>.lg-bar .fold{flex:none}
 .maplegend>.lg-bar:has(.fold){padding-right:10px}
+
+/* Escala de la interfaz: todo lo flotante vive en .hud, que se compone en un lienzo virtual (ventana ÷ --ui) y se escala en bloque.
+   Así los contenedores nunca se pisan ni se salen, sea cual sea el tamaño de ventana o el zoom del navegador. */
+.hud{position:absolute;left:0;top:0;z-index:3;width:calc(100% / var(--ui,1));height:calc(100% / var(--ui,1));transform:scale(var(--ui,1));transform-origin:0 0;pointer-events:none}
+.hud>*{pointer-events:auto}
