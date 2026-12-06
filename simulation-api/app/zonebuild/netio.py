@@ -4,6 +4,7 @@ Se usa para la red completa de Santiago (cientos de miles de edges), donde sumol
 """
 
 import gzip
+import html
 import math
 import xml.etree.ElementTree as ET
 from collections.abc import Iterator
@@ -12,6 +13,11 @@ from pathlib import Path
 import numpy as np
 
 BUS_LANE_MIN_LANES = 2  # mismo criterio que map.json de las zonas: un edge admite pista bus si tiene >= 2 pistas
+
+
+def clean_name(name: str | None) -> str | None:
+    """netconvert escapa dos veces las comillas en los nombres (O&amp;apos;Higgins): se deshace."""
+    return html.unescape(name) if name else name
 
 
 def open_net(path: Path):
@@ -87,7 +93,7 @@ def iter_edges(path: Path) -> Iterator[dict]:
             kind = (el.get("type") or "").split("|")[0]
             yield {
                 "id": el.get("id"),
-                "name": el.get("name") or None,
+                "name": clean_name(el.get("name")) or None,
                 "highway": kind.removeprefix("highway.") if kind.startswith("highway.") else (kind or None),
                 "lanes": len(lanes),
                 "speed_kmh": round(float(lanes[0].get("speed", 0)) * 3.6),

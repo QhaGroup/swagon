@@ -205,9 +205,8 @@ def strip_header(path: Path) -> None:
         path.write_text(text[:a].rstrip() + "\n" + text[b + 3 :].lstrip("\n"))
 
 
-def route_sample(net_path: Path, counts: Path, work_dir: Path, cars_out: Path, duration: int, candidates_per_hour: int,
-                 seed: int, log=print) -> str:  # fmt: skip
-    """Rutas candidatas (randomTrips) + routeSampler contra los conteos -> `cars_out`. Devuelve el log de routeSampler."""
+def make_candidates(net_path: Path, work_dir: Path, duration: int, candidates_per_hour: int, seed: int, log=print) -> Path:
+    """Rutas candidatas para routeSampler (randomTrips, más viajes por avenidas con más pistas)."""
     candidates = work_dir / "candidates.rou.xml"
     sh(tool("randomTrips.py") + [
         "-n", net_path, "-o", work_dir / "candidates.trips.xml", "-r", candidates,
@@ -216,6 +215,13 @@ def route_sample(net_path: Path, counts: Path, work_dir: Path, cars_out: Path, d
         "--fringe-factor", 10, "--min-distance", 300, "--lanes",
         "--seed", seed, "--validate",
     ], log=log)  # fmt: skip
+    (work_dir / "candidates.trips.xml").unlink(missing_ok=True)
+    return candidates
+
+
+def sample_routes(candidates: Path, counts: Path, work_dir: Path, cars_out: Path, duration: int, seed: int,
+                  log=print) -> str:  # fmt: skip
+    """routeSampler: elige rutas candidatas hasta acercarse a los conteos -> `cars_out`. Devuelve su log."""
     out = sh(tool("routeSampler.py") + [
         "-r", candidates, "-d", counts, "-o", cars_out,
         "--prefix", "car", "-a", 'type="car_passenger" departLane="best"',
@@ -223,6 +229,19 @@ def route_sample(net_path: Path, counts: Path, work_dir: Path, cars_out: Path, d
         "-b", 0, "-e", duration, "--seed", seed, "-v",
     ], capture=True, log=log)  # fmt: skip
     ensure_vtype(cars_out, "car_passenger")
-    for leftover in [work_dir / "candidates.trips.xml", candidates, *work_dir.glob("candidates.rou.alt.xml")]:
-        leftover.unlink(missing_ok=True)
     return out
+
+
+def cleanup_candidates(work_dir: Path) -> None:
+    for leftover in [work_dir / "candidates.trips.xml", work_dir / "candidates.rou.xml", *work_dir.glob("candidates.rou.alt.xml")]:
+        leftover.unlink(missing_ok=True)
+
+
+def route_sample(net_path: Path, counts: Path, work_dir: Path, cars_out: Path, duration: int, candidates_per_hour: int,
+                 seed: int, log=print) -> str:  # fmt: skip
+    """Rutas candidatas + routeSampler contra los conteos -> `cars_out`. Devuelve el log de routeSampler."""
+    make_candidates(net_path, work_dir, duration, candidates_per_hour, seed, log)
+    try:
+        return sample_routes(work_dir / "candidates.rou.xml", counts, work_dir, cars_out, duration, seed, log)
+    finally:
+        cleanup_candidates(work_dir)

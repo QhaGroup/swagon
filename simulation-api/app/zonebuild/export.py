@@ -6,7 +6,7 @@ Compartido por `scripts/build_zone.py` (zona a mano) y `app/zonebuild/builder.py
 import json
 from pathlib import Path
 
-from app.zonebuild.netio import BUS_LANE_MIN_LANES
+from app.zonebuild.netio import BUS_LANE_MIN_LANES, clean_name
 
 
 def export_zone_files(net_path: Path, api_dir: Path, zone_meta: dict) -> tuple[int, int]:
@@ -29,7 +29,7 @@ def export_zone_files(net_path: Path, api_dir: Path, zone_meta: dict) -> tuple[i
             "properties": {
                 "kind": "edge",
                 "id": e.getID(),
-                "name": e.getName() or None,
+                "name": clean_name(e.getName()) or None,
                 "lanes": e.getLaneNumber(),
                 "speed_kmh": round(e.getSpeed() * 3.6),
                 "allows_bus_lane": e.getLaneNumber() >= BUS_LANE_MIN_LANES,
@@ -62,7 +62,7 @@ def export_zone_files(net_path: Path, api_dir: Path, zone_meta: dict) -> tuple[i
         def describe(state: str) -> str:
             greens = green_edges(state)
             if greens:
-                names = list(dict.fromkeys(e.getName() or e.getID() for e in greens))
+                names = list(dict.fromkeys(clean_name(e.getName()) or e.getID() for e in greens))
                 return "Verde " + ", ".join(names[:2])
             return "Amarillo" if "y" in state.lower() else "Todo rojo"
 
@@ -75,7 +75,7 @@ def export_zone_files(net_path: Path, api_dir: Path, zone_meta: dict) -> tuple[i
         xs = [n.getCoord()[0] for n in nodes]
         ys = [n.getCoord()[1] for n in nodes]
         point = lonlat(sum(xs) / len(xs), sum(ys) / len(ys))
-        street_names = list(dict.fromkeys(e.getName() for e in incoming if e.getName()))
+        street_names = list(dict.fromkeys(clean_name(e.getName()) for e in incoming if e.getName()))
         tls_name = " / ".join(street_names[:2]) or None
 
         traffic_lights.append({

@@ -22,12 +22,25 @@ from app.engine.sumo_tools import binary, tool
 from app.zonebuild import BuildProgress, ZoneBuildError, ZoneBuildResult, ZoneBuildSpec
 from app.zonebuild.export import export_zone_files
 from app.zonebuild.netio import area_km2
-from app.zonebuild.sectra import DEFAULT_SCALE, filter_bbox, match_edges, route_sample, strip_header, write_counts
+from app.zonebuild.sectra import (
+    DEFAULT_SCALE,
+    cleanup_candidates,
+    filter_bbox,
+    make_candidates,
+    match_edges,
+    sample_routes,
+    strip_header,
+    write_counts,
+)
 
 DURATION_S = 900
 CARS_CANDIDATES_PER_HOUR = 30000
 BUSES_PER_HOUR = 60
 SEED = 42
+SCALES = (DEFAULT_SCALE, 0.45, 0.33, 0.25)  # escalas sobre SECTRA que se prueban, de mayor a menor
+MIN_INSERTED_PCT = 92.0  # % de autos que logran entrar a la red en 15 min
+MAX_TELEPORT_PCT = 3.0
+PROBE_TIMEOUT_S = 240
 MIN_CALIBRATED_CARS = 50  # menos autos que esto: la zona no sirve para comparar escenarios
 GENERIC_NAME = re.compile(r"^\s*(|zona|nueva zona|zona explorada|zone|explored|sin nombre)\s*$", re.I)
 
@@ -119,20 +132,21 @@ def default_zone_name(city_dir: Path, bbox, given: str | None = None) -> str:
     return " · ".join(parts) if parts else "Zona de Santiago"
 
 
-def zone_meta(spec: ZoneBuildSpec, name: str, comuna: str | None, km2: float, cars: int) -> dict:
+def zone_meta(spec: ZoneBuildSpec, name: str, comuna: str | None, km2: float, cars: int, scale: float = DEFAULT_SCALE) -> dict:
     """zone.json: mismas claves que providencia-oriente; los supuestos nombran la zona."""
-    where = f"{comuna}, Santiago" if comuna else "Santiago"
+    where = f"la comuna de {comuna} (Gran Santiago)" if comuna else "el Gran Santiago"
+    area = f"{km2:.1f}".replace(".", ",")
     return {
         "id": spec.zone_id,
         "name": name,
-        "description": f"Zona de ~{km2:.1f} km² en {where}, recortada de la red vial de Santiago urbano (OpenStreetMap).",
+        "description": f"Zona de ~{area} km² en {where}, recortada de la red vial de Santiago urbano (OpenStreetMap).",
         "demand_profile": "Punta mañana (flujos SECTRA escalados)",
         "bbox": [round(v, 6) for v in spec.bbox],
         "center": [round(c, 6) for c in center_of(spec.bbox)],
         "assumptions": [
-            f"Red vial de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL): zona de ~{km2:.1f} km² en {where}.",
+            f"Red vial de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL): zona de ~{area} km² en {where}.",
             "Demanda calibrada con flujos SECTRA (Observatorio de Ciudades UC, CC BY-NC 4.0), que son estimaciones de "
-            f"capacidad, no conteos observados; escala {str(DEFAULT_SCALE).replace('.', ',')} por criterio (~{cars} autos en 15 min).",
+            f"capacidad, no conteos observados; escala {str(scale).replace('.', ',')} (se baja desde 0,6 hasta que la red de la zona absorba la demanda; ~{cars} autos en 15 min).",
             "Orígenes y destinos de los viajes son estimados.",
             "Semáforos generados por SUMO a partir de OSM (fases fijas), no los programas reales de la UOCT.",
             "Solo se simula dentro del borde de la zona: el tráfico que se desvía hacia afuera no se ve.",
@@ -166,6 +180,27 @@ def cut_network(city_net: Path, bbox, out_net: Path) -> None:
         "--remove-edges.isolated", "--keep-edges.components", "1",
         "--output.street-names", "--output.original-names", "--no-warnings",
     ], "El recorte de la red")  # fmt: skip
+
+
+def probe_run(zone_dir: Path) -> dict:
+    """Simulación de prueba (1 réplica, 900 s): % de autos que logran entrar y % de teleports."""
+    stats = zone_dir / "probe_stats.xml"
+    cmd = [
+        binary("sumo"), "-c", zone_dir / "osm.sumocfg", "--seed", SEED, "--statistic-output", stats,
+        "--device.rerouting.probability", 1, "--device.rerouting.period", 60, "--time-to-teleport", 120,
+        "--ignore-route-errors", "true", "--no-step-log", "true", "--no-warnings", "true",
+    ]  # fmt: skip
+    try:
+        res = subprocess.run([str(c) for c in cmd], capture_output=True, text=True, timeout=PROBE_TIMEOUT_S)
+    except subprocess.TimeoutExpired as exc:
+        raise ZoneBuildError("BUILD_FAILED", "La simulación de prueba tardó demasiado: la zona es muy densa.") from exc
+    if res.returncode != 0 or not stats.exists():
+        raise ZoneBuildError("BUILD_FAILED", f"La simulación de prueba falló: {(res.stderr or res.stdout)[-200:]}")
+    root = ET.parse(stats).getroot()
+    loaded = int(root.find("vehicles").get("loaded")) or 1
+    inserted = int(root.find("vehicles").get("inserted"))
+    tele = int(root.find("teleports").get("total"))
+    return {"loaded": loaded, "inserted_pct": round(inserted / loaded * 100, 1), "teleport_pct": round(tele / loaded * 100, 1)}
 
 
 def _count(path: Path, tag: str) -> int:
@@ -209,25 +244,15 @@ def build_zone(spec: ZoneBuildSpec, city_dir: Path, out_dir: Path, on_progress: 
         stats["sectra_features"], stats["sectra_matched"] = mstats["features"], mstats["matched"]
         if not assigned:
             raise ZoneBuildError("CALIBRATION_FAILED", "Ningún tramo SECTRA calzó con las calles de la zona.")
-        counts = tmp / "sectra_counts.xml"
-        write_counts(assigned, counts, DURATION_S, DEFAULT_SCALE)
         stats["sectra_edges"] = len(assigned)
-        stats["target_cars"] = sum(int(e.get("entered")) for e in ET.parse(counts).getroot().iter("edge"))
-        cars = tmp / "cars.rou.xml"
-        on_progress(0.45, "Generando rutas y muestreando")
+        counts, cars = tmp / "sectra_counts.xml", tmp / "cars.rou.xml"
+        on_progress(0.40, "Generando rutas candidatas")
         try:
-            route_sample(net_path, counts, tmp, cars, DURATION_S, CARS_CANDIDATES_PER_HOUR, SEED, log=lambda m: None)
+            candidates = make_candidates(net_path, tmp, DURATION_S, CARS_CANDIDATES_PER_HOUR, SEED, log=lambda m: None)
         except subprocess.CalledProcessError as exc:
-            raise ZoneBuildError("CALIBRATION_FAILED", f"routeSampler falló: {str(exc.stderr or exc)[-200:]}") from exc
-        n_cars = _count(cars, "vehicle")
-        stats["cars"] = n_cars
-        if n_cars < MIN_CALIBRATED_CARS:
-            raise ZoneBuildError("CALIBRATION_FAILED", f"Demanda insuficiente tras calibrar ({n_cars} autos).")
-        stats["calibrate_s"] = round(time.monotonic() - t0, 1)
+            raise ZoneBuildError("CALIBRATION_FAILED", f"randomTrips falló: {str(exc.stderr or exc)[-200:]}") from exc
 
-        # 3. buses (opcional: sin edges de bus no hay buses) y sumocfg
-        on_progress(0.70, "Generando buses")
-        t0 = time.monotonic()
+        # buses (opcional: sin edges de bus no hay buses)
         routes = [cars.name]
         buses = tmp / "buses.rou.xml"
         res = subprocess.run([str(c) for c in tool("randomTrips.py") + [
@@ -236,13 +261,12 @@ def build_zone(spec: ZoneBuildSpec, city_dir: Path, out_dir: Path, on_progress: 
             "--vehicle-class", "bus", "--prefix", "bus", "--fringe-factor", 10, "--min-distance", 300,
             "--lanes", "--seed", SEED, "--validate",
         ]], capture_output=True, text=True)  # fmt: skip
+        stats["buses"] = 0
         if res.returncode == 0 and buses.exists() and _count(buses, "vehicle") > 0:
             routes.append(buses.name)
             strip_header(buses)
-        stats["buses"] = _count(buses, "vehicle") if buses.exists() and buses.name in routes else 0
-        strip_header(cars)
-        for leftover in [tmp / "buses.trips.xml", *tmp.glob("*.rou.alt.xml")]:
-            leftover.unlink(missing_ok=True)
+            stats["buses"] = _count(buses, "vehicle")
+        (tmp / "buses.trips.xml").unlink(missing_ok=True)
         (tmp / "osm.sumocfg").write_text(f"""<configuration>
     <input>
         <net-file value="{net_path.name}"/>
@@ -254,7 +278,32 @@ def build_zone(spec: ZoneBuildSpec, city_dir: Path, out_dir: Path, on_progress: 
     </time>
 </configuration>
 """)
-        stats["demand_s"] = round(time.monotonic() - t0, 1)
+
+        # La demanda SECTRA es una estimación por capacidad: si la red no la absorbe (autos que no logran entrar
+        # o teleports), se baja la escala hasta que sí. Cada intento = routeSampler + una simulación de prueba.
+        scale = DEFAULT_SCALE
+        for i, scale in enumerate(SCALES):
+            on_progress(0.45 + 0.07 * i, f"Calibrando la demanda (escala {scale:g})".replace(".", ","))
+            write_counts(assigned, counts, DURATION_S, scale)
+            try:
+                sample_routes(candidates, counts, tmp, cars, DURATION_S, SEED, log=lambda m: None)
+            except subprocess.CalledProcessError as exc:
+                raise ZoneBuildError("CALIBRATION_FAILED", f"routeSampler falló: {str(exc.stderr or exc)[-200:]}") from exc
+            n_cars = _count(cars, "vehicle")
+            if n_cars < MIN_CALIBRATED_CARS:
+                raise ZoneBuildError("CALIBRATION_FAILED", f"Demanda insuficiente tras calibrar ({n_cars} autos).")
+            probe = probe_run(tmp)
+            stats["probe"] = probe
+            if probe["inserted_pct"] >= MIN_INSERTED_PCT and probe["teleport_pct"] <= MAX_TELEPORT_PCT:
+                break
+        cleanup_candidates(tmp)
+        for leftover in tmp.glob("*.rou.alt.xml"):
+            leftover.unlink(missing_ok=True)
+        strip_header(cars)
+        (tmp / "probe_stats.xml").unlink(missing_ok=True)
+        stats["scale"], stats["cars"] = scale, n_cars
+        stats["target_cars"] = sum(int(e.get("entered")) for e in ET.parse(counts).getroot().iter("edge"))
+        stats["calibrate_s"] = round(time.monotonic() - t0, 1)
 
         # 4. archivos de la API
         on_progress(0.80, "Exportando el mapa y los semáforos")
@@ -262,7 +311,7 @@ def build_zone(spec: ZoneBuildSpec, city_dir: Path, out_dir: Path, on_progress: 
         km2 = area_km2(spec.bbox)
         name = default_zone_name(city_dir, spec.bbox, spec.name)
         _, comuna = main_street_and_comuna(city_dir, spec.bbox)
-        n_edges, n_tls = export_zone_files(net_path, tmp, zone_meta(spec, name, comuna, km2, n_cars))
+        n_edges, n_tls = export_zone_files(net_path, tmp, zone_meta(spec, name, comuna, km2, n_cars, scale))
         stats["export_s"] = round(time.monotonic() - t0, 1)
         stats["name"], stats["comuna"] = name, comuna
 
