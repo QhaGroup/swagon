@@ -33,6 +33,7 @@ import { Icon } from './components/Icon'
 import { Logo } from './components/Logo'
 import { Loader } from './components/Loader'
 import { Pitch } from './components/Pitch'
+import { Landing } from './components/Landing'
 import SpotlightCard from './components/reactbits/SpotlightCard'
 import type { IconName } from './components/icons'
 import { levels, levelOf } from './levels'
@@ -285,6 +286,7 @@ export default function App() {
       busFlow={Object.fromEntries(Object.entries(buses.streets).map(([id, p]) => [id, p[schedule].busesPerHour]))} />
 
     <AnimatePresence>{intro && <motion.div key="welcome" className="welcome" exit={{ opacity: 0, transition: { duration: .45, delay: .1 } }}>
+      <section className="welcome-hero">
       <motion.div className="tilt" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -30 }} transition={{ type: 'spring', stiffness: 220, damping: 22 }}>
         <div className="hero">
         <Logo size={64} />
@@ -295,6 +297,9 @@ export default function App() {
         {isMock && <small>Versión de demostración: las cifras de tráfico son ficticias.</small>}
       </div></motion.div>
       <Pitch />
+      <button type="button" className="scroll-cue" onClick={(e) => e.currentTarget.closest('.welcome')?.querySelector('.landing')?.scrollIntoView({ behavior: 'smooth' })}>Conoce Swagon<Icon name="chevron" /></button>
+      </section>
+      <Landing onStart={() => zones.length > 1 ? document.querySelector('.welcome')?.scrollTo({ top: 0, behavior: 'smooth' }) : setIntro(false)} />
     </motion.div>}</AnimatePresence>
     {!intro && <>
       <div className="hud">
