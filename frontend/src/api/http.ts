@@ -20,6 +20,7 @@ export const httpApi: Api = {
   getRun: (r) => req(`/runs/${id(r)}`),
   getEdges: (r) => req(`/runs/${id(r)}/edges`),
   getComparison: (s) => req(`/scenarios/${id(s)}/comparison`),
+  askAssistant: (body) => req('/assistant/ask', body),
   async getReport(s, format) {
     const r = await fetch(`${BASE}/scenarios/${id(s)}/report?format=${format}`)
     if (!r.ok) {

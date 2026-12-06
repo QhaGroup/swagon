@@ -12,6 +12,10 @@ export type CreateScenario = S['CreateScenarioRequest']
 export type Zone = S['ZoneInfo']
 export type ImpactScore = S['ImpactScore']
 export type EdgeImpact = S['EdgeImpact']
+export type TripAnalysis = NonNullable<S['Comparison']['trip_analysis']>
+export type TripGroup = S['TripGroup']
+export type AssistantQuestion = S['AssistantQuestion']
+export type AssistantAnswer = S['AssistantAnswer']
 /** Propuesta pendiente: los horarios aún no existen en el contrato. */
 export type Schedule = 'morning_peak' | 'off_peak' | 'evening_peak'
 
@@ -29,6 +33,8 @@ export interface Api {
   getComparison(scenarioId: string): Promise<Comparison>
   /** Informe del backend (contrato 0.5.0). La demo con datos ficticios no lo tiene. */
   getReport(scenarioId: string, format: ReportFormat): Promise<{ blob: Blob; filename: string }>
+  /** Asistente (contrato 0.4.0): responde con IA o, si no está, con un fallback determinista (`source`). */
+  askAssistant(body: AssistantQuestion): Promise<AssistantAnswer>
 }
 
 export type ReportFormat = 'pdf' | 'html'

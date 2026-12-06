@@ -913,3 +913,22 @@ body:has(.report) .ctx{visibility:hidden}
 .report-btn .menu button span{display:flex;flex-direction:column;gap:2px}.report-btn .menu small{font-size:11px;font-weight:400;color:#a8a8b3}
 .report-btn .menu svg{flex:none;color:#8ab4ff;rotate:90deg}
 .report-note{position:absolute;right:0;bottom:calc(100% + 8px);width:250px;margin:0;padding:9px 12px;border:1px solid rgba(255,196,92,.4);border-radius:12px;background:rgba(14,14,16,.97);font-size:12px;line-height:1.4;color:#ffd08a}
+
+/* Viaje a viaje */
+.panel .trips{display:flex;flex-direction:column;gap:8px;padding:12px 14px;margin:0 0 8px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03)}
+.panel .trips h3{display:flex;justify-content:space-between;align-items:baseline;margin:0;font-size:14px;color:#fff}.panel .trips h3 small{font-size:11px;font-weight:400;color:var(--mute)}
+.panel .trips .bar{display:flex;height:8px;gap:2px;border-radius:5px;overflow:hidden}.panel .trips .bar i{display:block;background:rgba(255,255,255,.18);min-width:0}
+.panel .trips .bar .bad,.panel .trips .bar i.bad{background:var(--bad)}.panel .trips .bar .good,.panel .trips .bar i.good{background:var(--good,#4fe0ac)}
+.panel .trips .split{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}.panel .trips .split .bad,.panel .trips b.bad,.panel .trips td.bad{color:var(--bad)}.panel .trips .split .good,.panel .trips td.good{color:var(--good,#4fe0ac)}
+.panel .trips .fine{margin:0;font-size:12px;line-height:1.45;color:var(--text)}.panel .trips .fine.warn{color:#ffd08a}
+.panel .trips table{width:100%;border-collapse:collapse;margin:6px 0;font-size:11px}.panel .trips th,.panel .trips td{padding:4px 3px;text-align:right;font-weight:400;color:var(--text)}.panel .trips th:first-child{text-align:left}
+.panel .trips thead th{color:var(--mute);font-size:10px}.panel .trips tbody th{font-weight:500;max-width:120px}
+/* Asistente */
+.command .answer.ai small{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#c2c2ca}
+.command .answer.ai .src{padding:2px 8px;border-radius:99px;font-size:10px;letter-spacing:.04em;background:#1a68ea;color:#fff}.command .answer.ai .src.fallback{background:rgba(255,255,255,.14);color:#e6e6ec}
+.command .answer.ai em{font-style:normal;text-transform:none;letter-spacing:0}
+.command .answer.ai .rec{display:flex;flex-direction:column;gap:8px;margin-top:8px;padding:10px 12px;border:1px solid rgba(138,180,255,.4);border-radius:12px;background:rgba(138,180,255,.08);font-size:13px;color:#fff}
+.command .answer.ai .rec button{align-self:flex-start;min-height:34px;padding:0 14px;border-radius:99px;background:linear-gradient(180deg,#1a68ea,#0f52cc);border:0;color:#fff;font-weight:600;font-size:13px}
+.command .answer.ai .edges{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.command .answer.ai .edges button{min-height:28px;padding:0 12px;border-radius:99px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:12px}
+.panel b.sub{display:block;margin:6px 0 2px;font-size:12px;color:#fff}

@@ -6,12 +6,14 @@ import { CountUp } from './components/CountUp'
 import { Compare, Impacts, Results, Segmented, schedules } from './components/ui'
 import { Editor } from './components/Editor'
 import { Presets, type Measure } from './components/Presets'
-import { examplesFor, interpret, shortName } from './ask'
+import { examplesFor, interpret, isQuestion, shortName } from './ask'
 import { display, num } from './format'
 import { layerOptions, legendOf, type Layer } from './layers'
 import { groups, type Nearby } from './map/context'
 import { Surroundings } from './components/Surroundings'
 import { ReportButton } from './components/ReportButton'
+import { Trips } from './components/Trips'
+import type { AssistantAnswer } from './api'
 import { deliverReport } from './report'
 
 const presetIcon = (type?: string): IconName => type === 'BUS_LANE' ? 'bus' : type === 'TRAFFIC_LIGHT_TIMING' ? 'traffic' : 'road'
@@ -57,6 +59,7 @@ export default function App() {
   const [layer, setLayer] = useState<Layer>('congestion')
   const [context, setContext] = useState<string[]>([])
   const [nearby, setNearby] = useState<Nearby[]>([])
+  const [assistant, setAssistant] = useState<{ loading: boolean; answer?: AssistantAnswer; error?: string } | null>(null)
   const [intro, setIntro] = useState(true)
   const [step, setStep] = useState(0)
   const [view, setView] = useState<'baseline' | 'proposed' | 'changes'>('changes')
@@ -125,11 +128,24 @@ export default function App() {
     simulate(list, p.name, p.id)
   }
 
+  /** Preguntas al asistente de Cristobal (POST /assistant/ask): con IA o, si no está, resumen determinista. */
+  async function askAi(text: string) {
+    setAssistant({ loading: true }); setUnderstood(null)
+    try {
+      const answer = await api.askAssistant({ question: text, zone_id: zoneId, selected_edge_id: feature?.properties.kind === 'edge' ? feature.properties.id : null, scenario_id: result?.id ?? null })
+      setAssistant({ loading: false, answer })
+    } catch (e) { setAssistant({ loading: false, error: (e as Error).message }) }
+  }
+  const tryScenario = (id: string) => { const p = presets.find((x) => x.id === id); if (p) { setAssistant(null); runPreset(p) } }
+
   async function ask(text: string) {
     if (!text.trim() || !data || busy) return
-    setAskError(''); setUnderstood(null); setReport(false)
+    setAskError(''); setUnderstood(null); setReport(false); setAssistant(null)
+    if (!isMock && isQuestion(text)) return askAi(text)
     try {
-      const m = await interpret(text, data, zoneId)
+      let m: Measure
+      try { m = await interpret(text, data, zoneId) }
+      catch (e) { if (isMock) throw e; return askAi(text) }
       const next = [{ key: crypto.randomUUID(), ...m }]
       setUnderstood(m.label); setChanges(next)
       await simulate(next, m.label)
@@ -168,11 +184,13 @@ export default function App() {
   const stopped = travel > 0 ? Math.round(((todayMetrics.find((m) => m.key === 'avg_waiting_time')?.value ?? 0) / travel) * 100) : 0
   // Magnitud del cambio: segundos por viaje y, con los viajes terminados, horas de viaje del conjunto simulado.
   const tm = metrics.find((m) => m.key === 'avg_travel_time'), done = metrics.find((m) => m.key === 'throughput')
-  const perTrip = tm ? tm.baseline - tm.proposed : 0
-  const hours = tm && done ? (perTrip * done.baseline) / 3600 : 0
+  // Con el análisis viaje a viaje del backend la magnitud sale de los mismos vehículos; si no, del promedio de la zona.
+  const trip = result?.comparison.trip_analysis ?? null
+  const perTrip = trip ? -trip.mean_delta_s : tm ? tm.baseline - tm.proposed : 0
+  const hours = trip ? (perTrip * trip.paired_trips) / 3600 : tm && done ? (perTrip * done.baseline) / 3600 : 0
   const score = result?.comparison.impact_score
   const impacts = result?.comparison.edge_impacts ?? []
-  const warnings = caveats(metrics, impacts)
+  const warnings = [...caveats(metrics, impacts), ...(trip?.warnings ?? [])]
   // El promedio de la zona y las calles se contradicen: no se presenta como ahorro (sesgo de composición).
   const better = impacts.filter((e) => e.effect === 'improved').length, worse = impacts.length - better
   const conflict = !!tm && tm.delta !== 0 && (tm.improved ? better === 0 && worse > 0 : worse === 0 && better > 0)
@@ -279,10 +297,11 @@ export default function App() {
                 <small>El promedio por viaje cambia {display(Math.abs(perTrip), 's').text}, pero las calles apuntan al lado contrario. No lo tomes como {tm.improved ? 'ahorro' : 'pérdida'}: revisa el aviso.</small>
               </> : <>
                 <p><strong>{display(Math.abs(perTrip), 's').text}</strong> {tm.improved ? 'menos' : 'más'} por viaje</p>
-                {done && <small>≈ {num(Math.abs(hours))} horas de viaje {tm.improved ? 'ahorradas' : 'perdidas'} entre los {num(done.baseline, 0)} viajes simulados · estimado</small>}
+                {trip ? <small>≈ {num(Math.abs(hours))} horas de viaje {hours >= 0 ? 'ahorradas' : 'perdidas'} entre los {num(trip.paired_trips, 0)} viajes comparados uno a uno</small> : done && <small>≈ {num(Math.abs(hours))} horas de viaje {tm.improved ? 'ahorradas' : 'perdidas'} entre los {num(done.baseline, 0)} viajes simulados · estimado</small>}
               </>}
               <div className="tally"><b className="good">{better} calles mejoran</b><b className="bad">{worse} empeoran</b></div>
             </section>}
+            {result && trip && <Trips t={trip} />}
             {result && nearby.length > 0 && <p className="near"><Icon name="pin" size={14} /><span><b>Cerca del cambio:</b> {nearby.map((n) => `${n.name} (${n.kind.toLowerCase()}, a ${n.metres} m)`).join(' · ')}</span></p>}
             {updating && !result ? <div className="skeleton" /> : !result && !todayMetrics.length ? <p>Las cifras de la zona aparecen al probar un cambio.</p> : <dl className="figures">
               {result ? metrics.slice(0, 3).map((m) => <div key={m.key}>
@@ -311,7 +330,8 @@ export default function App() {
             <details>
               <summary>Origen de los datos y límites</summary>
               <p>Exploración preliminar: modelo no calibrado; no reemplaza un estudio ni un IMIV.</p>
-              <p>La barra de órdenes se interpreta por reglas (IA aún no conectada).</p>
+              <p>La barra de órdenes interpreta las instrucciones por reglas; las preguntas las responde el asistente (IA si el servidor la tiene conectada, y si no, un resumen por reglas).</p>
+              {zone?.assumptions && zone.assumptions.length > 0 && <><b className="sub">Supuestos de la zona (los entrega el backend)</b><ul className="why">{zone.assumptions.map((a) => <li key={a}>{a}</li>)}</ul></>}
               {sectra && <p>{sectra}</p>}
               <p>Pistas, límite de velocidad, apta para bus y ciclo de semáforo: los entrega el modelo de la zona, no son mediciones. Entorno (colegios, metro, ciclovías, paraderos): OpenStreetMap, puede estar incompleto.</p>
               <p>Buses: {buses.source}. Calles: OpenStreetMap. Mapa base: OpenFreeMap, © OpenMapTiles, datos de OpenStreetMap. Semáforo J001311: listado UOCT (2023).</p>
@@ -363,6 +383,7 @@ export default function App() {
 
       <CommandBar examples={!editing && !result && !presets.length ? examplesFor(data) : []} busy={busy} error={askError || (understood && !busy && !result ? error : '')} understood={busy || !result ? understood : null}
         conclusion={null} onAsk={ask} onType={() => setAskError('')} onClose={() => { setUnderstood(null); setAskError('') }}
+        assistant={assistant} onCloseAssistant={() => setAssistant(null)} canTry={(id) => presets.some((p) => p.id === id)} onTry={tryScenario} nameOf={nameOf} onPickEdge={select}
         onReport={() => { if (isMock || !result) setReport(true); else deliverReport(result.id, 'html').catch((e) => setAskError(e instanceof Error ? e.message : 'No se pudo abrir el informe.')) }} onSuggest={tone !== 'up' ? suggest : null} />
 
       <div className="legend">{mode === 'bus' ? <span>Grosor = buses por hora · GTFS DTPM</span> : effects ? <><span><i style={{ background: '#22d39a' }} />Mejora</span><span><i style={{ background: '#ff4d6a' }} />Empeora</span><span><i style={{ background: '#8fa3cf' }} />Sin cambio relevante</span></> : (legendOf(layer) ?? levels.map((l) => ({ label: l.label, color: l.color }))).map((l) => <span key={l.label}><i style={{ background: l.color }} />{l.label}</span>)}
