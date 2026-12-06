@@ -54,14 +54,14 @@ export function Select<T extends string>({ value, options, onChange, label, icon
 export type Check = { id: string; label: string; hint?: string; color?: string }
 
 /** Lista de interruptores (varias opciones activas a la vez). Se usa sola dentro de otro panel o dentro de `Checklist`. */
-export function CheckGroup({ title, subtitle, items, active, onChange, note }: { title: string; subtitle?: string; items: Check[]; active: string[]; onChange: (next: string[]) => void; note?: string }) {
+export function CheckGroup({ title, subtitle, items, active, onChange, note, layout = 'list' }: { title: string; subtitle?: string; items: Check[]; active: string[]; onChange: (next: string[]) => void; note?: string; layout?: 'list' | 'tiles' }) {
   const toggle = (id: string) => onChange(active.includes(id) ? active.filter((a) => a !== id) : [...active, id])
-  return <section className="cg">
+  return <section className={`cg${layout === 'tiles' ? ' tiles' : ''}`}>
     <div className="dd-head">
       <span><h3>{title}</h3>{subtitle && <small>{subtitle}</small>}</span>
       {active.length > 0 && <button type="button" className="dd-clear" onClick={() => onChange([])}>Quitar todas</button>}
     </div>
-    {items.map((it) => <label key={it.id} className="ck" data-on={active.includes(it.id) || undefined} style={it.color ? { ['--c' as string]: it.color } : undefined}>
+    {items.map((it) => <label key={it.id} className="ck" title={it.hint} data-on={active.includes(it.id) || undefined} style={it.color ? { ['--c' as string]: it.color } : undefined}>
       <input type="checkbox" checked={active.includes(it.id)} onChange={() => toggle(it.id)} />
       <i className="ck-dot" aria-hidden />
       <span className="ck-text"><b>{it.label}</b>{it.hint && <small>{it.hint}</small>}</span>
@@ -83,14 +83,15 @@ export function Checklist({ title, subtitle, items, active, onChange, icon, labe
 export type Choice<T extends string> = { value: T; label: string; hint?: string; color?: string }
 
 /** Elegir exactamente una opción, como tarjetas con descripción (radio). */
-export function ChoiceGroup<T extends string>({ title, subtitle, value, options, onChange, disabled, note }: { title: string; subtitle?: string; value: T; options: Choice<T>[]; onChange: (v: T) => void; disabled?: boolean; note?: string }) {
-  return <section className="cg" role="radiogroup" aria-label={title}>
+export function ChoiceGroup<T extends string>({ title, subtitle, value, options, onChange, disabled, note, layout = 'list' }: { title: string; subtitle?: string; value: T; options: Choice<T>[]; onChange: (v: T) => void; disabled?: boolean; note?: string; layout?: 'list' | 'tiles' }) {
+  return <section className={`cg${layout === 'tiles' ? ' tiles' : ''}`} role="radiogroup" aria-label={title}>
     <div className="dd-head"><span><h3>{title}</h3>{subtitle && <small>{subtitle}</small>}</span></div>
-    {options.map((o) => <button key={o.value} type="button" role="radio" aria-checked={o.value === value} disabled={disabled} className="ck choice" data-on={o.value === value || undefined} style={o.color ? { ['--c' as string]: o.color } : undefined} onClick={() => onChange(o.value)}>
+    {options.map((o) => <button key={o.value} type="button" role="radio" aria-checked={o.value === value} disabled={disabled} className="ck choice" title={o.hint} data-on={o.value === value || undefined} style={o.color ? { ['--c' as string]: o.color } : undefined} onClick={() => onChange(o.value)}>
       <i className="ck-dot" aria-hidden />
       <span className="ck-text"><b>{o.label}</b>{o.hint && <small>{o.hint}</small>}</span>
       <i className="ck-radio" aria-hidden />
     </button>)}
+    {layout === 'tiles' && !note && options.find((o) => o.value === value)?.hint && <p className="cg-hint">{options.find((o) => o.value === value)!.hint}</p>}
     {note && <p className="dd-note">{note}</p>}
   </section>
 }
