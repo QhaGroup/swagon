@@ -27,4 +27,10 @@ export interface Api {
   getRun(id: string): Promise<Run>
   getEdges(runId: string): Promise<EdgeMetrics[]>
   getComparison(scenarioId: string): Promise<Comparison>
+  /** Informe del backend (contrato 0.5.0). La demo con datos ficticios no lo tiene. */
+  getReport(scenarioId: string, format: ReportFormat): Promise<{ blob: Blob; filename: string }>
 }
+
+export type ReportFormat = 'pdf' | 'html'
+/** El servidor no puede generar ese formato (p. ej. PDF sin las librerías del sistema). */
+export class ReportUnavailable extends Error {}

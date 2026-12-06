@@ -239,6 +239,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/scenarios/{scenario_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @example scn_42 */
+                scenario_id: components["parameters"]["ScenarioId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Informe del escenario contra su baseline (PDF o HTML)
+         * @description Mismo contenido que `getComparison` más mapa de impacto, resumen automático (determinista, sin llamar a la IA),
+         *     recomendación y supuestos de la zona.
+         *
+         *     - `format=pdf` (default): `Content-Disposition: attachment; filename="swagon-<nombre-del-escenario>.pdf"`.
+         *       Si el servidor no tiene las librerías de WeasyPrint responde 501 `PDF_UNAVAILABLE`.
+         *     - `format=html`: documento autocontenido (CSS inline), siempre disponible.
+         *     - 422 si el escenario es el baseline (no hay nada que comparar) o `format` es inválido.
+         */
+        get: operations["getScenarioReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assistant/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pregunta al asistente sobre una medida simulada
+         * @description Reenvía la pregunta al servicio de IA (`POST {AI_SERVICE_URL}/ask`, mismo cuerpo). Si la IA no está
+         *     configurada, no responde a tiempo o devuelve algo inválido, responde un fallback determinista
+         *     construido con la comparación del escenario (`source: fallback`). Nunca se cuelga.
+         *
+         *     - `assumptions` SIEMPRE son las de la zona (`ZoneInfo.assumptions`), no las que diga la IA.
+         *     - Solo se cachean respuestas `source: llm` (`cached: true` en un acierto). Un re-run del escenario invalida.
+         *     - 404 si la zona, el escenario o la calle (`selected_edge_id`) no existen.
+         */
+        post: operations["askAssistant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -265,6 +320,30 @@ export interface components {
             /** @description [lon, lat] */
             center: number[];
             baseline_scenario_id: string;
+            /** @description Supuestos y procedencia de los datos de la zona (lista canónica) */
+            assumptions?: string[];
+        };
+        AssistantQuestion: {
+            question: string;
+            zone_id: string;
+            selected_edge_id?: string | null;
+            scenario_id?: string | null;
+        };
+        AssistantRecommendation: {
+            text: string;
+            /** @description Escenario sugerido para probar */
+            scenario_id?: string | null;
+        };
+        AssistantAnswer: {
+            answer: string;
+            scenario_id?: string | null;
+            recommendation?: components["schemas"]["AssistantRecommendation"] | null;
+            affected_edges?: string[];
+            /** @description Siempre la lista canónica de la zona */
+            assumptions?: string[];
+            /** @enum {string} */
+            source: "llm" | "fallback";
+            cached?: boolean;
         };
         MapResponse: {
             zone: {
@@ -569,6 +648,44 @@ export interface components {
             metrics: components["schemas"]["ComparisonMetric"][];
             impact_score: components["schemas"]["ImpactScore"];
             edge_impacts: components["schemas"]["EdgeImpact"][];
+            /** @description Comparación pareada por viaje; null si los runs no guardaron viajes. */
+            trip_analysis?: components["schemas"]["TripAnalysis"] | null;
+        };
+        TripGroup: {
+            /** @description 'car', 'bus' o 'street:<nombre>' */
+            key: string;
+            label: string;
+            paired_trips: number;
+            /** @description Mediana de (propuesto - base) en segundos; >0 empeora */
+            median_delta_s: number;
+            /** @description Promedio de (propuesto - base) en segundos; >0 empeora */
+            mean_delta_s: number;
+            /** @description Mediana del cambio relativo (%) de cada viaje */
+            median_delta_pct: number | null;
+            /** @description Fracción de viajes que empeoran más de max(15 s */
+            share_worse: number;
+            /** @description Fracción de viajes que mejoran más de max(15 s */
+            share_better: number;
+        };
+        /**
+         * @description Comparación pareada por vehículo (misma semilla, mismo id). Corrige el sesgo de composición del
+         *     promedio, que solo cuenta viajes terminados.
+         */
+        TripAnalysis: {
+            /** @description Viajes terminados en ambos escenarios */
+            paired_trips: number;
+            /** @description Terminaban en baseline y ya no terminan en el propuesto */
+            lost_trips: number;
+            /** @description No terminaban en baseline y sí en el propuesto */
+            new_trips: number;
+            median_delta_s: number;
+            mean_delta_s: number;
+            median_delta_pct: number | null;
+            share_worse: number;
+            share_better: number;
+            groups: components["schemas"]["TripGroup"][];
+            /** @description Avisos deterministas en español (promedio engañoso, viajes perdidos, grupos que divergen) */
+            warnings: string[];
         };
     };
     responses: {
@@ -676,7 +793,11 @@ export interface operations {
                      *           -70.65,
                      *           -33.443
                      *         ],
-                     *         "baseline_scenario_id": "baseline-demo-centro"
+                     *         "baseline_scenario_id": "baseline-demo-centro",
+                     *         "assumptions": [
+                     *           "Red vial de OpenStreetMap.",
+                     *           "Orígenes y destinos de los viajes son estimados."
+                     *         ]
                      *       }
                      *     ]
                      */
@@ -1278,6 +1399,106 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             409: components["responses"]["RunNotDone"];
+        };
+    };
+    getScenarioReport: {
+        parameters: {
+            query?: {
+                format?: "pdf" | "html";
+            };
+            header?: never;
+            path: {
+                /** @example scn_42 */
+                scenario_id: components["parameters"]["ScenarioId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Informe */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "text/html": string;
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["RunNotDone"];
+            422: components["responses"]["ValidationError"];
+            /** @description PDF no disponible en este servidor (faltan librerías del sistema); usar `format=html` */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "PDF_UNAVAILABLE",
+                     *         "message": "El PDF no está disponible en este servidor. Usa format=html o corre la API en Docker."
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    askAssistant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "question": "¿Qué pasa si cierro esta calle?",
+                 *       "zone_id": "providencia-oriente",
+                 *       "selected_edge_id": "23350525#0",
+                 *       "scenario_id": "scn_42"
+                 *     }
+                 */
+                "application/json": components["schemas"]["AssistantQuestion"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "answer": "«Cierre de pista» obtiene un Impact Score de 38/100. Aumenta la congestión en 3 calles.",
+                     *       "scenario_id": "scn_42",
+                     *       "recommendation": {
+                     *         "text": "Prueba «Pista exclusiva bus»: obtiene 61 puntos frente a 38.",
+                     *         "scenario_id": "scn_43"
+                     *       },
+                     *       "affected_edges": [
+                     *         "23350525#0",
+                     *         "985597180#0"
+                     *       ],
+                     *       "assumptions": [
+                     *         "Red vial de OpenStreetMap.",
+                     *         "Orígenes y destinos de los viajes son estimados."
+                     *       ],
+                     *       "source": "fallback",
+                     *       "cached": false
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AssistantAnswer"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
 }

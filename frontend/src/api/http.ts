@@ -1,4 +1,4 @@
-import type { Api, Scenario } from './types'
+import { ReportUnavailable, type Api, type Scenario } from './types'
 const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000/api/v1'
 async function req<T>(path: string, body?: unknown): Promise<T> {
   const r = await fetch(BASE + path, body === undefined ? undefined : {
@@ -20,4 +20,15 @@ export const httpApi: Api = {
   getRun: (r) => req(`/runs/${id(r)}`),
   getEdges: (r) => req(`/runs/${id(r)}/edges`),
   getComparison: (s) => req(`/scenarios/${id(s)}/comparison`),
+  async getReport(s, format) {
+    const r = await fetch(`${BASE}/scenarios/${id(s)}/report?format=${format}`)
+    if (!r.ok) {
+      const data = await r.json().catch(() => null)
+      const message = data?.error?.message ?? `Error ${r.status}`
+      if (r.status === 501) throw new ReportUnavailable(message)
+      throw new Error(message)
+    }
+    const name = /filename="([^"]+)"/.exec(r.headers.get('content-disposition') ?? '')?.[1]
+    return { blob: await r.blob(), filename: name ?? `swagon-informe.${format}` }
+  },
 }
