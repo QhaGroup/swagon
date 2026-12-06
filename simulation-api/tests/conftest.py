@@ -36,6 +36,13 @@ def _use_test_database(monkeypatch):
     yield
 
 
+@pytest.fixture(autouse=True)
+def _isolated_city(tmp_path, monkeypatch):
+    """Ningún test lee la red ciudad ni las zonas exploradas reales (sim-data/city, ./data)."""
+    monkeypatch.setenv("APP_CITY_DIR", str(tmp_path / "city"))
+    monkeypatch.setenv("APP_DATA_DIR", str(tmp_path / "data"))
+
+
 @pytest.fixture
 def client(tmp_path):
     settings = Settings(
@@ -43,6 +50,8 @@ def client(tmp_path):
         fake_engine_delay_s=0,
         engine="fake",
         zones_dir=FIXTURE_ZONES,  # zonas de ejemplo estables, independientes de las zonas reales
+        data_dir=tmp_path / "data",  # zonas exploradas aisladas por test
+        city_dir=tmp_path / "city",  # sin red ciudad: no leer sim-data/city real aunque exista
     )
     with TestClient(create_app(settings)) as c:
         yield c
