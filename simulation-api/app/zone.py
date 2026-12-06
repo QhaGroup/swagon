@@ -43,6 +43,10 @@ class Zone:
     def baseline_scenario_id(self) -> str:
         return baseline_id(self.id)
 
+    @property
+    def assumptions(self) -> list[str]:
+        return list(self.meta.get("assumptions", []))
+
     def info(self) -> ZoneInfo:
         return ZoneInfo(**self.meta, baseline_scenario_id=self.baseline_scenario_id)
 

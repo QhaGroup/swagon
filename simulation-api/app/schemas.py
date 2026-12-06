@@ -94,6 +94,9 @@ class ZoneInfo(BaseModel):
     bbox: list[float] = Field(min_length=4, max_length=4, description="[min_lon, min_lat, max_lon, max_lat]")
     center: list[float] = Field(min_length=2, max_length=2, description="[lon, lat]")
     baseline_scenario_id: str
+    assumptions: list[str] = Field(
+        default_factory=list, description="Supuestos y procedencia de los datos de la zona (lista canónica)"
+    )
 
 
 # ---------- Semáforos ----------
@@ -245,3 +248,33 @@ class Comparison(BaseModel):
     edge_impacts: list[EdgeImpact] = Field(
         description="Calles con cambio significativo, ordenadas por magnitud (efectos secundarios incluidos)"
     )
+
+
+# ---------- Asistente ----------
+
+
+class AssistantQuestion(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
+    zone_id: str
+    selected_edge_id: str | None = None
+    scenario_id: str | None = None
+
+
+class AssistantRecommendation(BaseModel):
+    text: str
+    scenario_id: str | None = None
+
+
+class AiAnswer(BaseModel):
+    """Lo que esperamos del servicio de IA (se valida; si no calza, se usa el fallback)."""
+
+    answer: str = Field(min_length=1)
+    scenario_id: str | None = None
+    recommendation: AssistantRecommendation | None = None
+    affected_edges: list[str] = Field(default_factory=list)
+    assumptions: list[str] = Field(default_factory=list)  # se ignora: la lista canónica la pone el backend
+
+
+class AssistantAnswer(AiAnswer):
+    source: Literal["llm", "fallback"]
+    cached: bool = False

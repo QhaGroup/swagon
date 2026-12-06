@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Digital Twin Movilidad - Simulation API
-  version: 0.3.0
+  version: 0.4.0
   description: |
     API del backend de simulación (FastAPI + SUMO).
 
@@ -16,6 +16,11 @@ info:
     - `Scenario.is_preset`: escenarios del guion de demo, precargados y simulados al arrancar.
       Listarlos: `GET /scenarios?zone_id=...` y filtrar `is_preset`.
     - `EdgeMetrics.vehicles`.
+
+    **Changelog 0.4.0** (aditivo, no rompe)
+    - `POST /assistant/ask`: pregunta en lenguaje natural; simulation-api la reenvía al servicio de IA y,
+      si no responde, contesta con un fallback determinista (`source: fallback`).
+    - `ZoneInfo.assumptions`: supuestos y procedencia de los datos de la zona.
 
     **Convenciones**
     - Base path: `/api/v1`
@@ -43,6 +48,7 @@ tags:
   - name: interventions
   - name: scenarios
   - name: runs
+  - name: assistant
 
 paths:
   /zones:
@@ -66,6 +72,9 @@ paths:
                   bbox: [-70.656, -33.446, -70.644, -33.440]
                   center: [-70.650, -33.443]
                   baseline_scenario_id: baseline-demo-centro
+                  assumptions:
+                    - Red vial de OpenStreetMap.
+                    - Orígenes y destinos de los viajes son estimados.
 
   /zones/{zone_id}/map:
     parameters:
@@ -497,6 +506,46 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/RunNotDone" }
 
+  /assistant/ask:
+    post:
+      tags: [assistant]
+      operationId: askAssistant
+      summary: Pregunta al asistente sobre una medida simulada
+      description: |
+        Reenvía la pregunta al servicio de IA (`POST {AI_SERVICE_URL}/ask`, mismo cuerpo). Si la IA no está
+        configurada, no responde a tiempo o devuelve algo inválido, responde un fallback determinista
+        construido con la comparación del escenario (`source: fallback`). Nunca se cuelga.
+
+        - `assumptions` SIEMPRE son las de la zona (`ZoneInfo.assumptions`), no las que diga la IA.
+        - Solo se cachean respuestas `source: llm` (`cached: true` en un acierto). Un re-run del escenario invalida.
+        - 404 si la zona, el escenario o la calle (`selected_edge_id`) no existen.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssistantQuestion" }
+            example:
+              question: "¿Qué pasa si cierro esta calle?"
+              zone_id: providencia-oriente
+              selected_edge_id: "23350525#0"
+              scenario_id: scn_42
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantAnswer" }
+              example:
+                answer: "«Cierre de pista» obtiene un Impact Score de 38/100. Aumenta la congestión en 3 calles."
+                scenario_id: scn_42
+                recommendation: { text: "Prueba «Pista exclusiva bus»: obtiene 61 puntos frente a 38.", scenario_id: scn_43 }
+                affected_edges: ["23350525#0", "985597180#0"]
+                assumptions: ["Red vial de OpenStreetMap.", "Orígenes y destinos de los viajes son estimados."]
+                source: fallback
+                cached: false
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+
 components:
   parameters:
     ZoneId:
@@ -587,6 +636,46 @@ components:
           minItems: 2
           maxItems: 2
         baseline_scenario_id: { type: string }
+        assumptions:
+          type: array
+          items: { type: string }
+          description: Supuestos y procedencia de los datos de la zona (lista canónica)
+
+    AssistantQuestion:
+      type: object
+      required: [question, zone_id]
+      properties:
+        question: { type: string, minLength: 1, maxLength: 1000 }
+        zone_id: { type: string }
+        selected_edge_id: { type: [string, "null"] }
+        scenario_id: { type: [string, "null"] }
+
+    AssistantRecommendation:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string }
+        scenario_id: { type: [string, "null"], description: Escenario sugerido para probar }
+
+    AssistantAnswer:
+      type: object
+      required: [answer, source]
+      properties:
+        answer: { type: string }
+        scenario_id: { type: [string, "null"] }
+        recommendation:
+          oneOf:
+            - { $ref: "#/components/schemas/AssistantRecommendation" }
+            - { type: "null" }
+        affected_edges:
+          type: array
+          items: { type: string }
+        assumptions:
+          type: array
+          items: { type: string }
+          description: Siempre la lista canónica de la zona
+        source: { type: string, enum: [llm, fallback] }
+        cached: { type: boolean }
 
     MapResponse:
       type: object

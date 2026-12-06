@@ -36,6 +36,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.db_engine = db_engine
         app.state.zones = zones
         app.state.run_service = run_service
+        app.state.settings = settings
 
         with Session(db_engine) as session:
             ensure_baselines(session, zones)

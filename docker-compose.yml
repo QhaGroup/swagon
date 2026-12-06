@@ -10,6 +10,9 @@ services:
       APP_ENGINE: ${SIM_ENGINE:-auto}            # auto | fake | sumo
       APP_DATABASE_URL: sqlite:////data/app.db
       APP_SUMO_ROOT: /app/sim-data/zones
+      # Servicio de IA del asistente. Vacío = respuestas de fallback deterministas.
+      # Si la IA corre en tu máquina (fuera de Docker): http://host.docker.internal:8001
+      APP_AI_SERVICE_URL: ${AI_SERVICE_URL:-}
     volumes:
       - sim-db:/data
       - ./simulation-api/sim-data:/app/sim-data

@@ -2,6 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 APP_DIR = Path(__file__).parent
@@ -28,6 +29,17 @@ class Settings(BaseSettings):
     max_parallel_runs: int = 2
     cors_origins: list[str] = ["*"]
     run_baseline_on_startup: bool = True
+    # Servicio de IA (César): POST {ai_service_url}/ask. Sin URL, el asistente responde con el fallback determinista.
+    ai_service_url: str | None = None
+    ai_timeout_s: float = 20
+
+    @field_validator("ai_service_url", mode="before")
+    @classmethod
+    def _empty_url_is_none(cls, v):
+        # docker-compose pasa APP_AI_SERVICE_URL="" cuando no hay IA configurada
+        if isinstance(v, str):
+            v = v.strip().rstrip("/")
+        return v or None
 
 
 @lru_cache
