@@ -1,0 +1,14 @@
+[
+  {
+    "id": "tls_providencia_los_leones",
+    "name": "Providencia / Los Leones",
+    "cycle_seconds": 100,
+    "controlled_edges": ["providencia_e1", "los_leones_n1"],
+    "phases": [
+      { "index": 0, "duration_s": 55, "state": "GGGrr", "description": "Verde Providencia" },
+      { "index": 1, "duration_s": 3, "state": "yyyrr", "description": "Amarillo Providencia" },
+      { "index": 2, "duration_s": 39, "state": "rrrGG", "description": "Verde Los Leones" },
+      { "index": 3, "duration_s": 3, "state": "rrryy", "description": "Amarillo Los Leones" }
+    ]
+  }
+]

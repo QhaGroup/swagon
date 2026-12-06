@@ -1,41 +1,73 @@
 openapi: 3.1.0
 info:
   title: Digital Twin Movilidad - Simulation API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     API del backend de simulación (FastAPI + SUMO).
+
+    **Changelog 0.2.0**
+    - Multi-zona (3-5 zonas): `GET /zones`; el mapa y los semáforos pasan a `/zones/{zone_id}/...`.
+      `POST /scenarios` requiere `zone_id`. Cada zona tiene su baseline (`baseline-{zone_id}`).
+    - Nuevas métricas: `avg_speed`, `max_queue_length`, `pending_trips`.
+    - Comparación incluye `impact_score` y `edge_impacts` (efectos secundarios por calle).
+    - Catálogo incluye `complexity`. Semáforos incluyen `controlled_edges`.
 
     **Convenciones**
     - Base path: `/api/v1`
     - JSON en `snake_case`.
-    - IDs son strings opacos. El escenario baseline tiene id fijo `baseline`.
+    - IDs son strings opacos. El baseline de cada zona tiene id `baseline-{zone_id}` (ver `GET /zones`).
     - Coordenadas en WGS84, orden GeoJSON `[lon, lat]`.
     - Unidades explícitas en cada métrica (`unit`). Velocidades en km/h, tiempos en segundos.
     - Errores siempre con el formato `Error`.
     - Campos nuevos pueden aparecer en futuras versiones: el cliente debe ignorar campos desconocidos.
 
     **Flujo típico**
-    1. `GET /map` → dibujar la zona y los elementos intervenibles.
+    0. `GET /zones` → elegir zona.
+    1. `GET /zones/{zone_id}/map` → dibujar la zona y los elementos intervenibles.
     2. `GET /interventions/catalog` → armar el formulario de intervenciones.
     3. `POST /scenarios` → crear escenario propuesto.
     4. `POST /scenarios/{id}/runs` → lanzar simulación (202).
     5. `GET /runs/{id}` cada 1-2 s hasta `status` = `DONE` o `FAILED`.
-    6. `GET /scenarios/{id}/comparison` → baseline vs propuesto.
+    6. `GET /scenarios/{id}/comparison` → baseline vs propuesto + Impact Score + efectos por calle.
 servers:
   - url: http://localhost:8000/api/v1
     description: Local
 
 tags:
-  - name: map
+  - name: zones
   - name: interventions
   - name: scenarios
   - name: runs
 
 paths:
-  /map:
+  /zones:
     get:
-      tags: [map]
-      operationId: getMap
+      tags: [zones]
+      operationId: listZones
+      summary: Zonas disponibles para simular
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ZoneInfo" }
+              example:
+                - id: demo-centro
+                  name: Centro - Alameda
+                  description: Eje Alameda entre Estado y San Antonio
+                  demand_profile: Punta mañana 08:00-09:00
+                  bbox: [-70.656, -33.446, -70.644, -33.440]
+                  center: [-70.650, -33.443]
+                  baseline_scenario_id: baseline-demo-centro
+
+  /zones/{zone_id}/map:
+    parameters:
+      - $ref: "#/components/parameters/ZoneId"
+    get:
+      tags: [zones]
+      operationId: getZoneMap
       summary: Geometría de la zona y elementos intervenibles
       description: |
         GeoJSON precalculado. Cada feature es una calle (`edge`) o un semáforo (`traffic_light`).
@@ -48,31 +80,33 @@ paths:
               schema: { $ref: "#/components/schemas/MapResponse" }
               example:
                 zone:
-                  name: Centro
-                  bbox: [-70.66, -33.45, -70.64, -33.43]
-                  center: [-70.65, -33.44]
+                  id: demo-centro
+                  name: Centro - Alameda
+                  bbox: [-70.656, -33.446, -70.644, -33.440]
+                  center: [-70.650, -33.443]
                 type: FeatureCollection
                 features:
                   - type: Feature
                     geometry:
                       type: LineString
-                      coordinates: [[-70.651, -33.441], [-70.648, -33.440]]
+                      coordinates: [[-70.654, -33.4432], [-70.6495, -33.443]]
                     properties:
                       kind: edge
-                      id: "123456#0"
-                      name: Av. Libertador Bernardo O'Higgins
+                      id: alameda_e1
+                      name: Av. Libertador Bernardo O'Higgins (oriente)
                       lanes: 3
                       speed_kmh: 50
                       allows_bus_lane: true
                   - type: Feature
                     geometry:
                       type: Point
-                      coordinates: [-70.648, -33.440]
+                      coordinates: [-70.6495, -33.443]
                     properties:
                       kind: traffic_light
-                      id: cluster_987
+                      id: tls_alameda_estado
                       name: Alameda / Estado
                       cycle_seconds: 90
+        "404": { $ref: "#/components/responses/NotFound" }
 
   /interventions/catalog:
     get:
@@ -92,25 +126,30 @@ paths:
                   label: Cambiar velocidad máxima
                   description: Modifica la velocidad máxima de una o más calles.
                   target_kind: edge
+                  complexity: low
                 - type: LANE_CLOSURE
                   label: Cerrar pista
                   description: Cierra una pista de una calle al tránsito.
                   target_kind: edge
+                  complexity: medium
                 - type: BUS_LANE
                   label: Pista exclusiva bus
                   description: Convierte una pista en exclusiva para buses.
                   target_kind: edge
+                  complexity: medium
                 - type: TRAFFIC_LIGHT_TIMING
                   label: Cambiar ciclo de semáforo
                   description: Modifica la duración de verde de las fases de un semáforo.
                   target_kind: traffic_light
+                  complexity: low
 
-  /traffic-lights/{tls_id}:
+  /zones/{zone_id}/traffic-lights/{tls_id}:
     get:
-      tags: [interventions]
+      tags: [zones]
       operationId: getTrafficLight
       summary: Programa actual de un semáforo (para editar sus fases)
       parameters:
+        - $ref: "#/components/parameters/ZoneId"
         - name: tls_id
           in: path
           required: true
@@ -122,9 +161,10 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/TrafficLight" }
               example:
-                id: cluster_987
+                id: tls_alameda_estado
                 name: Alameda / Estado
                 cycle_seconds: 90
+                controlled_edges: [alameda_e1, -alameda_e2, estado_n1]
                 phases:
                   - index: 0
                     duration_s: 42
@@ -148,7 +188,13 @@ paths:
     get:
       tags: [scenarios]
       operationId: listScenarios
-      summary: Lista escenarios (incluye baseline)
+      summary: Lista escenarios (incluye baselines)
+      parameters:
+        - name: zone_id
+          in: query
+          required: false
+          schema: { type: string }
+          description: Filtrar por zona
       responses:
         "200":
           description: OK
@@ -167,14 +213,15 @@ paths:
           application/json:
             schema: { $ref: "#/components/schemas/CreateScenarioRequest" }
             example:
+              zone_id: demo-centro
               name: Pista bus en Alameda
               description: Pista exclusiva bus y semáforo con más verde en Alameda
               interventions:
                 - type: BUS_LANE
-                  params: { edge_id: "123456#0", lane_index: 0 }
+                  params: { edge_id: alameda_e1, lane_index: 0 }
                 - type: TRAFFIC_LIGHT_TIMING
                   params:
-                    tls_id: cluster_987
+                    tls_id: tls_alameda_estado
                     phase_durations: [{ index: 0, duration_s: 50 }, { index: 2, duration_s: 34 }]
       responses:
         "201":
@@ -276,11 +323,14 @@ paths:
                     finished_at: "2026-12-05T20:00:24Z"
                     error: null
                     metrics:
-                      - { key: avg_travel_time, label: Tiempo de viaje promedio, unit: s, value: 312.4, better: lower }
-                      - { key: avg_waiting_time, label: Tiempo de espera promedio, unit: s, value: 88.1, better: lower }
-                      - { key: avg_queue_length, label: Largo de cola promedio, unit: m, value: 41.7, better: lower }
+                      - { key: avg_travel_time, label: Tiempo de viaje promedio, unit: s, value: 251.4, better: lower }
+                      - { key: avg_waiting_time, label: Demora promedio (tiempo detenido), unit: s, value: 88.1, better: lower }
+                      - { key: avg_speed, label: Velocidad promedio, unit: km/h, value: 23.6, better: higher }
+                      - { key: avg_queue_length, label: Largo de fila promedio, unit: m, value: 41.7, better: lower }
+                      - { key: max_queue_length, label: Largo de fila máximo, unit: m, value: 290.0, better: lower }
                       - { key: throughput, label: Vehículos que completan viaje, unit: veh, value: 1840, better: higher }
-                      - { key: co2_total, label: Emisiones CO₂, unit: kg, value: 512.3, better: lower }
+                      - { key: pending_trips, label: Viajes pendientes al final, unit: veh, value: 104, better: lower }
+                      - { key: co2_total, label: Emisiones CO₂, unit: kg, value: 482.3, better: lower }
                 failed:
                   value:
                     id: run_8f3a
@@ -310,8 +360,8 @@ paths:
                 type: array
                 items: { $ref: "#/components/schemas/EdgeMetrics" }
               example:
-                - { edge_id: "123456#0", mean_speed_kmh: 18.2, waiting_time_s: 640, congestion: 0.78 }
-                - { edge_id: "123457#1", mean_speed_kmh: 41.0, waiting_time_s: 35, congestion: 0.12 }
+                - { edge_id: alameda_e1, mean_speed_kmh: 18.2, waiting_time_s: 640, congestion: 0.78 }
+                - { edge_id: estado_n1, mean_speed_kmh: 41.0, waiting_time_s: 35, congestion: 0.12 }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/RunNotDone" }
 
@@ -360,10 +410,16 @@ paths:
     get:
       tags: [scenarios]
       operationId: getComparison
-      summary: Compara el escenario contra el baseline (usa la última ejecución DONE de cada uno)
+      summary: Compara el escenario contra el baseline de su zona (última ejecución DONE de cada uno)
       description: |
         Formato pensado también para el backend de IA: autocontenido, con intervenciones,
         unidades y si cada delta es mejora o no.
+
+        - `impact_score`: evaluación determinista (no IA). `score` 0-100 (50 = neutro),
+          `complexity` según el tipo de intervención, `risk` según efectos secundarios.
+        - `edge_impacts`: calles con cambio de congestión >= 5 pts, ordenadas por magnitud.
+          `is_intervened: false` + `effect: worsened` = efecto secundario. Máximo 20 calles;
+          se ignoran calles con menos de 30 vehículos (ruido estadístico).
       responses:
         "200":
           description: OK
@@ -373,11 +429,14 @@ paths:
               example:
                 scenario:
                   id: scn_42
-                  name: Pista bus en Alameda
+                  zone_id: demo-centro
+                  name: Más verde en Alameda
                   interventions:
-                    - type: BUS_LANE
-                      params: { edge_id: "123456#0", lane_index: 0 }
-                      summary: Pista exclusiva bus en Av. Libertador Bernardo O'Higgins (pista 0)
+                    - type: TRAFFIC_LIGHT_TIMING
+                      params:
+                        tls_id: tls_alameda_estado
+                        phase_durations: [{ index: 0, duration_s: 60 }]
+                      summary: "Semáforo Alameda / Estado: Verde Alameda 42s → 60s"
                 baseline_run_id: run_base
                 proposed_run_id: run_8f3a
                 metrics:
@@ -399,11 +458,48 @@ paths:
                     delta: 14.3
                     delta_pct: 2.9
                     improved: false
+                impact_score:
+                  score: 68
+                  stars: 4
+                  complexity: low
+                  risk: medium
+                  worsened_edges: 1
+                  rationale:
+                    - Demora promedio (tiempo detenido) mejora 14.2% (95 → 81.5 s)
+                    - "Efecto secundario: aumenta la congestión en Estado (+8 pts)"
+                    - Mayor alivio en Av. Libertador Bernardo O'Higgins (oriente) (-15 pts de congestión)
+                edge_impacts:
+                  - edge_id: alameda_e1
+                    name: Av. Libertador Bernardo O'Higgins (oriente)
+                    effect: improved
+                    baseline_congestion: 0.62
+                    proposed_congestion: 0.47
+                    delta_congestion: -0.15
+                    baseline_speed_kmh: 25.2
+                    proposed_speed_kmh: 31.2
+                    delta_speed_kmh: 6.0
+                    is_intervened: false
+                  - edge_id: estado_n1
+                    name: Estado
+                    effect: worsened
+                    baseline_congestion: 0.41
+                    proposed_congestion: 0.49
+                    delta_congestion: 0.08
+                    baseline_speed_kmh: 20.2
+                    proposed_speed_kmh: 18.2
+                    delta_speed_kmh: -2.0
+                    is_intervened: false
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/RunNotDone" }
 
 components:
   parameters:
+    ZoneId:
+      name: zone_id
+      in: path
+      required: true
+      schema: { type: string }
+      example: demo-centro
     ScenarioId:
       name: scenario_id
       in: path
@@ -465,14 +561,37 @@ components:
                   field: { type: string }
                   message: { type: string }
 
+    ZoneInfo:
+      type: object
+      required: [id, name, demand_profile, bbox, center, baseline_scenario_id]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: [string, "null"] }
+        demand_profile: { type: string, description: "Perfil de demanda simulado, ej: 'Punta mañana 08:00-09:00'" }
+        bbox:
+          description: "[min_lon, min_lat, max_lon, max_lat]"
+          type: array
+          items: { type: number }
+          minItems: 4
+          maxItems: 4
+        center:
+          description: "[lon, lat]"
+          type: array
+          items: { type: number }
+          minItems: 2
+          maxItems: 2
+        baseline_scenario_id: { type: string }
+
     MapResponse:
       type: object
       required: [zone, type, features]
       properties:
         zone:
           type: object
-          required: [name, bbox, center]
+          required: [id, name, bbox, center]
           properties:
+            id: { type: string }
             name: { type: string }
             bbox:
               description: "[min_lon, min_lat, max_lon, max_lat]"
@@ -517,12 +636,17 @@ components:
 
     InterventionType:
       type: object
-      required: [type, label, description, target_kind]
+      required: [type, label, description, target_kind, complexity]
       properties:
         type: { $ref: "#/components/schemas/InterventionTypeEnum" }
         label: { type: string }
         description: { type: string }
         target_kind: { type: string, enum: [edge, traffic_light] }
+        complexity: { $ref: "#/components/schemas/Level" }
+
+    Level:
+      type: string
+      enum: [low, medium, high]
 
     InterventionTypeEnum:
       type: string
@@ -593,7 +717,7 @@ components:
           properties:
             tls_id: { type: string }
             phase_durations:
-              description: Solo las fases que cambian. Índices según `GET /traffic-lights/{tls_id}`.
+              description: Solo las fases que cambian. Índices según `GET /zones/{zone_id}/traffic-lights/{tls_id}`.
               type: array
               minItems: 1
               items:
@@ -611,6 +735,10 @@ components:
         id: { type: string }
         name: { type: [string, "null"] }
         cycle_seconds: { type: number }
+        controlled_edges:
+          type: array
+          items: { type: string }
+          description: Edges que llegan a este semáforo
         phases:
           type: array
           items:
@@ -624,8 +752,9 @@ components:
 
     CreateScenarioRequest:
       type: object
-      required: [name, interventions]
+      required: [zone_id, name, interventions]
       properties:
+        zone_id: { type: string }
         name: { type: string, minLength: 1, maxLength: 100 }
         description: { type: [string, "null"] }
         interventions:
@@ -635,15 +764,16 @@ components:
 
     Scenario:
       type: object
-      required: [id, name, is_baseline, interventions, created_at]
+      required: [id, zone_id, name, is_baseline, interventions, created_at]
       properties:
         id: { type: string }
+        zone_id: { type: string }
         name: { type: string }
         description: { type: [string, "null"] }
         is_baseline: { type: boolean }
         baseline_scenario_id:
           type: [string, "null"]
-          description: "`baseline` para escenarios propuestos, null para el baseline"
+          description: "`baseline-{zone_id}` para escenarios propuestos, null para el baseline"
         interventions:
           type: array
           items: { $ref: "#/components/schemas/Intervention" }
@@ -655,14 +785,15 @@ components:
         created_at: { type: string, format: date-time }
       example:
         id: scn_42
+        zone_id: demo-centro
         name: Pista bus en Alameda
         description: null
         is_baseline: false
-        baseline_scenario_id: baseline
+        baseline_scenario_id: baseline-demo-centro
         interventions:
           - type: BUS_LANE
-            params: { edge_id: "123456#0", lane_index: 0 }
-            summary: Pista exclusiva bus en Av. Libertador Bernardo O'Higgins (pista 0)
+            params: { edge_id: alameda_e1, lane_index: 0 }
+            summary: Pista exclusiva bus en Av. Libertador Bernardo O'Higgins (oriente) (pista 0)
         latest_run: { id: run_8f3a, status: DONE }
         created_at: "2026-12-05T19:58:00Z"
 
@@ -706,7 +837,7 @@ components:
     MetricKey:
       type: string
       description: Lista abierta; el frontend debe renderizar métricas desconocidas usando label/unit.
-      examples: [avg_travel_time, avg_waiting_time, avg_queue_length, throughput, co2_total]
+      examples: [avg_travel_time, avg_waiting_time, avg_speed, avg_queue_length, max_queue_length, throughput, pending_trips, co2_total]
 
     Metric:
       type: object
@@ -726,6 +857,7 @@ components:
         mean_speed_kmh: { type: number }
         waiting_time_s: { type: number }
         congestion: { type: number, minimum: 0, maximum: 1, description: "0 = libre, 1 = detenido" }
+        vehicles: { type: integer, description: Vehículos que pasaron por la calle en el periodo }
 
     Trajectories:
       type: object
@@ -767,15 +899,46 @@ components:
         delta_pct: { type: [number, "null"], description: "% respecto al baseline; null si baseline = 0" }
         improved: { type: boolean }
 
+    EdgeImpact:
+      type: object
+      required: [edge_id, name, effect, baseline_congestion, proposed_congestion, delta_congestion,
+                 baseline_speed_kmh, proposed_speed_kmh, delta_speed_kmh, is_intervened]
+      properties:
+        edge_id: { type: string }
+        name: { type: [string, "null"] }
+        effect: { type: string, enum: [improved, worsened] }
+        baseline_congestion: { type: number, minimum: 0, maximum: 1 }
+        proposed_congestion: { type: number, minimum: 0, maximum: 1 }
+        delta_congestion: { type: number }
+        baseline_speed_kmh: { type: number }
+        proposed_speed_kmh: { type: number }
+        delta_speed_kmh: { type: number }
+        is_intervened: { type: boolean, description: True si la calle fue intervenida directamente }
+
+    ImpactScore:
+      type: object
+      required: [score, stars, complexity, risk, worsened_edges, rationale]
+      properties:
+        score: { type: integer, minimum: 0, maximum: 100, description: "50 = neutro, >50 mejora, <50 empeora" }
+        stars: { type: integer, minimum: 1, maximum: 5 }
+        complexity: { $ref: "#/components/schemas/Level" }
+        risk: { $ref: "#/components/schemas/Level" }
+        worsened_edges: { type: integer, description: Calles no intervenidas que empeoran (efectos secundarios) }
+        rationale:
+          type: array
+          items: { type: string }
+          description: Razones legibles del score (deterministas, no IA)
+
     Comparison:
       type: object
-      required: [scenario, baseline_run_id, proposed_run_id, metrics]
+      required: [scenario, baseline_run_id, proposed_run_id, metrics, impact_score, edge_impacts]
       properties:
         scenario:
           type: object
-          required: [id, name, interventions]
+          required: [id, zone_id, name, interventions]
           properties:
             id: { type: string }
+            zone_id: { type: string }
             name: { type: string }
             interventions:
               type: array
@@ -785,3 +948,7 @@ components:
         metrics:
           type: array
           items: { $ref: "#/components/schemas/ComparisonMetric" }
+        impact_score: { $ref: "#/components/schemas/ImpactScore" }
+        edge_impacts:
+          type: array
+          items: { $ref: "#/components/schemas/EdgeImpact" }

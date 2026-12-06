@@ -13,6 +13,7 @@ ProgressCallback = Callable[[float], None]
 @dataclass(frozen=True)
 class SimulationSpec:
     scenario_id: str
+    zone_id: str
     interventions: list[Intervention]
     duration_s: int
 

@@ -1,4 +1,5 @@
 import time
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -6,10 +7,17 @@ from fastapi.testclient import TestClient
 from app.config import Settings
 from app.main import create_app
 
+FIXTURE_ZONES = Path(__file__).parent / "fixtures" / "zones"
+
 
 @pytest.fixture
 def client(tmp_path):
-    settings = Settings(database_url=f"sqlite:///{tmp_path}/test.db", fake_engine_delay_s=0)
+    settings = Settings(
+        database_url=f"sqlite:///{tmp_path}/test.db",
+        fake_engine_delay_s=0,
+        engine="fake",
+        zones_dir=FIXTURE_ZONES,  # zonas de ejemplo estables, independientes de las zonas reales
+    )
     with TestClient(create_app(settings)) as c:
         yield c
 

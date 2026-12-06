@@ -74,6 +74,7 @@ class RunService:
 
             spec = SimulationSpec(
                 scenario_id=scenario.id,
+                zone_id=scenario.zone_id,
                 interventions=InterventionList.validate_python(scenario.interventions),
                 duration_s=self.duration_s,
             )

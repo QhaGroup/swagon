@@ -1,0 +1,16 @@
+{
+  "id": "providencia-oriente",
+  "name": "Providencia Oriente (prueba)",
+  "description": "Zona generada desde OpenStreetMap (bbox -70.6120,-33.4240,-70.5995,-33.4160)",
+  "demand_profile": "Punta mañana (demanda sintética, ~4000 autos/h)",
+  "bbox": [
+    -70.612,
+    -33.424,
+    -70.5995,
+    -33.416
+  ],
+  "center": [
+    -70.60575,
+    -33.42
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": { "type": "LineString", "coordinates": [[-70.6130, -33.4224], [-70.6090, -33.4220]] },
+      "properties": { "kind": "edge", "id": "providencia_e1", "name": "Av. Providencia (oriente)", "lanes": 3, "speed_kmh": 50, "allows_bus_lane": true }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "LineString", "coordinates": [[-70.6090, -33.4220], [-70.6050, -33.4216]] },
+      "properties": { "kind": "edge", "id": "providencia_e2", "name": "Av. Providencia (oriente)", "lanes": 3, "speed_kmh": 50, "allows_bus_lane": true }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "LineString", "coordinates": [[-70.6091, -33.4245], [-70.6090, -33.4220]] },
+      "properties": { "kind": "edge", "id": "los_leones_n1", "name": "Av. Los Leones", "lanes": 2, "speed_kmh": 50, "allows_bus_lane": false }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "LineString", "coordinates": [[-70.6090, -33.4220], [-70.6089, -33.4195]] },
+      "properties": { "kind": "edge", "id": "los_leones_n2", "name": "Av. Los Leones", "lanes": 2, "speed_kmh": 50, "allows_bus_lane": false }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-70.6090, -33.4220] },
+      "properties": { "kind": "traffic_light", "id": "tls_providencia_los_leones", "name": "Providencia / Los Leones", "cycle_seconds": 100 }
+    }
+  ]
+}

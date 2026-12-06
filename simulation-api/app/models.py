@@ -7,9 +7,6 @@ from uuid import uuid4
 from sqlalchemy import JSON, Column
 from sqlmodel import Field, SQLModel
 
-BASELINE_ID = "baseline"
-
-
 def new_id(prefix: str) -> str:
     return f"{prefix}_{uuid4().hex[:8]}"
 
@@ -22,6 +19,7 @@ class ScenarioRow(SQLModel, table=True):
     __tablename__ = "scenarios"
 
     id: str = Field(primary_key=True)
+    zone_id: str = Field(index=True)
     name: str
     description: str | None = None
     is_baseline: bool = False

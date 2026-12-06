@@ -72,11 +72,28 @@ Intervention = Annotated[
 InterventionList = TypeAdapter(list[Intervention])
 
 
+Level = Literal["low", "medium", "high"]
+
+
 class InterventionType(BaseModel):
     type: InterventionTypeEnum
     label: str
     description: str
     target_kind: Literal["edge", "traffic_light"]
+    complexity: Level = Field(description="Complejidad de implementación en terreno")
+
+
+# ---------- Zonas ----------
+
+
+class ZoneInfo(BaseModel):
+    id: str
+    name: str
+    description: str | None = None
+    demand_profile: str = Field(description="Perfil de demanda simulado, ej: 'Punta mañana 08:00-09:00'")
+    bbox: list[float] = Field(min_length=4, max_length=4, description="[min_lon, min_lat, max_lon, max_lat]")
+    center: list[float] = Field(min_length=2, max_length=2, description="[lon, lat]")
+    baseline_scenario_id: str
 
 
 # ---------- Semáforos ----------
@@ -93,6 +110,7 @@ class TrafficLight(BaseModel):
     id: str
     name: str | None = None
     cycle_seconds: float
+    controlled_edges: list[str] = Field(default_factory=list, description="Edges que llegan a este semáforo")
     phases: list[Phase]
 
 
@@ -112,6 +130,7 @@ class EdgeMetrics(BaseModel):
     mean_speed_kmh: float
     waiting_time_s: float
     congestion: float = Field(ge=0, le=1)
+    vehicles: int = Field(default=0, description="Vehículos que pasaron por la calle en el periodo")
 
 
 # ---------- Runs ----------
@@ -154,6 +173,7 @@ class StartRunRequest(BaseModel):
 
 
 class CreateScenarioRequest(BaseModel):
+    zone_id: str
     name: str = Field(min_length=1, max_length=100)
     description: str | None = None
     interventions: list[Intervention] = Field(min_length=1)
@@ -161,6 +181,7 @@ class CreateScenarioRequest(BaseModel):
 
 class Scenario(BaseModel):
     id: str
+    zone_id: str
     name: str
     description: str | None = None
     is_baseline: bool
@@ -185,8 +206,31 @@ class ComparisonMetric(BaseModel):
     improved: bool
 
 
+class EdgeImpact(BaseModel):
+    edge_id: str
+    name: str | None
+    effect: Literal["improved", "worsened"]
+    baseline_congestion: float
+    proposed_congestion: float
+    delta_congestion: float
+    baseline_speed_kmh: float
+    proposed_speed_kmh: float
+    delta_speed_kmh: float
+    is_intervened: bool = Field(description="True si la calle fue intervenida directamente")
+
+
+class ImpactScore(BaseModel):
+    score: int = Field(ge=0, le=100, description="50 = neutro, >50 mejora, <50 empeora")
+    stars: int = Field(ge=1, le=5)
+    complexity: Level
+    risk: Level
+    worsened_edges: int
+    rationale: list[str] = Field(description="Razones legibles del score (deterministas, no IA)")
+
+
 class ComparisonScenario(BaseModel):
     id: str
+    zone_id: str
     name: str
     interventions: list[Intervention]
 
@@ -196,3 +240,7 @@ class Comparison(BaseModel):
     baseline_run_id: str
     proposed_run_id: str
     metrics: list[ComparisonMetric]
+    impact_score: ImpactScore
+    edge_impacts: list[EdgeImpact] = Field(
+        description="Calles con cambio significativo, ordenadas por magnitud (efectos secundarios incluidos)"
+    )

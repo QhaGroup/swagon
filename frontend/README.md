@@ -21,9 +21,15 @@ Por defecto usa datos ficticios. Para el backend real: copiar `.env.example` a `
 - Mock sin backend: `npx @stoplight/prism-cli mock ../contracts/simulation-api.yaml`
 - ai-service: por definir
 
-Flujo: `GET /map` → `GET /interventions/catalog` → `POST /scenarios` → `POST /scenarios/{id}/runs` → polling `GET /runs/{id}` → `GET /scenarios/{id}/comparison`.
+Flujo: `GET /zones` → `GET /zones/{zone_id}/map` → `GET /interventions/catalog` → `POST /scenarios` → `POST /scenarios/{id}/runs` → polling `GET /runs/{id}` → `GET /scenarios/{id}/comparison` (métricas + Impact Score + `edge_impacts` para pintar en el mapa qué calles mejoran/empeoran).
 
-## Pendiente con backend
-- `schedule` no existe en el contrato (el frontend lo envía como campo extra); falta caso base por horario.
-- Semáforo apagado (`TLS_OFF`) y endpoint de IA.
-- Zona: el mapa de ejemplo es la Alameda; la demo es Providencia / Los Leones.
+Zonas: usar `GET /zones` (no hardcodear ids). Hoy existe `providencia-oriente` con red real de OSM; las zonas `demo-*` ya no se sirven.
+
+Ver el guion de demo en [`../docs/product-brief.md`](../docs/product-brief.md).
+
+## Pendiente
+- ai-service: la pregunta en texto se interpreta hoy por reglas (`src/ask.ts`).
+- El periodo (punta mañana, mediodía, tarde) solo funciona con datos ficticios.
+- `src/data/buses.json` va vacío hasta revisar las condiciones de uso del GTFS.
+- Los componentes de `src/components/reactbits/` tienen licencia propia (ver `LICENSE.md` en esa carpeta).
+
