@@ -57,3 +57,6 @@ export async function interpret(question: string, map: MapResponse, zoneId: stri
   if (speed >= 10 && speed <= 120) return { label: `${speed} km/h en ${name}`, value: { type: 'SPEED_LIMIT', params: { edge_ids: [edge.id], speed_kmh: speed } } }
   throw new Error('Puedo evaluar: pista solo bus, cierre de pista, velocidad (km/h) o más verde en el semáforo.')
 }
+
+/** ¿Es una pregunta para el asistente y no una orden para simular? */
+export const isQuestion = (t: string) => /\?|^\s*(qu[eé]|c[oó]mo|por qu[eé]|cu[aá]l|d[oó]nde|cu[aá]nto|conviene|sirve|vale la pena)(?=\s|$|[,.;:!])/i.test(t)

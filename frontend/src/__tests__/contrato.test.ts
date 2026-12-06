@@ -79,3 +79,38 @@ describe.skipIf(!up)('informe del backend (contrato 0.5.0)', () => {
     expect((await fetch(`${BASE}/scenarios/${zone.baseline_scenario_id}/report?format=html`)).status).toBe(422)
   })
 })
+
+describe.skipIf(!up)('datos de Cristobal que consume el frontend (contrato 0.4.0 y 0.5.0)', () => {
+  type Trip = { paired_trips: number; lost_trips: number; new_trips: number; mean_delta_s: number; median_delta_s: number; share_worse: number; share_better: number; warnings: string[]; groups: { key: string; label: string; paired_trips: number; share_worse: number }[] }
+  const preset = async () => {
+    const p = (await get<{ id: string; is_preset?: boolean }[]>('/scenarios')).find((x) => x.is_preset)!
+    let run = await (await fetch(`${BASE}/scenarios/${p.id}/runs`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).json() as { id: string; status: string }
+    for (let i = 0; i < 400 && !['DONE', 'FAILED'].includes(run.status); i++) { await new Promise((r) => setTimeout(r, 1000)); run = await get(`/runs/${run.id}`) }
+    return p.id
+  }
+  it('la zona trae supuestos y son textos', async () => {
+    const [zone] = await get<{ assumptions?: string[] }[]>('/zones')
+    expect(zone.assumptions?.length).toBeGreaterThan(0)
+    for (const a of zone.assumptions!) expect(typeof a).toBe('string')
+  })
+  it('trip_analysis trae los campos que dibuja el frontend y proporciones coherentes', async () => {
+    const id = await preset()
+    const t = (await get<{ trip_analysis: Trip | null }>(`/scenarios/${id}/comparison`)).trip_analysis
+    if (!t) return // runs antiguos sin registro de viajes: el frontend no dibuja el panel
+    expect(t.paired_trips).toBeGreaterThan(0)
+    expect(t.share_worse + t.share_better).toBeLessThanOrEqual(1.0001)
+    for (const k of ['lost_trips', 'new_trips', 'mean_delta_s', 'median_delta_s'] as const) expect(Number.isFinite(t[k])).toBe(true)
+    expect(Array.isArray(t.warnings) && Array.isArray(t.groups)).toBe(true)
+    for (const g of t.groups) { expect(g.key.length).toBeGreaterThan(0); expect(g.label.length).toBeGreaterThan(0) }
+  })
+  it('el asistente responde con source válido y los supuestos de la zona', async () => {
+    const id = await preset()
+    const [zone] = await get<{ id: string; assumptions: string[] }[]>('/zones')
+    const r = await fetch(`${BASE}/assistant/ask`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: '¿Conviene?', zone_id: zone.id, scenario_id: id }) })
+    expect(r.status).toBe(200)
+    const a = await r.json() as { answer: string; source: string; assumptions?: string[] }
+    expect(['llm', 'fallback']).toContain(a.source)
+    expect(a.answer.length).toBeGreaterThan(10)
+    expect(a.assumptions).toEqual(zone.assumptions)
+  }, 120_000)
+})

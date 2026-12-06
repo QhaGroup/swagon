@@ -194,6 +194,7 @@ export const mockApi: Api = {
     const s = scenarios.get(scenarioId)
     return wait(edgesFor(zoneOf(scenarioId, s), load[s?.schedule ?? current], s?.interventions ?? []))
   },
+  askAssistant: () => Promise.reject(new Error('El asistente del servidor no está en la versión de demostración.')),
   getReport: () => Promise.reject(new Error('El informe del servidor no está en la versión de demostración.')),
   getComparison: (id) => {
     const s = scenarios.get(id)!
