@@ -1,27 +1,27 @@
 [
   {
-    "slug": "mala-idea-cerrar-una-pista-en-avenida-esquina-blanca",
-    "name": "Cerrar una pista en Avenida Esquina Blanca",
-    "description": "Parece una medida acotada, pero obtiene 46/100 y empeora la congestión en 10 calle(s) no intervenidas. Caso de la mala idea del guion de demo.",
+    "slug": "mala-idea-ricardo-ayala",
+    "name": "Cerrar una pista en Ricardo Ayala",
+    "description": "Parece una medida acotada, pero el tráfico desviado congestiona calles vecinas (empeora calles no intervenidas). Caso de la mala idea del guion de demo.",
     "interventions": [
       {
         "type": "LANE_CLOSURE",
         "params": {
-          "edge_id": "272459135#0",
+          "edge_id": "995443534#1",
           "lane_index": 0
         }
       }
     ]
   },
   {
-    "slug": "trade-off-mas-verde-para-alberto-llona-en-alberto-llona-aven",
-    "name": "Más verde para Alberto Llona en Alberto Llona / Avenida Esquina Blanca",
-    "description": "Alivia una calle pero traslada la congestión: 50/100 y empeora la congestión en 14 calle(s) no intervenidas. Trade-off: mira el mapa, no solo el número.",
+    "slug": "alternativa-ricardo-ayala-alberto-llona",
+    "name": "Más verde para Ricardo Ayala en el cruce con Alberto Llona",
+    "description": "Ajuste de semáforo con el mejor resultado de la búsqueda (empeora calles no intervenidas). Alternativa a evaluar.",
     "interventions": [
       {
         "type": "TRAFFIC_LIGHT_TIMING",
         "params": {
-          "tls_id": "GS_5836439154",
+          "tls_id": "GS_276288251",
           "phase_durations": [
             {
               "index": 0,
@@ -37,9 +37,32 @@
     ]
   },
   {
-    "slug": "pista-bus-pista-exclusiva-bus-en-avenida-esquina-blanca",
+    "slug": "trade-off-luis-gandarillas-avenida-los-pajaritos",
+    "name": "Más verde para Luis Gandarillas en el cruce con Avenida Los Pajaritos",
+    "description": "Alivia una calle pero traslada la congestión a otras. Trade-off: mira el mapa, no solo el número.",
+    "interventions": [
+      {
+        "type": "TRAFFIC_LIGHT_TIMING",
+        "params": {
+          "tls_id": "GS_cluster_243494070_243494071",
+          "phase_durations": [
+            {
+              "index": 0,
+              "duration_s": 25.0
+            },
+            {
+              "index": 2,
+              "duration_s": 55.0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "slug": "pista-bus-avenida-esquina-blanca",
     "name": "Pista exclusiva bus en Avenida Esquina Blanca",
-    "description": "Pista exclusiva bus: 51/100 (empeora la congestión en 7 calle(s) no intervenidas). Con la demanda SECTRA hay pocos buses para mostrar beneficio.",
+    "description": "Pista exclusiva bus. Con la demanda SECTRA hay pocos buses para mostrar beneficio.",
     "interventions": [
       {
         "type": "BUS_LANE",

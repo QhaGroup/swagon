@@ -45,6 +45,39 @@ def slugify(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text).strip("-")[:50]
 
 
+def friendly_name(iv: dict, zone: Zone) -> str:
+    """«Cerrar una pista en X», «Pista exclusiva bus en X», «Más verde para X en Y / Z»."""
+    p = iv["params"]
+    if iv["type"] in ("LANE_CLOSURE", "BUS_LANE"):
+        street = zone.edge_label(p["edge_id"])
+        return f"Cerrar una pista en {street}" if iv["type"] == "LANE_CLOSURE" else f"Pista exclusiva bus en {street}"
+    tls = zone.traffic_lights.get(p["tls_id"])
+    phases = tls.phases if tls else []
+    old = {i: ph.duration_s for i, ph in enumerate(phases)}
+    up = max(p["phase_durations"], key=lambda d: d["duration_s"] - old.get(d["index"], d["duration_s"]))
+    desc = (phases[up["index"]].description if up["index"] < len(phases) else None) or ""
+    street = re.sub(r"^Verde\s+(para\s+)?", "", desc).split(",")[0].strip() or "una calle"
+    others = [x.strip() for x in zone.tls_label(p["tls_id"]).split("/") if x.strip() and x.strip() != street]
+    where = f"en el cruce con {others[0]}" if others else f"en {zone.tls_label(p['tls_id'])}"
+    return f"Más verde para {street} {where}"
+
+
+
+def preset_slug(role: str, name: str) -> str:
+    short = re.sub(r"^(Cerrar una pista en|Pista exclusiva bus en|Más verde para) ", "", name).replace(" en el cruce con ", " ")
+    return f"{role}-{slugify(short)}"[:60].rstrip("-")
+
+
+def rename_presets(zone: Zone, presets: list[dict]) -> list[dict]:
+    """Recalcula nombre y slug legibles de presets ya escritos (rol = prefijo del slug)."""
+    roles = ("mala-idea", "alternativa", "trade-off", "pista-bus")
+    for p in presets:
+        role = next((r for r in roles if p["slug"].startswith(r)), p["slug"].split("-")[0])
+        p["name"] = friendly_name(p["interventions"][0], zone)
+        p["slug"] = preset_slug(role, p["name"])
+    return presets
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("zone_id")
@@ -150,13 +183,14 @@ def main() -> None:
         ("pista-bus", "Prioridad bus", best("bus", lambda r: r["score"].score)),
     ]
     def describe(role: str, r) -> str:
+        # Sin cifras: el score oficial lo calcula la API con todas las réplicas y puede diferir de esta búsqueda.
         s = r["score"]
-        side = f"empeora la congestión en {s.worsened_edges} calle(s) no intervenidas" if s.worsened_edges else "sin efectos secundarios relevantes"
+        side = "empeora calles no intervenidas" if s.worsened_edges else "sin efectos secundarios relevantes en la búsqueda"
         return {
-            "mala-idea": f"Parece una medida acotada, pero obtiene {s.score}/100 y {side}. Caso de la mala idea del guion de demo.",
-            "alternativa": f"Ajuste de semáforo que obtiene {s.score}/100 ({side}). Alternativa recomendada.",
-            "trade-off": f"Alivia una calle pero traslada la congestión: {s.score}/100 y {side}. Trade-off: mira el mapa, no solo el número.",
-            "pista-bus": f"Pista exclusiva bus: {s.score}/100 ({side}). Con la demanda SECTRA hay pocos buses para mostrar beneficio.",
+            "mala-idea": f"Parece una medida acotada, pero el tráfico desviado congestiona calles vecinas ({side}). Caso de la mala idea del guion de demo.",
+            "alternativa": f"Ajuste de semáforo con el mejor resultado de la búsqueda ({side}). Alternativa a evaluar.",
+            "trade-off": "Alivia una calle pero traslada la congestión a otras. Trade-off: mira el mapa, no solo el número.",
+            "pista-bus": "Pista exclusiva bus. Con la demanda SECTRA hay pocos buses para mostrar beneficio.",
         }[role]
 
     presets, used = [], set()
@@ -168,8 +202,8 @@ def main() -> None:
         s = r["score"]
         print(f"  {label:24s} {s.score:>3} {'★' * s.stars:5} riesgo {s.risk:6} {r['summary']}")
         presets.append({
-            "slug": f"{role}-{slugify(r['summary'])}"[:60],
-            "name": r["summary"],
+            "slug": preset_slug(role, friendly_name(r["raw"][0], zone)),
+            "name": friendly_name(r["raw"][0], zone),
             "description": describe(role, r),
             "interventions": r["raw"],
         })  # fmt: skip

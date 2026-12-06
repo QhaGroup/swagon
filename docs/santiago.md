@@ -199,6 +199,20 @@ Lectura:
 - Medición de 900 s con 3 réplicas: el run (4–21 s) es mucho menor que la construcción; los costos de producción
   los domina el run largo.
 
+Configuración final (main tras `feat/sim-rigor`: 900 s calentamiento + 1.800 s medición + 900 s margen, **12
+réplicas**, escala SECTRA adaptativa desde 0,4), zonas prioritarias de 1.800 m, mismo M1 Pro, sin otra carga:
+
+| Zona | Edges | Semáf. | Autos (1 h) | Build (s) | Run 12 réplicas (s) | Búsqueda de presets (s) |
+|---|---|---|---|---|---|---|
+| centro-alameda | 575 | 121 | 21.933 | 216 | 126 | 392 |
+| plaza-italia | 754 | 65 | 25.997 | 117 | — | 434 |
+| las-condes-el-golf | 634 | 41 | 13.247 | 61 | 48 | 158 |
+| maipu-centro | 1.476 | 29 | 13.429 | 93 | — | 350 |
+
+El peor caso medido (centro-alameda, 126 s) queda bajo la espera de la IA (`RUN_WAIT_MS` = 180 s). Si los dos
+slots del worker corren a la vez, cada run puede tardar hasta el doble: la IA responde entonces "sigue
+corriendo" con el `scenario_id` y no inventa números.
+
 ## Producción (Railway)
 
 Ver `docs/faq.md` §Producción. Resumen: un servicio `simulation-api` (API + worker embebido, con volumen para la

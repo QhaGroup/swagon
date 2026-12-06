@@ -153,7 +153,7 @@ Para cada semilla se calcula la diferencia propuesta − actual, y con esas 12 d
 Con 12 réplicas, 3,5 s está dentro del margen de ±6 s: la respuesta honesta es "no se distingue del ruido", y así se muestra. Con 3 réplicas el margen era de ±24 s, así que esas cifras chicas no tenían respaldo.
 
 **¿Cuánto tarda?**
-~12–20 s por réplica de 1 hora sin otra carga, en paralelo (12 réplicas en 8 núcleos ≈ 30–60 s por escenario). Los escenarios precargados se calculan al arrancar la API (unos minutos) y quedan en caché.
+~12–20 s por réplica de 1 hora sin otra carga, en paralelo (12 réplicas en 8 núcleos ≈ 30–60 s por escenario en providencia-oriente). En las zonas prioritarias de 1,8 km de lado sube a ~50 s (Las Condes) y ~2 min (Centro/Alameda, la más densa); ver `docs/santiago.md`, Benchmarks. Los escenarios precargados se calculan al arrancar la API (unos minutos) y quedan en caché.
 
 **¿Qué son los "teleports" de los logs?**
 Si un vehículo queda atascado más de 120 s, SUMO lo "teletransporta" para no bloquear la red. Hay ~370 por réplica de 1 hora (~2% de los vehículos). Es una limitación conocida de la simulación en red cargada.

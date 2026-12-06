@@ -1,22 +1,22 @@
 [
   {
-    "slug": "mala-idea-cerrar-una-pista-en-santa-lucia",
+    "slug": "mala-idea-santa-lucia",
     "name": "Cerrar una pista en Santa Lucía",
-    "description": "Parece una medida acotada, pero obtiene 48/100 y empeora la congestión en 8 calle(s) no intervenidas. Caso de la mala idea del guion de demo.",
+    "description": "Parece una medida acotada, pero el tráfico desviado congestiona calles vecinas (empeora calles no intervenidas). Caso de la mala idea del guion de demo.",
     "interventions": [
       {
         "type": "LANE_CLOSURE",
         "params": {
-          "edge_id": "447281176",
+          "edge_id": "42118505",
           "lane_index": 0
         }
       }
     ]
   },
   {
-    "slug": "alternativa-mas-verde-para-avenida-libertador-bernardo-o-hig",
-    "name": "Más verde para Avenida Libertador Bernardo O'Higgins en Avenida Libertador Bernardo O'Higgins / Avenida Santa Rosa",
-    "description": "Ajuste de semáforo que obtiene 52/100 (empeora la congestión en 5 calle(s) no intervenidas). Alternativa recomendada.",
+    "slug": "alternativa-avenida-libertador-bernardo-o-higgins-avenida-sa",
+    "name": "Más verde para Avenida Libertador Bernardo O'Higgins en el cruce con Avenida Santa Rosa",
+    "description": "Ajuste de semáforo con el mejor resultado de la búsqueda (empeora calles no intervenidas). Alternativa a evaluar.",
     "interventions": [
       {
         "type": "TRAFFIC_LIGHT_TIMING",
@@ -37,9 +37,9 @@
     ]
   },
   {
-    "slug": "pista-bus-pista-exclusiva-bus-en-santa-lucia",
+    "slug": "pista-bus-santa-lucia",
     "name": "Pista exclusiva bus en Santa Lucía",
-    "description": "Pista exclusiva bus: 45/100 (empeora la congestión en 18 calle(s) no intervenidas). Con la demanda SECTRA hay pocos buses para mostrar beneficio.",
+    "description": "Pista exclusiva bus. Con la demanda SECTRA hay pocos buses para mostrar beneficio.",
     "interventions": [
       {
         "type": "BUS_LANE",

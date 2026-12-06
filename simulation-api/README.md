@@ -28,6 +28,19 @@ Detalle en [`../docs/architecture.md`](../docs/architecture.md#4-sumo) y [`docs/
 
 O desde la raíz del monorepo: `docker compose up --build simulation-api` (incluye SUMO; `INSTALL_SUMO=false` para una imagen liviana solo con engine fake). La red de cada zona (`sim-data/`) se monta como volumen y la base es PostgreSQL+PostGIS (servicio `postgres`) y las zonas exploradas viven en el volumen `sim-db`.
 
+### Santiago urbano (zonas prioritarias y exploradas)
+
+Una vez por máquina hay que generar la red de la ciudad (no se versiona; ~7 min la descarga + ~3 min de proceso):
+
+```bash
+uv run python scripts/build_city.py            # deja sim-data/city/ (red, índice de calles, comunas, SECTRA)
+uv run python scripts/build_curated_zones.py   # reconstruye las zonas prioritarias desde esa red
+```
+
+Sin `sim-data/city/` la API sigue sirviendo las zonas versionadas, pero `GET /city`, `/streets/search` y
+`POST /zones/explore` responden que la ciudad no está disponible. Alternativa: copiar `sim-data/city/` de otra
+máquina. Diseño y límites en [`../docs/santiago.md`](../docs/santiago.md).
+
 ### Calibración con SECTRA
 
 ```bash
