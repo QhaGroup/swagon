@@ -132,7 +132,7 @@ export function TrafficMap(props: Props) {
     const m = map.current
     if (!ready || !m || !intro || !m.getSource('openmaptiles')) return
     const wide = m.getContainer().clientWidth > 980
-    m.jumpTo({ center: zoneCenter(latest.current.data), zoom: 16.1, pitch: 58, bearing: -20, padding: { left: wide ? 520 : 0, top: 0, right: 0, bottom: 0 } })
+    m.jumpTo({ center: zoneCenter(latest.current.data), zoom: 16.1, pitch: 58, bearing: -20, padding: { left: 0, top: 0, right: wide ? 520 : 0, bottom: 0 } })
     return cityLife(m)
   }, [ready, intro])
 
