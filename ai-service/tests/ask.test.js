@@ -40,7 +40,7 @@ test('con scenario_id: explica con los números de simulation-api y valida la re
     const client = fakeClient({ answer: 'Empeora.', recommendation: { text: 'Prueba Más verde', scenario_id: 'preset_ok' }, affected_edges: ['e2', 'inventado'] });
     const res = await new AskService({ client, api: fakeApi() }).ask({ question: '¿Qué pasa?', zone_id: 'z', scenario_id: 'scn_1' });
     assert.equal(res.success, true);
-    assert.deepEqual(res.data, { answer: 'Empeora.', scenario_id: 'scn_1', recommendation: { text: 'Prueba Más verde', scenario_id: 'preset_ok' }, affected_edges: ['e2'], assumptions: [] });
+    assert.deepEqual(res.data, { answer: 'Empeora.', scenario_id: 'scn_1', recommendation: { text: 'Prueba Más verde', scenario_id: 'preset_ok' }, affected_edges: ['e2'], assumptions: [], zone_id: null, zone_status: null });
     const facts = JSON.parse(client.calls[0].messages[1].content);
     assert.equal(facts.impactScore.score, 30);
     assert.equal(facts.analisisViajeAViaje.yaNoTerminanNeto, 8);
@@ -76,4 +76,97 @@ test('pregunta fuera del catálogo: 422 sin crear escenarios', async () => {
 test('sin OpenAI: 503 para que simulation-api use su fallback', async () => {
     const res = await new AskService({ client: null, api: fakeApi() }).ask({ question: 'q', zone_id: 'z', scenario_id: 'scn_1' });
     assert.equal(res.status, 503);
+});
+
+// ---------- Escala ciudad ----------
+
+import { SimulationApiError } from '../libs/simulationApi.js';
+
+const mapOf = (...edges) => ({ features: edges.map(([id, name, lanes, bus = true]) => ({ properties: { kind: 'edge', id, name, lanes, speed_kmh: 50, allows_bus_lane: bus } })) });
+const intent = (o) => ({ type: 'LANE_CLOSURE', street_name: null, comuna: null, use_selected_edge: false, speed_kmh: null, reason: '', ...o });
+const explain = { answer: 'ok', recommendation: null, affected_edges: ['e1'] };
+
+test('calle en otra zona READY: cambia de zona, elige el tramo con más pistas y devuelve zone_id', async () => {
+    const api = fakeApi({
+        getMap: async (z) => (z === 'z' ? mapOf(['e1', 'Lota', 2]) : mapOf(['a1', 'Apoquindo', 2], ['a2', 'Apoquindo', 4], ['a3', 'Otra', 6])),
+        searchStreets: async () => [{ name: 'Apoquindo', comuna: 'Las Condes', center: [-70.5, -33.4], edge_ids: ['a1', 'a2'], zone_ids: ['condes'] }],
+        exploreZone: async () => assert.fail('no debe explorar'),
+    });
+    const client = fakeClient(intent({ street_name: 'Apoquindo', comuna: 'Las Condes' }), explain);
+    const res = await new AskService({ client, api }).ask({ question: 'cierra una pista de Apoquindo en Las Condes', zone_id: 'z' });
+    assert.equal(res.data.zone_id, 'condes');
+    assert.equal(res.data.zone_status, 'READY');
+    const created = api.calls.find((c) => c[0] === 'create')[1];
+    assert.equal(created.zone_id, 'condes');
+    assert.equal(created.interventions[0].params.edge_id, 'a2');
+    assert.match(client.calls[1].messages[1].content, /zonaCambiada/);
+});
+
+test('calle sin zona: explora en su centro y responde BUILDING sin crear escenarios', async () => {
+    let explored;
+    const api = fakeApi({
+        searchStreets: async () => [{ name: 'Pajaritos', comuna: 'Maipú', center: [-70.76, -33.51], edge_ids: ['p1'], zone_ids: [] }],
+        exploreZone: async (b) => ((explored = b), { id: 'exp-1', name: b.name, status: 'BUILDING' }),
+    });
+    const res = await new AskService({ client: fakeClient(intent({ street_name: 'Pajaritos', comuna: 'Maipú' })), api }).ask({ question: 'Pajaritos en Maipú', zone_id: 'z' });
+    assert.equal(res.success, true);
+    assert.equal(res.data.zone_status, 'BUILDING');
+    assert.equal(res.data.zone_id, 'exp-1');
+    assert.match(res.data.answer, /preparando la zona Pajaritos · Maipú/);
+    assert.deepEqual(explored.center, [-70.76, -33.51]);
+    assert.ok(!api.calls.some((c) => c[0] === 'create'));
+});
+
+test('calle ambigua entre comunas: pregunta cuál, sin explorar ni crear', async () => {
+    const api = fakeApi({
+        searchStreets: async () => [
+            { name: 'Los Leones', comuna: 'Providencia', center: [0, 0], edge_ids: [], zone_ids: [] },
+            { name: 'Los Leones', comuna: 'Ñuñoa', center: [0, 0], edge_ids: [], zone_ids: [] },
+        ],
+        exploreZone: async () => assert.fail('no debe explorar'),
+    });
+    const res = await new AskService({ client: fakeClient(intent({ street_name: 'Los Leones' })), api }).ask({ question: 'cierra Los Leones', zone_id: 'z' });
+    assert.equal(res.success, true);
+    assert.match(res.data.answer, /Providencia, Ñuñoa/);
+    assert.equal(res.data.scenario_id, null);
+    assert.ok(!api.calls.some((c) => c[0] === 'create'));
+});
+
+test('city no disponible: degrada a la conducta de zona única (STREET_NOT_FOUND)', async () => {
+    const api = fakeApi({ searchStreets: async () => { throw new SimulationApiError(503, 'CITY_NOT_AVAILABLE', 'sin ciudad'); } });
+    const res = await new AskService({ client: fakeClient(intent({ street_name: 'Apoquindo' })), api }).ask({ question: 'Apoquindo', zone_id: 'z' });
+    assert.equal(res.status, 422);
+    assert.equal(res.error, 'STREET_NOT_FOUND');
+});
+
+test('explore con city no disponible también degrada', async () => {
+    const api = fakeApi({
+        searchStreets: async () => [{ name: 'Pajaritos', comuna: 'Maipú', center: [0, 0], edge_ids: [], zone_ids: [] }],
+        exploreZone: async () => { throw new SimulationApiError(503, 'CITY_NOT_AVAILABLE', 'sin ciudad'); },
+    });
+    const res = await new AskService({ client: fakeClient(intent({ street_name: 'Pajaritos' })), api }).ask({ question: 'Pajaritos', zone_id: 'z' });
+    assert.equal(res.error, 'STREET_NOT_FOUND');
+});
+
+test('timeout del run: responde con scenario_id y sin números', async () => {
+    const api = fakeApi({ waitRun: async () => { throw new SimulationApiError(504, 'RUN_TIMEOUT', 'tardó'); } });
+    const client = fakeClient(intent({ use_selected_edge: true }));
+    const res = await new AskService({ client, api }).ask({ question: 'cierra', zone_id: 'z', selected_edge_id: 'e1' });
+    assert.equal(res.success, true);
+    assert.equal(res.data.scenario_id, 'scn_new');
+    assert.match(res.data.answer, /sigue corriendo/);
+    assert.equal(client.calls.length, 1); // no hubo paso de explicación
+});
+
+test('alternativas: solo presets de la zona efectiva', async () => {
+    const asked = [];
+    const api = fakeApi({
+        getMap: async (z) => (z === 'z' ? mapOf(['e1', 'Lota', 2]) : mapOf(['a1', 'Apoquindo', 3])),
+        searchStreets: async () => [{ name: 'Apoquindo', comuna: 'Las Condes', center: [0, 0], edge_ids: ['a1'], zone_ids: ['condes'] }],
+        listScenarios: async (z) => (asked.push(z), []),
+    });
+    const client = fakeClient(intent({ street_name: 'Apoquindo' }), { answer: 'ok', recommendation: { text: 'x', scenario_id: 'preset_ok' }, affected_edges: [] });
+    const res = await new AskService({ client, api }).ask({ question: 'Apoquindo', zone_id: 'z' });
+    assert.deepEqual(asked, ['condes']);
+    assert.equal(res.data.recommendation, null);
 });
