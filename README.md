@@ -24,7 +24,8 @@ frontend ──► simulation-api ──► SUMO
 ## Levantar
 
 ```bash
-docker compose up --build          # simulation-api en http://localhost:8000 (engine fake)
+docker compose up --build          # simulation-api con SUMO real en http://localhost:8000 (~1 min el primer build, imagen ~2 GB)
+INSTALL_SUMO=false docker compose up --build   # alternativa liviana: solo engine fake
 ```
 
 - Swagger: http://localhost:8000/docs

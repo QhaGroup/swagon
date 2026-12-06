@@ -29,7 +29,10 @@ from app.zone import Zone, ZoneRegistry
 EDGE_THRESHOLD = 0.05  # cambio mínimo de congestión (0-1) para considerarlo significativo
 MAX_EDGE_IMPACTS = 20  # con SUMO real hay cientos de calles: solo las más afectadas
 MIN_EDGE_VEHICLES = 30  # calles con menos tráfico que esto (en ambos escenarios) son ruido estadístico
-SECONDARY_THRESHOLD = 0.10  # para el riesgo solo cuentan empeoramientos claros
+# Para el riesgo solo cuentan empeoramientos claros. Medido con 3 réplicas: un cambio de +1 s en un
+# semáforo (sin efecto real) "empeora" ≤2 calles en ≥15 pts; un cierre de pista malo, 17.
+SECONDARY_THRESHOLD = 0.15
+RISK_LOW_MAX, RISK_MEDIUM_MAX = 2, 5
 METRIC_CLIP_PCT = 20.0  # un cambio de ±20% en una métrica ya es "máximo" para el score
 LEVELS = ["low", "medium", "high"]
 
@@ -42,9 +45,14 @@ def compare(session: Session, zones: ZoneRegistry, scenario_id: str) -> Comparis
     proposed_run = latest_run(session, scenario.id, [RunStatus.DONE])
     if proposed_run is None:
         raise ApiError(409, "RUN_NOT_DONE", f"Scenario {scenario.id} has no finished run")
-    baseline_run = latest_run(session, baseline_id, [RunStatus.DONE])
+    # El baseline debe venir de la misma red/demanda que el propuesto.
+    baseline_run = latest_run(session, baseline_id, [RunStatus.DONE], fingerprint=proposed_run.fingerprint)
     if baseline_run is None:
-        raise ApiError(409, "RUN_NOT_DONE", f"Baseline {baseline_id} has no finished run")
+        raise ApiError(
+            409,
+            "RUN_NOT_DONE",
+            f"Baseline {baseline_id} has no finished run with the same zone data; run both scenarios again",
+        )
 
     interventions = InterventionList.validate_python(scenario.interventions)
     metrics = _compare_metrics(baseline_run.metrics or [], proposed_run.metrics or [])
@@ -158,7 +166,7 @@ def _impact_score(
     secondary = [
         e for e in edges if e.effect == "worsened" and not e.is_intervened and e.delta_congestion >= SECONDARY_THRESHOLD
     ]
-    risk = "low" if not secondary else "medium" if len(secondary) <= 2 else "high"
+    risk = "low" if len(secondary) <= RISK_LOW_MAX else "medium" if len(secondary) <= RISK_MEDIUM_MAX else "high"
     pending = by_key.get("pending_trips")
     if pending and pending.delta_pct is not None and pending.delta_pct > 15:
         risk = "high"

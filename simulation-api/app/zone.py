@@ -4,6 +4,7 @@ Cada zona es una carpeta en `zones_dir/<zone_id>/` con:
 - zone.json            metadatos (id, name, description, demand_profile, bbox, center)
 - map.json             GeoJSON FeatureCollection con edges y traffic_lights
 - traffic_lights.json  programa de cada semáforo + edges que controla
+- scenarios.json       (opcional) escenarios precargados del guion de demo
 
 Hoy son datos de ejemplo. scripts/build_zone.py los generará desde la red SUMO real.
 """
@@ -30,6 +31,8 @@ class Zone:
         self.traffic_lights: dict[str, TrafficLight] = {
             t["id"]: TrafficLight.model_validate(t) for t in tls_raw
         }
+        presets_file = zone_dir / "scenarios.json"
+        self.presets: list[dict[str, Any]] = json.loads(presets_file.read_text()) if presets_file.exists() else []
         self.edges: dict[str, dict[str, Any]] = {
             f["properties"]["id"]: f["properties"]
             for f in self.geojson["features"]

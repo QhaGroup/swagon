@@ -7,8 +7,15 @@ ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     PATH="/app/.venv/bin:$PATH"
 
-# INSTALL_SUMO=true instala eclipse-sumo + libsumo (imagen más pesada).
-ARG INSTALL_SUMO=false
+# INSTALL_SUMO=true (default) instala SUMO; false = imagen liviana solo con engine fake.
+ARG INSTALL_SUMO=true
+
+# Librerías del sistema que necesitan los binarios de eclipse-sumo (aunque corra sin GUI).
+RUN if [ "$INSTALL_SUMO" = "true" ]; then \
+      apt-get update && apt-get install -y --no-install-recommends \
+        libx11-6 libxext6 libxrender1 libgl1 libatomic1 libexpat1 \
+      && rm -rf /var/lib/apt/lists/*; \
+    fi
 
 COPY pyproject.toml uv.lock ./
 RUN if [ "$INSTALL_SUMO" = "true" ]; then \

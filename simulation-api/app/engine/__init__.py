@@ -16,9 +16,14 @@ class AutoEngine(SimulationEngine):
         self.sumo = sumo
         self.fake = fake
 
+    def _pick(self, zone_id: str) -> SimulationEngine:
+        return self.sumo if self.sumo.has_zone(zone_id) else self.fake
+
+    def fingerprint(self, zone_id: str) -> str:
+        return self._pick(zone_id).fingerprint(zone_id)
+
     def run(self, spec: SimulationSpec, on_progress: ProgressCallback) -> SimulationOutput:
-        engine = self.sumo if self.sumo.has_zone(spec.zone_id) else self.fake
-        return engine.run(spec, on_progress)
+        return self._pick(spec.zone_id).run(spec, on_progress)
 
 
 def build_engine(settings: Settings, zones: ZoneRegistry) -> SimulationEngine:
@@ -38,7 +43,8 @@ def build_engine(settings: Settings, zones: ZoneRegistry) -> SimulationEngine:
 
     from app.engine.sumo import SumoEngine
 
-    sumo = SumoEngine(settings.sumo_root, timeout_s=settings.sim_timeout_s, keep_outputs=settings.keep_sim_outputs)
+    sumo = SumoEngine(settings.sumo_root, timeout_s=settings.sim_timeout_s, keep_outputs=settings.keep_sim_outputs,
+                      replications=settings.sim_replications)
     for zone in zones.all():
         log.info("Zona %s -> engine %s", zone.id, "sumo" if sumo.has_zone(zone.id) else "fake")
     return sumo if settings.engine == "sumo" else AutoEngine(sumo, fake)

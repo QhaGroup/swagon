@@ -1,8 +1,9 @@
+import logging
 from datetime import UTC, datetime
 
 from sqlmodel import Session, col, select
 
-from app.errors import not_found, validation_error
+from app.errors import ApiError, not_found, validation_error
 from app.models import RunRow, ScenarioRow, new_id
 from app.schemas import (
     BusLaneIntervention,
@@ -17,6 +18,8 @@ from app.schemas import (
     TrafficLightTimingIntervention,
 )
 from app.zone import Zone, ZoneRegistry
+
+log = logging.getLogger(__name__)
 
 
 def as_utc(dt: datetime | None) -> datetime | None:
@@ -42,6 +45,59 @@ def ensure_baselines(session: Session, zones: ZoneRegistry) -> None:
     session.commit()
 
 
+def preset_id(zone_id: str, slug: str) -> str:
+    return f"preset-{zone_id}-{slug}"
+
+
+def ensure_presets(session: Session, zones: ZoneRegistry) -> list[str]:
+    """Crea/actualiza los escenarios de scenarios.json de cada zona. Devuelve sus ids.
+
+    Si las intervenciones de un preset cambiaron, se borran sus runs (resultados viejos).
+    Un preset inválido se ignora con un warning: no debe botar la API.
+    """
+    ids = []
+    for zone in zones.all():
+        for raw in zone.presets:
+            sid = preset_id(zone.id, raw["slug"])
+            try:
+                req = CreateScenarioRequest(
+                    zone_id=zone.id,
+                    name=raw["name"],
+                    description=raw.get("description"),
+                    interventions=raw["interventions"],
+                )
+                _validate_against_zone(req.interventions, zone)
+            except (ApiError, ValueError) as exc:
+                log.warning("Preset %s inválido, se ignora: %s", sid, getattr(exc, "details", exc))
+                continue
+            for iv in req.interventions:
+                iv.summary = summarize(iv, zone)
+            data = [iv.model_dump(mode="json") for iv in req.interventions]
+            row = session.get(ScenarioRow, sid)
+            if row is None:
+                row = ScenarioRow(
+                    id=sid,
+                    zone_id=zone.id,
+                    name=req.name,
+                    is_preset=True,
+                    baseline_scenario_id=zone.baseline_scenario_id,
+                    interventions=data,
+                )
+            elif _without_summary(row.interventions) != _without_summary(data):
+                for run in session.exec(select(RunRow).where(RunRow.scenario_id == sid)).all():
+                    session.delete(run)
+                row.interventions = data
+            row.name, row.description, row.is_preset = req.name, req.description, True
+            session.add(row)
+            ids.append(sid)
+    session.commit()
+    return ids
+
+
+def _without_summary(interventions: list[dict]) -> list[dict]:
+    return [{k: v for k, v in iv.items() if k != "summary"} for iv in interventions]
+
+
 def get_row(session: Session, scenario_id: str) -> ScenarioRow:
     row = session.get(ScenarioRow, scenario_id)
     if row is None:
@@ -49,8 +105,15 @@ def get_row(session: Session, scenario_id: str) -> ScenarioRow:
     return row
 
 
-def latest_run(session: Session, scenario_id: str, statuses: list[RunStatus] | None = None) -> RunRow | None:
+def latest_run(
+    session: Session,
+    scenario_id: str,
+    statuses: list[RunStatus] | None = None,
+    fingerprint: str | None = None,
+) -> RunRow | None:
     query = select(RunRow).where(RunRow.scenario_id == scenario_id)
+    if fingerprint is not None:
+        query = query.where(RunRow.fingerprint == fingerprint)
     if statuses:
         query = query.where(col(RunRow.status).in_([s.value for s in statuses]))
     return session.exec(query.order_by(col(RunRow.created_at).desc())).first()
@@ -64,6 +127,7 @@ def to_schema(session: Session, row: ScenarioRow) -> Scenario:
         name=row.name,
         description=row.description,
         is_baseline=row.is_baseline,
+        is_preset=row.is_preset,
         baseline_scenario_id=row.baseline_scenario_id,
         interventions=InterventionList.validate_python(row.interventions),
         latest_run=RunSummary(id=run.id, status=RunStatus(run.status)) if run else None,

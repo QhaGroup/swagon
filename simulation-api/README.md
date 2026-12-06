@@ -20,12 +20,30 @@ uv run pytest                            # tests (los de SUMO se saltan si no es
 uv run python scripts/build_zone.py --id providencia-oriente --name "Providencia Oriente" \
     --bbox=-70.6120,-33.4240,-70.5995,-33.4160 [--cars-per-hour 4000]
 uv run python scripts/try_zone.py providencia-oriente   # 4 intervenciones de prueba + comparación
+uv run python scripts/explore_presets.py providencia-oriente [--write]   # rankea candidatos y arma el guion de demo
 ```
 
 Genera `sim-data/zones/<id>/` (red, demanda, sumocfg) y `app/data/zones/<id>/` (lo que sirve la API).
 Detalle en [`../docs/architecture.md`](../docs/architecture.md#4-sumo) y [`docs/sumo-getting-started.md`](docs/sumo-getting-started.md).
 
-O desde la raíz del monorepo: `docker compose up --build simulation-api`.
+O desde la raíz del monorepo: `docker compose up --build simulation-api` (incluye SUMO; `INSTALL_SUMO=false` para una imagen liviana solo con engine fake). La red de cada zona (`sim-data/`) se monta como volumen y la DB SQLite vive en el volumen `sim-db`.
+
+### Calibración con SECTRA
+
+```bash
+uv run python scripts/calibrate_zone.py --id providencia-oriente [--scale 0.6] [--refresh]
+```
+
+Reemplaza la demanda aleatoria de autos por una ajustada (routeSampler) a los flujos por tramo de la capa
+*Flujo Vehicular en el Área Metropolitana de Santiago* (fuente **SECTRA**, publicada por el **Observatorio de
+Ciudades UC**, licencia **CC BY-NC 4.0**: uso no comercial, citar la fuente). Cachea la descarga en
+`sectra_flows.geojson` y deja `sectra_counts.xml` (objetivo) y `sectra_mismatch.xml` (error por edge). El
+`cars.rou.xml` anterior queda en `cars.random.rou.xml`; la red y `buses.rou.xml` no se tocan.
+
+⚠️ Vigencia: la capa se cargó en 2020 pero usa nombres anteriores a 2013 ("11 de Septiembre" = Nueva Providencia),
+y `flujo_v_h` toma valores discretos (≈ múltiplos de 1111 veh/h): es una estimación por capacidad/pistas, no conteos
+observados. Por eso se aplica `--scale 0.6` (con 1.0 la red se satura). Sirve para repartir la demanda entre ejes,
+no como dato de tráfico real.
 
 ## Configuración (variables `APP_*`)
 
@@ -33,6 +51,7 @@ O desde la raíz del monorepo: `docker compose up --build simulation-api`.
 |---|---|---|
 | `APP_ENGINE` | `auto` | `auto` (SUMO en zonas con red, fake en el resto o si SUMO no está), `fake` o `sumo` |
 | `APP_SIM_TIMEOUT_S` | `180` | Máximo de segundos reales por simulación |
+| `APP_SIM_REPLICATIONS` | `3` | Semillas por simulación SUMO (se promedian para quitar ruido) |
 | `APP_KEEP_SIM_OUTPUTS` | `false` | Conservar los XML de SUMO de cada run (depuración) |
 | `APP_DATABASE_URL` | `sqlite:///./data/app.db` | SQLite local |
 | `APP_FAKE_ENGINE_DELAY_S` | `3` | Cuánto "tarda" el engine fake |
@@ -57,7 +76,8 @@ app/
 └── data/zones/<id>/   # datos de ejemplo; se regeneran desde la red SUMO
 scripts/
 ├── build_zone.py      # bbox -> zona simulable (OSM, netconvert, demanda, JSON para la API)
-└── try_zone.py        # prueba rápida de intervenciones en una zona
+├── try_zone.py        # prueba rápida de intervenciones en una zona
+└── explore_presets.py # busca intervenciones con efecto visible y escribe scenarios.json
 sim-data/zones/<id>/   # red + demanda SUMO por zona
 tests/fixtures/zones/  # zonas demo-* ficticias, solo para tests
 docs/
@@ -71,6 +91,9 @@ docs/
 - **Async con polling**: `POST /scenarios/{id}/runs` → `202`; `GET /runs/{id}` hasta `DONE`/`FAILED`.
 - **Caché**: si un escenario ya tiene un run `DONE` (o en curso), se devuelve ese salvo `{"force": true}`.
 - **Multi-zona**: cada zona es una carpeta; su baseline (`baseline-{zone_id}`) se crea y se simula al arrancar.
+- **Escenarios precargados**: `app/data/zones/<id>/scenarios.json` define el guion de demo. Al arrancar se crean como `preset-{zone_id}-{slug}` (`is_preset: true`) y se simulan después del baseline. Si cambian sus intervenciones se borran sus runs viejos; un preset inválido se ignora con un warning.
+- **Caché con fingerprint**: cada run guarda un hash de la red + demanda de la zona. Si se recalibra la demanda, los resultados viejos dejan de servirse y la comparación exige baseline y propuesta con la misma versión (si no, `409`).
+- **Réplicas**: cada simulación SUMO corre N semillas en paralelo y se promedia; sin eso, el ruido de la red saturada tapaba el efecto de las intervenciones (detalle en `docs/architecture.md`).
 - **Impact Score determinista** (`services/comparison.py`): la IA lo explica, no lo calcula.
 - **Efectos secundarios**: la comparación incluye `edge_impacts` (calles que mejoran/empeoran).
 - **Engine fake determinista**: mismas intervenciones → mismos números. Es el respaldo de la demo.
@@ -82,6 +105,6 @@ docs/
 - [x] `scripts/build_zone.py` y `scripts/try_zone.py`
 - [x] Métricas por calle reales (`edgeData`)
 - [ ] Elegir las 3-5 zonas definitivas y calibrar demanda por zona
-- [ ] Escenarios del guion de demo precargados por zona (`scenarios.json`)
+- [x] Escenarios del guion de demo precargados por zona (`scenarios.json`)
 - [ ] Trayectorias para animación (opcional)
 - [ ] Webhook al backend de IA cuando termina un run (opcional)

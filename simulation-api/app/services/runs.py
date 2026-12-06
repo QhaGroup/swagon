@@ -35,13 +35,17 @@ class RunService:
     # ---------- API ----------
 
     def start_run(self, session: Session, scenario_id: str, force: bool = False) -> RunRow:
-        get_row(session, scenario_id)
+        scenario = get_row(session, scenario_id)
+        fingerprint = self.sim_engine.fingerprint(scenario.zone_id)
         with self._lock:
             if not force:
-                existing = latest_run(session, scenario_id, ACTIVE_OR_DONE)
+                # Caché: solo sirve un resultado calculado con la misma red y demanda.
+                existing = latest_run(session, scenario_id, ACTIVE_OR_DONE, fingerprint=fingerprint)
                 if existing:
                     return existing  # resultado cacheado o ejecución en curso
-            run = RunRow(id=new_id("run"), scenario_id=scenario_id, status=RunStatus.PENDING)
+            run = RunRow(
+                id=new_id("run"), scenario_id=scenario_id, status=RunStatus.PENDING, fingerprint=fingerprint
+            )
             session.add(run)
             session.commit()
             session.refresh(run)
@@ -79,10 +83,14 @@ class RunService:
                 duration_s=self.duration_s,
             )
 
+            progress_lock = threading.Lock()
+
             def on_progress(p: float) -> None:
-                run.progress = round(min(max(p, 0.0), 0.99), 2)  # 1.0 solo al terminar
-                session.add(run)
-                session.commit()
+                # Un engine puede reportar desde varios hilos (réplicas): la sesión no es thread-safe.
+                with progress_lock:
+                    run.progress = round(min(max(p, 0.0), 0.99), 2)  # 1.0 solo al terminar
+                    session.add(run)
+                    session.commit()
 
             try:
                 output = self.sim_engine.run(spec, on_progress)

@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     sumo_root: Path = Path("./sim-data/zones")
     sim_duration_s: int = 900
     sim_timeout_s: float = 180
+    sim_replications: int = 3  # semillas por simulación SUMO (promedio): separa el efecto real del ruido
     keep_sim_outputs: bool = False  # True para depurar outputs XML de SUMO
     fake_engine_delay_s: float = 3.0
     max_parallel_runs: int = 2

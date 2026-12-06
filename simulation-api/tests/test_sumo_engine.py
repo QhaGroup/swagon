@@ -33,12 +33,12 @@ def grid_zone(tmp_path_factory):
     return root
 
 
-def run(root, interventions):
+def run(root, interventions, replications=1):
     from app.engine.base import SimulationSpec
     from app.engine.sumo import SumoEngine
 
     progress = []
-    out = SumoEngine(root).run(
+    out = SumoEngine(root, replications=replications).run(
         SimulationSpec(scenario_id="t", zone_id="grid", interventions=interventions, duration_s=DURATION),
         on_progress=progress.append,
     )
@@ -77,3 +77,13 @@ def test_interventions_change_results(grid_zone):
 
 def test_deterministic(grid_zone):
     assert run(grid_zone, [])[0] == run(grid_zone, [])[0]
+
+
+def test_replications_average_seeds_and_survive_consecutive_batches(grid_zone):
+    """Varias semillas en paralelo, dos lotes seguidos (antes el 2º lote caía con SIGSEGV en macOS)."""
+    single, _ = run(grid_zone, [])
+    first, edges = run(grid_zone, [], replications=3)
+    second, _ = run(grid_zone, [], replications=3)
+    assert first == second  # promedio determinista
+    assert first != single  # otras semillas => otro promedio
+    assert edges and all(0 <= e.congestion <= 1 for e in edges)
