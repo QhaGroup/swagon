@@ -39,7 +39,7 @@ export function Assistant({ state, minimized, onMinimize, onOpen, onClose, canTr
     <AnimatePresence>{state && minimized && <motion.button key="pill" type="button" className="assistant-pill" onClick={onOpen} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} aria-label="Ver la respuesta del asistente">
       <Icon name="light" size={14} /> Asistente · ver respuesta{edges.length > 0 && <i className="dot" title={`${edges.length} calles marcadas en el mapa`} />}
     </motion.button>}</AnimatePresence>
-    <AnimatePresence>{visible && <motion.div key="card" className="answer ai" role="status" aria-live="polite" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }}>
+    <AnimatePresence>{visible && <motion.div key="card" className={more ? 'answer ai open' : 'answer ai'} role="status" aria-live="polite" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }}>
       <div className="head">
         <small>Asistente{a && <b className={`src ${a.source}`}>{a.source === 'llm' ? 'IA' : 'Resumen por reglas'}</b>}{a?.cached && <em> · en caché</em>}</small>
         {!loading && <button className="mini" aria-label="Minimizar (Esc)" title="Minimizar (Esc)" onClick={onMinimize}><i className="bar" /></button>}
