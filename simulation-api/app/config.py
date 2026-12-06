@@ -22,9 +22,15 @@ class Settings(BaseSettings):
     zones_dir: Path = APP_DIR / "data" / "zones"
     # Una carpeta por zona con la red/demanda SUMO: sim-data/zones/<zone_id>/osm.sumocfg
     sumo_root: Path = Path("./sim-data/zones")
-    sim_duration_s: int = 900
-    sim_timeout_s: float = 180
-    sim_replications: int = 3  # semillas por simulación SUMO (promedio): separa el efecto real del ruido
+    # Ventana de simulación SUMO: calentamiento (no se mide, la red parte vacía) + medición + margen para que
+    # los viajes medidos terminen. La demanda de la zona debe cubrir las tres (calibrate_zone.py --duration).
+    sim_warmup_s: int = 900
+    sim_duration_s: int = 1800  # ventana de medición
+    sim_cooldown_s: int = 900
+    sim_timeout_s: float = 600
+    # Semillas por simulación SUMO. Se promedian y dan el intervalo de confianza (t de Student, pareado por
+    # semilla). Valor elegido con scripts/measure_noise.py: ver docs/faq.md §5.
+    sim_replications: int = 12
     keep_sim_outputs: bool = False  # True para depurar outputs XML de SUMO
     fake_engine_delay_s: float = 3.0
     max_parallel_runs: int = 2

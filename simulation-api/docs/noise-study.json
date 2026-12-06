@@ -1,0 +1,371 @@
+{
+  "zone_id": "providencia-oriente",
+  "seeds": 12,
+  "window": {
+    "warmup_s": 900,
+    "measure_s": 1800,
+    "cooldown_s": 900
+  },
+  "seconds_per_simulation": 43.2,
+  "baseline": {
+    "avg_travel_time": 238.9,
+    "avg_waiting_time": 130.6,
+    "max_queue_length": 208.6,
+    "throughput": 5668.5,
+    "pending_trips": 211.5,
+    "co2_total": 2565.7
+  },
+  "scenarios": {
+    "baseline": {
+      "metrics": {
+        "avg_travel_time": {
+          "delta": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "significant": false
+        },
+        "avg_waiting_time": {
+          "delta": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "significant": false
+        },
+        "max_queue_length": {
+          "delta": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "significant": false
+        },
+        "throughput": {
+          "delta": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "significant": false
+        },
+        "pending_trips": {
+          "delta": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "significant": false
+        },
+        "co2_total": {
+          "delta": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "significant": false
+        }
+      },
+      "edges_over_edge_threshold": 0,
+      "edges_worse_over_secondary": 0
+    },
+    "null:Avenida Apoquindo / Avenida Tobalaba": {
+      "metrics": {
+        "avg_travel_time": {
+          "delta": 0.5,
+          "ci95": [
+            -4.5,
+            5.5
+          ],
+          "significant": false
+        },
+        "avg_waiting_time": {
+          "delta": 0.7,
+          "ci95": [
+            -4.0,
+            5.3
+          ],
+          "significant": false
+        },
+        "max_queue_length": {
+          "delta": 0.0,
+          "ci95": [
+            -0.0,
+            0.0
+          ],
+          "significant": false
+        },
+        "throughput": {
+          "delta": -6.5,
+          "ci95": [
+            -34.8,
+            21.8
+          ],
+          "significant": false
+        },
+        "pending_trips": {
+          "delta": 6.5,
+          "ci95": [
+            -21.8,
+            34.8
+          ],
+          "significant": false
+        },
+        "co2_total": {
+          "delta": -4.1,
+          "ci95": [
+            -39.7,
+            31.5
+          ],
+          "significant": false
+        }
+      },
+      "edges_over_edge_threshold": 1,
+      "edges_worse_over_secondary": 1
+    },
+    "null:San Pío X / Avenida Holanda": {
+      "metrics": {
+        "avg_travel_time": {
+          "delta": 4.0,
+          "ci95": [
+            -2.1,
+            10.2
+          ],
+          "significant": false
+        },
+        "avg_waiting_time": {
+          "delta": 3.5,
+          "ci95": [
+            -1.7,
+            8.8
+          ],
+          "significant": false
+        },
+        "max_queue_length": {
+          "delta": 0.0,
+          "ci95": [
+            -0.0,
+            0.0
+          ],
+          "significant": false
+        },
+        "throughput": {
+          "delta": 2.0,
+          "ci95": [
+            -14.4,
+            18.4
+          ],
+          "significant": false
+        },
+        "pending_trips": {
+          "delta": -2.0,
+          "ci95": [
+            -18.4,
+            14.4
+          ],
+          "significant": false
+        },
+        "co2_total": {
+          "delta": 17.3,
+          "ci95": [
+            -29.9,
+            64.5
+          ],
+          "significant": false
+        }
+      },
+      "edges_over_edge_threshold": 2,
+      "edges_worse_over_secondary": 1
+    },
+    "null:Avenida Andrés Bello / Nueva Los Leones": {
+      "metrics": {
+        "avg_travel_time": {
+          "delta": -6.2,
+          "ci95": [
+            -13.4,
+            0.9
+          ],
+          "significant": false
+        },
+        "avg_waiting_time": {
+          "delta": -5.4,
+          "ci95": [
+            -11.4,
+            0.7
+          ],
+          "significant": false
+        },
+        "max_queue_length": {
+          "delta": 0.0,
+          "ci95": [
+            -0.0,
+            0.0
+          ],
+          "significant": false
+        },
+        "throughput": {
+          "delta": 8.2,
+          "ci95": [
+            -17.0,
+            33.4
+          ],
+          "significant": false
+        },
+        "pending_trips": {
+          "delta": -8.2,
+          "ci95": [
+            -33.4,
+            17.0
+          ],
+          "significant": false
+        },
+        "co2_total": {
+          "delta": -42.5,
+          "ci95": [
+            -90.3,
+            5.3
+          ],
+          "significant": false
+        }
+      },
+      "edges_over_edge_threshold": 0,
+      "edges_worse_over_secondary": 0
+    },
+    "contrast:Cerrar una pista en Lota": {
+      "metrics": {
+        "avg_travel_time": {
+          "delta": 31.4,
+          "ci95": [
+            23.7,
+            39.2
+          ],
+          "significant": true
+        },
+        "avg_waiting_time": {
+          "delta": 26.0,
+          "ci95": [
+            19.6,
+            32.4
+          ],
+          "significant": true
+        },
+        "max_queue_length": {
+          "delta": 0.0,
+          "ci95": [
+            -0.0,
+            0.0
+          ],
+          "significant": false
+        },
+        "throughput": {
+          "delta": -135.4,
+          "ci95": [
+            -158.0,
+            -112.8
+          ],
+          "significant": true
+        },
+        "pending_trips": {
+          "delta": 135.4,
+          "ci95": [
+            112.8,
+            158.0
+          ],
+          "significant": true
+        },
+        "co2_total": {
+          "delta": 185.7,
+          "ci95": [
+            127.9,
+            243.5
+          ],
+          "significant": true
+        }
+      },
+      "edges_over_edge_threshold": 18,
+      "edges_worse_over_secondary": 15
+    }
+  },
+  "paired_sd": {
+    "avg_travel_time": 9.71,
+    "avg_waiting_time": 8.46,
+    "max_queue_length": 0.05,
+    "throughput": 37.49,
+    "pending_trips": 37.49,
+    "co2_total": 69.1
+  },
+  "half_width_by_n": {
+    "3": {
+      "avg_travel_time": 24.11,
+      "avg_waiting_time": 21.01,
+      "max_queue_length": 0.13,
+      "throughput": 93.14,
+      "pending_trips": 93.14,
+      "co2_total": 171.68
+    },
+    "5": {
+      "avg_travel_time": 12.05,
+      "avg_waiting_time": 10.5,
+      "max_queue_length": 0.06,
+      "throughput": 46.55,
+      "pending_trips": 46.55,
+      "co2_total": 85.79
+    },
+    "8": {
+      "avg_travel_time": 8.12,
+      "avg_waiting_time": 7.07,
+      "max_queue_length": 0.04,
+      "throughput": 31.35,
+      "pending_trips": 31.35,
+      "co2_total": 57.78
+    },
+    "10": {
+      "avg_travel_time": 6.94,
+      "avg_waiting_time": 6.05,
+      "max_queue_length": 0.04,
+      "throughput": 26.82,
+      "pending_trips": 26.82,
+      "co2_total": 49.43
+    },
+    "12": {
+      "avg_travel_time": 6.17,
+      "avg_waiting_time": 5.37,
+      "max_queue_length": 0.03,
+      "throughput": 23.82,
+      "pending_trips": 23.82,
+      "co2_total": 43.91
+    },
+    "15": {
+      "avg_travel_time": 5.38,
+      "avg_waiting_time": 4.68,
+      "max_queue_length": 0.03,
+      "throughput": 20.76,
+      "pending_trips": 20.76,
+      "co2_total": 38.27
+    },
+    "20": {
+      "avg_travel_time": 4.54,
+      "avg_waiting_time": 3.96,
+      "max_queue_length": 0.02,
+      "throughput": 17.55,
+      "pending_trips": 17.55,
+      "co2_total": 32.34
+    }
+  },
+  "chosen_replications": 12,
+  "replications_for_target": null,
+  "target": "semiancho IC 95% del tiempo de viaje ≤ 1% del baseline (2.4 s)",
+  "false_positive_rate": 0.0,
+  "edge_noise": {
+    "edges": 679,
+    "edges_per_case": 226,
+    "p95": 0.06,
+    "p99_5": 0.11,
+    "max": 0.22
+  },
+  "suggested": {
+    "EDGE_THRESHOLD": 0.11,
+    "SECONDARY_THRESHOLD": 0.15
+  }
+}

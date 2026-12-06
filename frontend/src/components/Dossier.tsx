@@ -5,7 +5,8 @@ import { buses } from '../data/buses'
 import { display, num } from '../format'
 import type { Affected } from '../map/social'
 import { Chart, Dumbbell, GroupBars, GroupTable, LevelShift, LevelTable, MetricBars, MetricTable, StreetTable, levelCounts } from './charts'
-import { Compare, Impacts } from './ui'
+import { Compare, Impacts, Method } from './ui'
+import { ciText, isNoise, methodText, NOISE } from '../significance'
 import { Social } from './Social'
 import { Collapse } from './Dropdown'
 
@@ -28,6 +29,8 @@ type Props = {
   result: DossierResult; zone?: Zone; zoneName: string; periodLabel: string
   verdict: string; tone: '' | 'up' | 'down'; conflict: boolean; conclusion: string
   perTrip: number; hours: number; better: number; worse: number
+  /** Contrato 0.6.0: el cambio por viaje no se distingue del ruido de la simulación, y su IC 95% en texto. */
+  noisy?: boolean; perTripCi?: string | null
   streetFilter: StreetFilter; onFilter: (f: StreetFilter) => void; view: string; onSelect: (id: string) => void
   social: { worse: Affected[]; better: Affected[] }; servicesTotal: number
   warnings: string[]; sectra: string
@@ -130,10 +133,13 @@ export function Dossier(p: Props) {
         </div>
         <div className="dz-scale" role="img" aria-label={`Puntaje ${score.score} de 100; 50 es neutro`}><i className="mid" /><b style={{ left: `${Math.max(0, Math.min(100, score.score))}%` }} /></div>
         <div className="dz-ticks2"><span>0 · empeora</span><span>50 · neutro</span><span>100 · mejora</span></div>
-        {tm && tm.delta !== 0 && <div className={`dz-impact ${p.conflict ? 'mixed' : !p.tone ? 'flat' : tm.improved ? 'up' : 'down'}`}>
-          {p.conflict
+        {tm && tm.delta !== 0 && <div className={`dz-impact ${p.conflict ? 'mixed' : !p.tone || p.noisy ? 'flat' : tm.improved ? 'up' : 'down'}`}>
+          {p.noisy
+            ? <><b>{NOISE}</b><span>El promedio por viaje cambia {display(Math.abs(p.perTrip), 's').text}, dentro del margen de la simulación{p.perTripCi && ` (${p.perTripCi})`}. No lo tomes como ahorro ni como pérdida.</span></>
+            : p.conflict
             ? <><b>No concluyente</b><span>El promedio por viaje cambia {display(Math.abs(p.perTrip), 's').text}, pero las calles apuntan al lado contrario. No lo tomes como {tm.improved ? 'ahorro' : 'pérdida'}: revisa los avisos en «Método».</span></>
             : <><b>{display(Math.abs(p.perTrip), 's').text} {tm.improved ? 'menos' : 'más'} por viaje</b>
+              {p.perTripCi && <span>Cambio por viaje, {p.perTripCi}</span>}
               <span>≈ {num(Math.abs(p.hours))} horas de viaje {p.hours >= 0 ? 'ahorradas' : 'perdidas'} entre los {trip ? `${num(trip.paired_trips, 0)} viajes comparados uno a uno` : `${num(done?.baseline ?? 0, 0)} viajes simulados (estimado)`}</span></>}
           <em><b className="good">{p.better} {p.better === 1 ? 'calle mejora' : 'calles mejoran'}</b><b className="bad">{p.worse} {p.worse === 1 ? 'empeora' : 'empeoran'}</b></em>
         </div>}
@@ -144,7 +150,7 @@ export function Dossier(p: Props) {
       </Block>
       <Block n={no()} title="Qué se evaluó">
         <ul className="dz-list">{result.measures.map((m) => <li key={m}>{m}</li>)}</ul>
-        <dl className="dz-facts"><div><dt>Zona</dt><dd>{p.zoneName}</dd></div><div><dt>Periodo</dt><dd>{p.periodLabel}</dd></div><div><dt>Se compara con</dt><dd>La situación actual de la zona, con la misma demanda</dd></div></dl>
+        <dl className="dz-facts"><div><dt>Zona</dt><dd>{p.zoneName}</dd></div><div><dt>Periodo</dt><dd>{p.periodLabel}</dd></div>{comparison.method && <div><dt>Simulación</dt><dd>{methodText(comparison.method)}</dd></div>}<div><dt>Se compara con</dt><dd>La situación actual de la zona, con la misma demanda</dd></div></dl>
         <p className="dz-source">Fuente: escenario <code title={result.id}>{short(result.id)}</code> de simulation-api.</p>
       </Block>
       {!all && (p.rivals.length > 1 || p.onSuggest) && <Block title="Alternativas">
@@ -157,7 +163,8 @@ export function Dossier(p: Props) {
       <Block n={no()} title="Impacto medido en la zona">
         <Chart title="Variación por indicador" note="frente a la situación actual" source={runs} table={<MetricTable metrics={comparison.metrics} />}>
           <MetricBars metrics={comparison.metrics} />
-          <p className="dz-fine">Barra a la derecha: sube; a la izquierda: baja. Verde es favorable y rojo, desfavorable; el signo da la dirección.</p>
+          <p className="dz-fine">Barra a la derecha: sube; a la izquierda: baja. Verde es favorable y rojo, desfavorable; el signo da la dirección. Gris: {NOISE.toLowerCase()} (el intervalo de confianza 95% incluye el 0).</p>
+          <Method method={comparison.method} />
         </Chart>
       </Block>
       <Block n={no()} title="Estado de la red">
@@ -174,6 +181,9 @@ export function Dossier(p: Props) {
           <i className="bad" style={{ flex: trip.share_worse }} /><i style={{ flex: same }} /><i className="good" style={{ flex: trip.share_better }} />
         </div>
         <div className="dz-split"><span className="bad">▲ {pct(trip.share_worse)} demora más</span><span>{pct(same)} igual</span><span className="good">▼ {pct(trip.share_better)} demora menos</span></div>
+        <p className={`dz-fine${isNoise(trip.mean_delta_significant) ? ' noise' : ''}`}>Promedio por viaje: <b>{sgn(trip.mean_delta_s, 1)} s</b>
+          {isNoise(trip.mean_delta_significant) ? <> · {NOISE.toLowerCase()}{ciText(trip.mean_delta_ci95_low_s, trip.mean_delta_ci95_high_s, 's') && ` (${ciText(trip.mean_delta_ci95_low_s, trip.mean_delta_ci95_high_s, 's')})`}</>
+            : ciText(trip.mean_delta_ci95_low_s, trip.mean_delta_ci95_high_s, 's') && <> · {ciText(trip.mean_delta_ci95_low_s, trip.mean_delta_ci95_high_s, 's')}</>}</p>
         <p className="dz-fine">Viaje típico (mediana): <b>{sgn(trip.median_delta_s)} s</b>
           {trip.lost_trips > 0 && <> · <b className="bad">{num(trip.lost_trips, 0)} viajes ya no alcanzan a terminar</b> y el promedio no los cuenta</>}
           {trip.new_trips > 0 && <> · {num(trip.new_trips, 0)} que antes no terminaban ahora sí</>}</p>
@@ -196,6 +206,7 @@ export function Dossier(p: Props) {
     </Block>}
 
     {on('metodo') && <Block n={no()} title="Método, límites y trazabilidad">
+      {comparison.method && <><b className="dz-sub">Réplicas y ventana</b><p className="dz-fine">{methodText(comparison.method)}. Cada indicador trae su intervalo de confianza 95%, calculado con la diferencia por réplica; si incluye el 0, se muestra «{NOISE.toLowerCase()}» y no cuenta para el puntaje.</p></>}
       <b className="dz-sub">Corridas comparadas</b>
       <RunFacts baseId={comparison.baseline_run_id} proposedId={comparison.proposed_run_id} />
       <p className="dz-fine">Simulación microscópica de tráfico ejecutada por simulation-api. La API no declara qué motor usó cada corrida: si el servidor cae al motor simulado, las cifras no son de SUMO.</p>

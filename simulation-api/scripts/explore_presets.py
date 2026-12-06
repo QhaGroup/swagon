@@ -48,14 +48,19 @@ def slugify(text: str) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("zone_id")
-    parser.add_argument("--duration", type=int, default=900)
+    parser.add_argument("--duration", type=int, default=None, help="ventana de medición (por defecto APP_SIM_DURATION_S)")
     parser.add_argument("--workers", type=int, default=2, help="candidatos en paralelo (cada uno lanza N réplicas)")
     parser.add_argument("--replications", type=int, default=5, help="semillas por simulación (más = menos ruido)")
     parser.add_argument("--write", action="store_true", help="escribir app/data/zones/<id>/scenarios.json")
     args = parser.parse_args()
 
     zone = Zone(ROOT / "app" / "data" / "zones" / args.zone_id)
-    engine = SumoEngine(ROOT / "sim-data" / "zones", timeout_s=600, replications=args.replications)
+    from app.config import get_settings
+
+    settings = get_settings()
+    args.duration = args.duration or settings.sim_duration_s
+    engine = SumoEngine(ROOT / "sim-data" / "zones", timeout_s=1200, replications=args.replications,
+                        warmup_s=settings.sim_warmup_s, cooldown_s=settings.sim_cooldown_s)  # fmt: skip
 
     def simulate(interventions: list[dict]):
         ivs = InterventionList.validate_python(interventions)
@@ -101,9 +106,12 @@ def main() -> None:
         except Exception as exc:  # un candidato que falla no detiene la exploración
             return None, f"{kind}: {exc}"
         ivs = InterventionList.validate_python(raw)
-        metrics = _compare_metrics([m.model_dump() for m in base.metrics], [m.model_dump() for m in out.metrics])
+        b_seeds = {str(k): v for k, v in (base.replicate_metrics or {}).items()}
+        p_seeds = {str(k): v for k, v in (out.replicate_metrics or {}).items()}
+        metrics = _compare_metrics([m.model_dump() for m in base.metrics], [m.model_dump() for m in out.metrics],
+                                   b_seeds, p_seeds)  # fmt: skip
         edges = _compare_edges(zone, base.edge_metrics, out.edge_metrics, _intervened_edges(ivs))
-        score = _impact_score(metrics, edges, ivs)
+        score = _impact_score(metrics, edges, ivs, len(set(b_seeds) & set(p_seeds)))
         return {"kind": kind, "raw": raw, "summary": summarize(ivs[0], zone), "score": score, "metrics": metrics}, None
 
     with ThreadPoolExecutor(args.workers) as pool:

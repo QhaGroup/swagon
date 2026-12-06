@@ -14,7 +14,7 @@ from app.errors import validation_error
 from app.metrics import IMPACT_WEIGHTS, METRIC_DEFS
 from app.models import RunRow
 from app.reports.map_svg import render_map_svg
-from app.schemas import AssistantQuestion, Comparison, EdgeImpact, Intervention
+from app.schemas import AssistantQuestion, Comparison, ComparisonMethod, EdgeImpact, Intervention
 from app.services.assistant import fallback_answer
 from app.services.comparison import (
     RISK_LOW_MAX,
@@ -164,9 +164,12 @@ def _engine_labels(fingerprint: str | None, replications: int) -> tuple[str, str
     return "Motor de prueba", f"Swagon {API_VERSION} · motor de prueba"
 
 
-def _period(demand_profile: str, duration_s: int) -> str:
+def _period(demand_profile: str, method: ComparisonMethod | None) -> str:
     base = re.sub(r"\s*\(.*?\)", "", demand_profile).strip() or demand_profile
-    return f"{base} · {round(duration_s / 60)} min"
+    if method is None:
+        return base
+    warm = f" tras {round(method.warmup_s / 60)} min de calentamiento" if method.warmup_s else ""
+    return f"{base} · {round(method.measure_s / 60)} min medidos{warm}"
 
 
 def _verdict_tone(score: int) -> tuple[str, Literal["good", "bad", "neutral"]]:
@@ -202,7 +205,8 @@ def build_report_data(
     rationale = [r for r in score.rationale if r not in warnings]
 
     run = session.get(RunRow, comp.proposed_run_id)
-    replicas, model_version = _engine_labels(run.fingerprint if run else None, settings.sim_replications)
+    n_reps = comp.method.replications if comp.method else settings.sim_replications
+    replicas, model_version = _engine_labels(run.fingerprint if run else None, n_reps)
     now = _now()
     suffix = re.sub(r"[^A-Za-z0-9]", "", comp.proposed_run_id.split("_")[-1]).upper()[-8:]
 
@@ -240,9 +244,9 @@ def build_report_data(
         scenario_description=row.description,
         zone_name=zone.meta["name"],
         demand_profile=zone.meta["demand_profile"],
-        period=_period(zone.meta["demand_profile"], settings.sim_duration_s),
+        period=_period(zone.meta["demand_profile"], comp.method),
         replicas=replicas,
-        replica_count=settings.sim_replications if replicas.endswith("SUMO") else None,
+        replica_count=n_reps if replicas.endswith("SUMO") else None,
         organization=settings.report_organization or "Documento de trabajo · no oficial",
         report_number=f"SWG-{now.year}-{suffix}",
         model_version=model_version,

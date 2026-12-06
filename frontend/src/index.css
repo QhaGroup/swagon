@@ -32,7 +32,7 @@ label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;
 label input,label select{color:var(--ink);font-size:14px}
 .phase{flex-direction:row;justify-content:space-between;align-items:center}.phase input{width:72px}
 .muted{color:var(--mute);font-weight:400;font-size:12px}.error{color:var(--bad);font-size:13px}
-.good{color:var(--good)}.bad{color:var(--bad)}
+.good{color:var(--good)}.bad{color:var(--bad)}.noise{color:var(--mute)}
 
 /* ---------- Panel y contenido ---------- */
 .pill{display:flex;flex-direction:row;align-items:center;gap:8px;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:99px;background:#fff;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
@@ -56,7 +56,7 @@ h2{font-size:12px;font-weight:700;color:var(--mute);letter-spacing:.02em}
 table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
 th,td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
 th:first-child{text-align:left;font-weight:600;padding-left:0}thead th{font-size:11px;color:var(--mute)}
-th small,td small{display:block;font-size:10px;font-weight:400;color:var(--mute)}
+th small,td small,.kpis small{display:block;font-size:10px;font-weight:400;color:var(--mute)}
 details summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--mute);padding:4px 0}details>*:not(summary){margin-top:8px}
 details p{font-size:12px;color:var(--mute)}details h2,.kpis{display:none}
 
@@ -730,7 +730,7 @@ body:has(.report) :is(.command,.legend,.layers){visibility:hidden}
 .figures>div{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line)}
 .figures dt{font-size:13px;color:var(--text)}.figures dd{margin:0;text-align:right;color:var(--mute);font-size:12px}
 .figures strong{font:600 24px/1.1 var(--sw-font-title);color:#fff}
-.figures .was{grid-column:1/-1}.figures .was.good{color:var(--good,#4fe0ac)}.figures .was.bad{color:var(--bad)}
+.figures .was{grid-column:1/-1}.figures .was.good{color:var(--good,#4fe0ac)}.figures .was.bad{color:var(--bad)}.figures .was.noise{color:var(--mute)}
 .panel .problem{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--sev);border-radius:14px;background:var(--surface);color:#fff;text-align:left;font-size:15px;font-weight:600}
 .panel .problem span{display:flex;flex-direction:column;gap:3px}.panel .problem small{font-weight:400}
 .panel .problem:hover:not(:disabled){background:var(--raised);color:#fff}
@@ -892,7 +892,7 @@ body:has(.report) .maplibregl-ctrl-top-right{visibility:hidden}
 .panel .trips .bar{display:flex;height:8px;gap:2px;border-radius:5px;overflow:hidden}.panel .trips .bar i{display:block;background:rgba(255,255,255,.18);min-width:0}
 .panel .trips .bar .bad,.panel .trips .bar i.bad{background:var(--bad)}.panel .trips .bar .good,.panel .trips .bar i.good{background:var(--good,#4fe0ac)}
 .panel .trips .split{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}.panel .trips .split .bad,.panel .trips b.bad,.panel .trips td.bad{color:var(--bad)}.panel .trips .split .good,.panel .trips td.good{color:var(--good,#4fe0ac)}
-.panel .trips .fine{margin:0;font-size:12px;line-height:1.45;color:var(--text)}.panel .trips .fine.warn{color:#ffd08a}
+.panel .trips .fine{margin:0;font-size:12px;line-height:1.45;color:var(--text)}.panel .trips .fine.warn{color:#ffd08a}.panel .trips .fine.noise{color:var(--mute)}
 .panel .trips table{width:100%;border-collapse:collapse;margin:6px 0;font-size:11px}.panel .trips th,.panel .trips td{padding:4px 3px;text-align:right;font-weight:400;color:var(--text)}.panel .trips th:first-child{text-align:left}
 .panel .trips thead th{color:var(--mute);font-size:10px}.panel .trips tbody th{font-weight:500;max-width:120px}
 /* Asistente */
@@ -1121,7 +1121,7 @@ body:has(.report) .deck{visibility:hidden}
 
 /* ───── Expediente del resultado (panel derecho): un solo documento, de la decisión al sustento ───── */
 .dossier{--dz-good:#4fe0ac;--dz-bad:#ff6b82;--dz-mute:#a8a8b3;--dz-grid:rgba(255,255,255,.08);--dz-axis:rgba(255,255,255,.2);--dz-before:#8d8d99;--dz-accent:#8ab4ff;display:flex;flex-direction:column;gap:0;font-size:13px;color:#e8e8ee}
-.dossier .good{color:var(--dz-good)}.dossier .bad{color:var(--dz-bad)}
+.dossier .good{color:var(--dz-good)}.dossier .bad{color:var(--dz-bad)}.dossier .noise{color:var(--dz-mute);font-weight:500}
 .dz-sub{display:block;margin-top:4px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--dz-mute)}
 .dz-fine{margin:0;font-size:12px;line-height:1.5;color:var(--dz-mute)}.dz-fine b{color:#fff}
 .dz-source,.dz-src{margin:0;font-size:11px;line-height:1.45;color:#8c8c98}.dz-source code,.dz-facts code{font:600 11px ui-monospace,SFMono-Regular,Menlo,monospace;color:#c8c8d2}
@@ -1152,7 +1152,7 @@ body:has(.report) .deck{visibility:hidden}
 .dz-rows .lbl{grid-area:lbl;font-size:12px;color:#e2e2ea;min-width:0}.dz-rows .lbl small{display:block;font-size:10.5px;color:var(--dz-mute)}
 .dz-rows b{grid-area:val;text-align:right;font-size:12.5px;font-variant-numeric:tabular-nums}.dz-rows li>small{grid-area:sub;font-size:10.5px;color:var(--dz-mute)}
 .dz-div{grid-area:bar;position:relative;height:6px;border-radius:99px;background:var(--dz-grid)}.dz-div::before{content:'';position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--dz-axis)}
-.dz-div i{position:absolute;top:0;bottom:0;border-radius:99px}.dz-div i.good{background:var(--dz-good)}.dz-div i.bad{background:var(--dz-bad)}
+.dz-div i{position:absolute;top:0;bottom:0;border-radius:99px}.dz-div i.good{background:var(--dz-good)}.dz-div i.bad{background:var(--dz-bad)}.dz-div i.noise{background:var(--dz-mute)}
 .dz-groups li{grid-template-areas:'lbl lbl' 'bar val'}.dz-hbar{grid-area:bar;height:8px;border-radius:99px;background:var(--dz-grid);overflow:hidden}.dz-hbar i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--dz-bad)}
 .dz-levels{display:flex;flex-direction:column;gap:8px}.dz-lvrow{display:grid;grid-template-columns:58px 1fr;align-items:center;gap:8px;font-size:12px;color:#d6d6de}
 .dz-seg{display:flex;gap:2px;height:26px}.dz-seg i{display:grid;place-items:center;min-width:3px;border-radius:4px;font-style:normal;font-size:11px;font-weight:700}

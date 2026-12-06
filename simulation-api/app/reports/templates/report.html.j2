@@ -138,24 +138,25 @@
 
 {# ---------------- 3. Indicadores ---------------- #}
 <section class="sec">
-  {{ sec_head("Indicadores", ("Promedio de " ~ d.replica_count ~ " réplicas") if d.replica_count else "Propuesta vs. situación actual") }}
+  {{ sec_head("Indicadores", ("Promedio de " ~ d.replica_count ~ " réplicas · IC 95%") if d.replica_count else "Propuesta vs. situación actual") }}
   <table class="data">
     <thead><tr><th>Métrica</th><th>Unidad</th><th class="r">Situación actual</th><th class="r">Propuesta</th><th class="r">Cambio</th><th class="r">Cambio %</th><th>Evaluación</th></tr></thead>
     <tbody>
     {% for m in d.comparison.metrics %}
       {% set dec = 0 if m.unit == "veh" else 1 %}
-      {% set tone = "neutral" if m.delta == 0 else ("good" if m.improved else "bad") %}
+      {% set noise = m.significant == false %}
+      {% set tone = "neutral" if (m.delta == 0 or noise) else ("good" if m.improved else "bad") %}
       <tr>
         <td>{{ m.label }}</td><td class="muted">{{ m.unit }}</td>
         <td class="r">{{ m.baseline|num(dec) }}</td><td class="r">{{ m.proposed|num(dec) }}</td>
-        <td class="r b {{ tone }}">{{ m.delta|signed(dec) }}</td>
+        <td class="r b {{ tone }}">{{ m.delta|signed(dec) }}{% if m.ci95_low is not none %}<div class="small muted nowrap">IC {{ m.ci95_low|signed(dec) }} a {{ m.ci95_high|signed(dec) }}</div>{% endif %}</td>
         <td class="r b {{ tone }}">{% if m.delta_pct is none %}—{% else %}{{ m.delta_pct|signed(1) }}%{% endif %}</td>
-        <td>{{ pill(tone) }}</td>
+        <td>{{ pill(tone, "Dentro del ruido" if noise else None) }}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
-  <p class="note">El signo (+/−) indica la dirección del cambio del valor. La columna Evaluación indica si ese cambio es favorable (▲ Mejora) o desfavorable (▼ Empeora): por ejemplo, más tiempo de viaje empeora y más velocidad mejora.</p>
+  <p class="note">El signo (+/−) indica la dirección del cambio del valor. La columna Evaluación indica si ese cambio es favorable (▲ Mejora) o desfavorable (▼ Empeora): por ejemplo, más tiempo de viaje empeora y más velocidad mejora. «Dentro del ruido»: el intervalo de confianza 95% (IC, calculado con la diferencia por réplica) incluye el 0, así que el cambio no se distingue de la variación propia de la simulación.</p>
 </section>
 
 {# ---------------- 4. Calles ---------------- #}
@@ -193,7 +194,7 @@
     <td><div class="lbl">Viajes comparados</div><div class="stat">{{ ta.paired_trips|num }}</div><div class="small muted">terminan en ambos escenarios</div></td>
     <td><div class="lbl">Ya no terminan</div><div class="stat {{ 'bad' if d.net_lost_trips > 0 else 'good' if d.net_lost_trips < 0 }}">{{ d.net_lost_trips|num }}</div>
       <div class="small muted">neto, dentro del periodo simulado ({{ ta.lost_trips|num }} dejan de terminar, {{ ta.new_trips|num }} empiezan a terminar)</div></td>
-    <td><div class="lbl">Cambio promedio por viaje</div><div class="stat {{ ta.mean_delta_s|tone }}">{{ ta.mean_delta_s|signed(1) }}<span class="unit"> s</span></div><div class="small muted">positivo = viaje más largo</div></td>
+    <td><div class="lbl">Cambio promedio por viaje</div><div class="stat {{ 'neutral' if ta.mean_delta_significant == false else ta.mean_delta_s|tone }}">{{ ta.mean_delta_s|signed(1) }}<span class="unit"> s</span></div><div class="small muted">{% if ta.mean_delta_ci95_low_s is not none %}IC 95%: {{ ta.mean_delta_ci95_low_s|signed(1) }} a {{ ta.mean_delta_ci95_high_s|signed(1) }} s{% if ta.mean_delta_significant == false %} · dentro del ruido{% endif %}{% else %}positivo = viaje más largo{% endif %}</div></td>
     <td><div class="lbl">Umbral de cambio</div><div class="stat">{{ d.trip_threshold_s|num }}<span class="unit"> s</span> <span class="unit">/</span> {{ (d.trip_threshold_pct * 100)|num }}<span class="unit">%</span></div><div class="small muted">un viaje cambia si varía más que el mayor de los dos; bajo el umbral = sin cambio</div></td>
   </tr></table>
 
@@ -218,9 +219,10 @@
     <tbody>
     {% for g in ta.groups %}
       {# banda muerta de ±1 s: el promedio se muestra con 1 decimal #}
-      {% set tone = "neutral" if g.mean_delta_s|abs < 1 else ("bad" if g.mean_delta_s > 0 else "good") %}
+      {% set noise = g.mean_delta_significant == false %}
+      {% set tone = "neutral" if (g.mean_delta_s|abs < 1 or noise) else ("bad" if g.mean_delta_s > 0 else "good") %}
       <tr><td>{{ g.label }}</td><td class="r">{{ g.paired_trips|num }}</td>
-        <td class="r b {{ tone }}">{{ g.mean_delta_s|signed(1) }} s</td><td>{{ pill(tone) }}</td></tr>
+        <td class="r b {{ tone }}">{{ g.mean_delta_s|signed(1) }} s{% if g.mean_delta_ci95_low_s is not none %}<div class="small muted nowrap">IC {{ g.mean_delta_ci95_low_s|signed(1) }} a {{ g.mean_delta_ci95_high_s|signed(1) }}</div>{% endif %}</td><td>{{ pill(tone, "Dentro del ruido" if noise else None) }}</td></tr>
     {% endfor %}
     </tbody>
   </table>

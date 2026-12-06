@@ -36,7 +36,7 @@ class RunService:
 
     def start_run(self, session: Session, scenario_id: str, force: bool = False) -> RunRow:
         scenario = get_row(session, scenario_id)
-        fingerprint = self.sim_engine.fingerprint(scenario.zone_id)
+        fingerprint = f"{self.sim_engine.fingerprint(scenario.zone_id)}-m{self.duration_s}"
         with self._lock:
             if not force:
                 # Caché: solo sirve un resultado calculado con la misma red y demanda.
@@ -99,6 +99,11 @@ class RunService:
                 run.metrics = [m.model_dump() for m in output.metrics]
                 run.edge_metrics = [e.model_dump() for e in output.edge_metrics]
                 run.trips = {str(s): t for s, t in output.trips.items()} if output.trips else None
+                run.replicate_metrics = (
+                    {"window": output.window, "seeds": {str(s): m for s, m in output.replicate_metrics.items()}}
+                    if output.replicate_metrics
+                    else None
+                )
             except SimulationError as exc:
                 log.warning("Run %s failed: %s", run_id, exc.message)
                 run.status = RunStatus.FAILED

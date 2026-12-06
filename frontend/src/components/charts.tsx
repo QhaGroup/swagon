@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import type { Comparison, EdgeImpact, EdgeMetrics, TripGroup } from '../api'
 import { levelOf, levels } from '../levels'
 import { display, num } from '../format'
+import { ciText, isNoise, NOISE } from '../significance'
 
 /* Gráficos del expediente. Todos salen de datos que entrega simulation-api (nada se inventa) y comparten
    las mismas reglas: una sola escala por gráfico, marcas finas, fuente al pie y una tabla equivalente. */
@@ -25,22 +26,24 @@ export function MetricBars({ metrics }: { metrics: Comparison['metrics'] }) {
   const rows = metrics.filter((m) => m.delta_pct != null)
   const max = Math.max(5, ...rows.map((m) => Math.abs(m.delta_pct!)))
   return <ul className="dz-rows" aria-label="Variación por indicador">{rows.map((m) => {
-    const w = Math.min(50, (Math.abs(m.delta_pct!) / max) * 50), good = m.delta === 0 || m.improved
-    return <li key={m.key} title={`${m.label}: ${display(m.baseline, m.unit).text} → ${display(m.proposed, m.unit).text} (${sgn(m.delta_pct!)} %). Mejor si ${m.better === 'lower' ? 'baja' : 'sube'}.`}>
+    const w = Math.min(50, (Math.abs(m.delta_pct!) / max) * 50), good = m.delta === 0 || m.improved, noise = isNoise(m.significant)
+    const ci = ciText(m.ci95_low, m.ci95_high, m.unit)
+    return <li key={m.key} title={`${m.label}: ${display(m.baseline, m.unit).text} → ${display(m.proposed, m.unit).text} (${sgn(m.delta_pct!)} %). Mejor si ${m.better === 'lower' ? 'baja' : 'sube'}.${ci ? ` ${ci}.` : ''}`}>
       <span className="lbl">{m.label}</span>
-      <span className="dz-div" aria-hidden><i className={good ? 'good' : 'bad'} style={m.delta_pct! >= 0 ? { left: '50%', width: `${w}%` } : { right: '50%', width: `${w}%` }} /></span>
-      <b className={m.delta === 0 ? '' : good ? 'good' : 'bad'}>{m.delta === 0 ? '0 %' : `${sgn(m.delta_pct!)} %`}</b>
-      <small>{display(m.baseline, m.unit).text} → {display(m.proposed, m.unit).text}</small>
+      <span className="dz-div" aria-hidden><i className={noise ? 'noise' : good ? 'good' : 'bad'} style={m.delta_pct! >= 0 ? { left: '50%', width: `${w}%` } : { right: '50%', width: `${w}%` }} /></span>
+      <b className={noise ? 'noise' : m.delta === 0 ? '' : good ? 'good' : 'bad'}>{noise ? '≈ ruido' : m.delta === 0 ? '0 %' : `${sgn(m.delta_pct!)} %`}</b>
+      <small>{display(m.baseline, m.unit).text} → {display(m.proposed, m.unit).text}{noise ? ` · ${sgn(m.delta_pct!)} %, ${NOISE.toLowerCase()}` : ci ? ` · ${ci}` : ''}</small>
     </li>
   })}</ul>
 }
 
 export function MetricTable({ metrics }: { metrics: Comparison['metrics'] }) {
-  return <table className="dz-table"><thead><tr><th>Indicador</th><th>Antes</th><th>Después</th><th>Δ %</th></tr></thead>
+  return <table className="dz-table"><thead><tr><th>Indicador</th><th>Antes</th><th>Después</th><th>Δ %</th><th>IC 95% de Δ</th></tr></thead>
     <tbody>{metrics.map((m) => <tr key={m.key}>
       <th scope="row">{m.label}<small>mejor si {m.better === 'lower' ? 'baja' : 'sube'}</small></th>
       <td>{display(m.baseline, m.unit).text}</td><td>{display(m.proposed, m.unit).text}</td>
-      <td className={m.delta === 0 ? '' : m.improved ? 'good' : 'bad'}>{m.delta_pct == null ? '—' : sgn(m.delta_pct)}</td>
+      <td className={isNoise(m.significant) ? 'noise' : m.delta === 0 ? '' : m.improved ? 'good' : 'bad'}>{m.delta_pct == null ? '—' : sgn(m.delta_pct)}</td>
+      <td className={isNoise(m.significant) ? 'noise' : ''}>{m.ci95_low == null || m.ci95_high == null ? '—' : `${sgn(m.ci95_low, 1)} a ${sgn(m.ci95_high, 1)} ${m.unit}`}{isNoise(m.significant) && <small>ruido</small>}</td>
     </tr>)}</tbody></table>
 }
 
@@ -111,6 +114,8 @@ export function GroupBars({ groups }: { groups: TripGroup[] }) {
 }
 
 export function GroupTable({ groups }: { groups: TripGroup[] }) {
-  return <table className="dz-table"><thead><tr><th>Grupo</th><th>Viajes</th><th>Demora más</th><th>Demora menos</th><th>Mediana</th></tr></thead>
-    <tbody>{groups.map((g) => <tr key={g.key}><th scope="row">{g.label}</th><td>{num(g.paired_trips, 0)}</td><td className="bad">{pct(g.share_worse)}</td><td className="good">{pct(g.share_better)}</td><td>{sgn(g.median_delta_s, 0)} s</td></tr>)}</tbody></table>
+  const ci = groups.some((g) => g.mean_delta_significant != null)
+  return <table className="dz-table"><thead><tr><th>Grupo</th><th>Viajes</th><th>Demora más</th><th>Demora menos</th><th>Mediana</th>{ci && <th>Promedio (IC 95%)</th>}</tr></thead>
+    <tbody>{groups.map((g) => <tr key={g.key}><th scope="row">{g.label}</th><td>{num(g.paired_trips, 0)}</td><td className="bad">{pct(g.share_worse)}</td><td className="good">{pct(g.share_better)}</td><td>{sgn(g.median_delta_s, 0)} s</td>
+      {ci && <td className={isNoise(g.mean_delta_significant) ? 'noise' : g.mean_delta_s > 0 ? 'bad' : 'good'}>{isNoise(g.mean_delta_significant) ? '≈ ruido' : `${sgn(g.mean_delta_s, 1)} s`}{g.mean_delta_ci95_low_s != null && g.mean_delta_ci95_high_s != null && <small>{sgn(g.mean_delta_ci95_low_s, 1)} a {sgn(g.mean_delta_ci95_high_s, 1)} s</small>}</td>}</tr>)}</tbody></table>
 }

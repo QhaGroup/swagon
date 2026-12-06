@@ -3,7 +3,8 @@
 Todo es determinista: la IA explica estos números, no los inventa.
 """
 
-from statistics import mean, median
+from math import sqrt
+from statistics import mean, median, stdev
 
 from sqlmodel import Session
 
@@ -13,6 +14,7 @@ from app.metrics import IMPACT_WEIGHTS
 from app.schemas import (
     BusLaneIntervention,
     Comparison,
+    ComparisonMethod,
     ComparisonMetric,
     ComparisonScenario,
     EdgeImpact,
@@ -30,11 +32,13 @@ from app.schemas import (
 from app.services.scenarios import get_row, latest_run
 from app.zone import Zone, ZoneRegistry
 
-EDGE_THRESHOLD = 0.05  # cambio mínimo de congestión (0-1) para considerarlo significativo
+# Cambio mínimo de congestión (0-1) para mostrar una calle: p99,5 del ruido medido con intervenciones casi nulas
+# (scripts/measure_noise.py, docs/noise-study.md). Con 0,05 un +1 s en un semáforo "afectaba" 13-19 calles.
+EDGE_THRESHOLD = 0.12
 MAX_EDGE_IMPACTS = 20  # con SUMO real hay cientos de calles: solo las más afectadas
 MIN_EDGE_VEHICLES = 30  # calles con menos tráfico que esto (en ambos escenarios) son ruido estadístico
-# Para el riesgo solo cuentan empeoramientos claros. Medido con 3 réplicas: un cambio de +1 s en un
-# semáforo (sin efecto real) "empeora" ≤2 calles en ≥15 pts; un cierre de pista malo, 17.
+# Para el riesgo solo cuentan empeoramientos claros. Medido con 12 réplicas (docs/noise-study.md): un +1 s en un
+# semáforo (sin efecto real) empeora 0-1 calles en ≥15 pts; cerrar una pista en Lota, 15.
 SECONDARY_THRESHOLD = 0.15
 RISK_LOW_MAX, RISK_MEDIUM_MAX = 2, 5
 METRIC_CLIP_PCT = 20.0  # un cambio de ±20% en una métrica ya es "máximo" para el score
@@ -50,6 +54,34 @@ GROUP_DIVERGENCE_SHARE = 0.10
 SIMPSON_MARGIN = 0.02
 MAX_STREET_GROUPS = 5
 LOST_TRIPS_WARN = 0.05  # >5% de los viajes de baseline que ya no terminan (neto de los que ahora sí terminan)
+CONFIDENCE = 0.95
+# t de Student (cuantil 0,975, IC 95% bilateral) por grados de libertad. Sin scipy: tabla estándar.
+_T975 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262, 10: 2.228,
+         11: 2.201, 12: 2.179, 13: 2.160, 14: 2.145, 15: 2.131, 16: 2.120, 17: 2.110, 18: 2.101, 19: 2.093,
+         20: 2.086, 25: 2.060, 30: 2.042, 40: 2.021, 60: 2.000, 120: 1.980}  # fmt: skip
+
+
+def t975(df: int) -> float:
+    """Cuantil t conservador: el de los grados de libertad tabulados más cercanos por debajo."""
+    return _T975[max(k for k in _T975 if k <= df)] if df < 1000 else 1.96
+
+
+def paired_ci(diffs: list[float]) -> tuple[float | None, float | None, bool | None]:
+    """IC 95% del promedio de diferencias pareadas (una por semilla) y si excluye el 0.
+
+    La unidad de réplica es la semilla, no el viaje: los viajes de una misma corrida comparten el mismo
+    "caos" y no son independientes, así que un IC sobre miles de viajes subestimaría la incertidumbre.
+    """
+    if len(diffs) < 2:
+        return None, None, None
+    m = mean(diffs)
+    half = t975(len(diffs) - 1) * stdev(diffs) / sqrt(len(diffs))
+    low, high = m - half, m + half
+    return round(low, 1), round(high, 1), low > 0 or high < 0
+
+
+def _seeds(run_replicates: dict | None) -> dict[str, dict[str, float]]:
+    return (run_replicates or {}).get("seeds") or {}
 
 
 def compare(session: Session, zones: ZoneRegistry, scenario_id: str) -> Comparison:
@@ -70,7 +102,8 @@ def compare(session: Session, zones: ZoneRegistry, scenario_id: str) -> Comparis
         )
 
     interventions = InterventionList.validate_python(scenario.interventions)
-    metrics = _compare_metrics(baseline_run.metrics or [], proposed_run.metrics or [])
+    b_seeds, p_seeds = _seeds(baseline_run.replicate_metrics), _seeds(proposed_run.replicate_metrics)
+    metrics = _compare_metrics(baseline_run.metrics or [], proposed_run.metrics or [], b_seeds, p_seeds)
     edge_impacts = _compare_edges(
         zone,
         [EdgeMetrics.model_validate(e) for e in baseline_run.edge_metrics or []],
@@ -79,9 +112,12 @@ def compare(session: Session, zones: ZoneRegistry, scenario_id: str) -> Comparis
     )
 
     trip_analysis = _trip_analysis(zone, baseline_run.trips, proposed_run.trips, metrics)
-    score = _impact_score(metrics, edge_impacts, interventions)
+    common = sorted(set(b_seeds) & set(p_seeds))
+    score = _impact_score(metrics, edge_impacts, interventions, len(common))
     if trip_analysis and trip_analysis.warnings:
         score.rationale.append(trip_analysis.warnings[0])
+    window = (proposed_run.replicate_metrics or {}).get("window")
+    method = ComparisonMethod(replications=len(common), confidence=CONFIDENCE, **window) if window and common else None
 
     return Comparison(
         scenario=ComparisonScenario(
@@ -93,17 +129,24 @@ def compare(session: Session, zones: ZoneRegistry, scenario_id: str) -> Comparis
         impact_score=score,
         edge_impacts=edge_impacts,
         trip_analysis=trip_analysis,
+        method=method,
     )
 
 
-def _compare_metrics(baseline_raw: list[dict], proposed_raw: list[dict]) -> list[ComparisonMetric]:
+def _compare_metrics(
+    baseline_raw: list[dict], proposed_raw: list[dict], b_seeds: dict | None = None, p_seeds: dict | None = None
+) -> list[ComparisonMetric]:
     base = {m["key"]: Metric.model_validate(m) for m in baseline_raw}
+    common = sorted(set(b_seeds or {}) & set(p_seeds or {}))
     out = []
     for raw in proposed_raw:
         prop = Metric.model_validate(raw)
         b = base.get(prop.key)
         if b is None:
             continue
+        diffs = [p_seeds[s][prop.key] - b_seeds[s][prop.key] for s in common
+                 if prop.key in p_seeds[s] and prop.key in b_seeds[s]]  # fmt: skip
+        low, high, significant = paired_ci(diffs)
         delta = prop.value - b.value
         out.append(
             ComparisonMetric(
@@ -116,6 +159,9 @@ def _compare_metrics(baseline_raw: list[dict], proposed_raw: list[dict]) -> list
                 delta=round(delta, 1),
                 delta_pct=round(delta / b.value * 100, 1) if b.value else None,
                 improved=delta < 0 if prop.better == "lower" else delta > 0,
+                ci95_low=low,
+                ci95_high=high,
+                significant=significant,
             )
         )
     return out
@@ -164,15 +210,16 @@ def _compare_edges(
 
 
 def _impact_score(
-    metrics: list[ComparisonMetric], edges: list[EdgeImpact], interventions: list[Intervention]
+    metrics: list[ComparisonMetric], edges: list[EdgeImpact], interventions: list[Intervention], replications: int = 0
 ) -> ImpactScore:
     by_key = {m.key: m for m in metrics}
 
     # Score: promedio ponderado de la mejora % de cada métrica, acotada a ±20%. 50 = neutro.
+    # Un cambio que no se distingue del ruido (IC 95% incluye el 0) aporta 0: no se premia ni castiga azar.
     weighted = 0.0
     for key, w in IMPACT_WEIGHTS.items():
         m = by_key.get(key)
-        if m is None or m.delta_pct is None:
+        if m is None or m.delta_pct is None or m.significant is False:
             continue
         improvement = -m.delta_pct if m.better == "lower" else m.delta_pct
         weighted += w * max(-METRIC_CLIP_PCT, min(METRIC_CLIP_PCT, improvement))
@@ -189,17 +236,24 @@ def _impact_score(
     ]
     risk = "low" if len(secondary) <= RISK_LOW_MAX else "medium" if len(secondary) <= RISK_MEDIUM_MAX else "high"
     pending = by_key.get("pending_trips")
-    if pending and pending.delta_pct is not None and pending.delta_pct > 15:
+    if pending and pending.delta_pct is not None and pending.delta_pct > 15 and pending.significant is not False:
         risk = "high"
 
     rationale = []
-    ranked = sorted(
-        (m for m in metrics if m.delta_pct is not None and m.key in IMPACT_WEIGHTS),
-        key=lambda m: -abs(m.delta_pct),
-    )
+    weighted_metrics = [m for m in metrics if m.delta_pct is not None and m.key in IMPACT_WEIGHTS]
+    noise = [m for m in weighted_metrics if m.significant is False]
+    ranked = sorted((m for m in weighted_metrics if m.significant is not False), key=lambda m: -abs(m.delta_pct))
+    if weighted_metrics and not ranked:
+        rationale.append(
+            f"Ningún indicador de la zona cambia más allá del ruido de la simulación (IC 95%, {replications} réplicas): "
+            "en el total no hay un efecto distinguible (puede haberlo en calles o grupos de viajes)."
+        )
     for m in ranked[:2]:
         verb = "mejora" if m.improved else "empeora"
         rationale.append(f"{m.label} {verb} {abs(m.delta_pct):g}% ({m.baseline:g} → {m.proposed:g} {m.unit})")
+    if noise and ranked:
+        names = ", ".join(m.label.lower() for m in noise[:3])
+        rationale.append(f"Sin diferencia distinguible del ruido en: {names} (IC 95%, {replications} réplicas).")
     seen_names: set[str] = set()
     distinct = [e for e in secondary if (e.name or e.edge_id) not in seen_names and not seen_names.add(e.name or e.edge_id)]
     for e in distinct[:2]:
@@ -233,7 +287,7 @@ def _trip_analysis(
     """
     if not baseline or not proposed:
         return None
-    pairs = []  # (duración base, duración propuesta, clase, calle de origen)
+    pairs = []  # (duración base, duración propuesta, clase, calle de origen, semilla)
     base_done = lost = new = 0
     for seed, b_trips in baseline.items():
         p_trips = proposed.get(str(seed), {})
@@ -243,7 +297,7 @@ def _trip_analysis(
             if p is None:
                 lost += 1
             else:
-                pairs.append((b_dur, p[0], cls, origin))
+                pairs.append((b_dur, p[0], cls, origin, seed))
         new += sum(1 for veh in p_trips if veh not in b_trips)
     if not pairs:
         return None
@@ -260,6 +314,9 @@ def _trip_analysis(
         median_delta_pct=overall["median_delta_pct"],
         share_worse=overall["share_worse"],
         share_better=overall["share_better"],
+        mean_delta_ci95_low_s=overall["ci_low"],
+        mean_delta_ci95_high_s=overall["ci_high"],
+        mean_delta_significant=overall["significant"],
         groups=groups,
         warnings=warnings,
     )
@@ -271,7 +328,16 @@ def _stats(pairs: list[tuple]) -> dict:
     worse = sum(1 for b, p, *_ in pairs if p - b > max(TRIP_MIN_DELTA_S, TRIP_MIN_DELTA_PCT * b))
     better = sum(1 for b, p, *_ in pairs if b - p > max(TRIP_MIN_DELTA_S, TRIP_MIN_DELTA_PCT * b))
     pcts = [(p - b) / b * 100 for b, p, *_ in pairs if b > 0]
+    # IC sobre el cambio medio por semilla (la semilla es la réplica independiente, no el viaje).
+    by_seed: dict[str, list[float]] = {}
+    for t in pairs:
+        if len(t) > 4:
+            by_seed.setdefault(str(t[4]), []).append(t[1] - t[0])
+    low, high, significant = paired_ci([mean(v) for v in by_seed.values()])
     return {
+        "ci_low": low,
+        "ci_high": high,
+        "significant": significant,
         "median_delta_s": round(median(deltas), 1),
         "median_delta_pct": round(median(pcts), 1) if pcts else None,
         "mean_delta_s": round(mean(deltas), 1),
@@ -287,6 +353,8 @@ def _trip_groups(zone: Zone, pairs: list[tuple]) -> list[TripGroup]:
             key=key, label=label, paired_trips=len(items), median_delta_s=s["median_delta_s"],
             mean_delta_s=s["mean_delta_s"], median_delta_pct=s["median_delta_pct"],
             share_worse=s["share_worse"], share_better=s["share_better"],
+            mean_delta_ci95_low_s=s["ci_low"], mean_delta_ci95_high_s=s["ci_high"],
+            mean_delta_significant=s["significant"],
         )  # fmt: skip
 
     groups = []
@@ -311,7 +379,8 @@ def _trip_warnings(
     warnings = []
     travel = metrics.get("avg_travel_time")
     balance = overall["share_worse"] - overall["share_better"]
-    if travel and travel.improved and (overall["mean_delta_s"] > 0 or balance > SIMPSON_MARGIN):
+    trips_worse = overall["mean_delta_s"] > 0 and overall["significant"] is not False
+    if travel and travel.improved and (trips_worse or balance > SIMPSON_MARGIN):
         warnings.append(
             "El promedio de la zona mejora, pero los mismos viajes comparados uno a uno empeoran: "
             "el promedio esconde viajes que no terminaron."

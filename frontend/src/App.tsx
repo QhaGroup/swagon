@@ -8,6 +8,7 @@ import { Editor } from './components/Editor'
 import { Presets, type Measure } from './components/Presets'
 import { examplesFor, interpret, isQuestion, shortName } from './ask'
 import { display, num } from './format'
+import { ciText, isNoise } from './significance'
 import { legendOf, type Layer } from './layers'
 import { nearChange, socialImpact, type Service } from './map/social'
 import { MapView, layerName } from './components/MapView'
@@ -210,6 +211,9 @@ export default function App() {
   const trip = result?.comparison.trip_analysis ?? null
   const perTrip = trip ? -trip.mean_delta_s : tm ? tm.baseline - tm.proposed : 0
   const hours = trip ? (perTrip * trip.paired_trips) / 3600 : tm && done ? (perTrip * done.baseline) / 3600 : 0
+  // Contrato 0.6.0: si el backend dice que ese cambio no se distingue del ruido, no se presenta como ahorro ni pérdida.
+  const noisy = isNoise(trip ? trip.mean_delta_significant : tm?.significant)
+  const perTripCi = trip ? ciText(trip.mean_delta_ci95_low_s, trip.mean_delta_ci95_high_s, 's') : tm ? ciText(tm.ci95_low, tm.ci95_high, tm.unit) : null
   const score = result?.comparison.impact_score
   const impacts = result?.comparison.edge_impacts ?? []
   const touched = changes.flatMap(({ value }) => value.type === 'SPEED_LIMIT' ? value.params.edge_ids : value.type === 'TRAFFIC_LIGHT_TIMING' ? [value.params.tls_id] : [value.params.edge_id])
@@ -220,7 +224,7 @@ export default function App() {
   const warnings = [...caveats(metrics, impacts), ...(trip?.warnings ?? [])]
   // El promedio de la zona y las calles se contradicen: no se presenta como ahorro (sesgo de composición).
   const better = impacts.filter((e) => e.effect === 'improved').length, worse = impacts.length - better
-  const conflict = !!tm && tm.delta !== 0 && (tm.improved ? better === 0 && worse > 0 : worse === 0 && better > 0)
+  const conflict = !!tm && tm.delta !== 0 && !noisy && (tm.improved ? better === 0 && worse > 0 : worse === 0 && better > 0)
   const tone = !score || (score.score >= 48 && score.score <= 52) ? '' : score.score > 52 ? 'up' : 'down'
   const verdict = tone === 'up' ? 'Mejora la zona' : tone === 'down' ? 'Empeora la zona' : 'Sin cambio relevante'
 
@@ -319,7 +323,7 @@ export default function App() {
           {result && !busy && <DossierNav tab={tab} onTab={setTab} tabs={dossierTabs(!!trip, social.worse.length)} zone={data.zone.name} period={isMock ? schedules.find(([v]) => v === result.period)![1] : (zone?.demand_profile.split(' (')[0] ?? 'Punta mañana')} title={result.title} />}
           <div className="body">
           {busy ? <Loader progress={progress} step={step} /> : result ? <Dossier tab={tab} result={result} zone={zone} zoneName={data.zone.name} periodLabel={isMock ? schedules.find(([v]) => v === result.period)![1] : (zone?.demand_profile.split(' (')[0] ?? 'Punta mañana')}
-            verdict={verdict} tone={tone} conflict={conflict} conclusion={conclusion(impacts)} perTrip={perTrip} hours={hours} better={better} worse={worse}
+            verdict={verdict} tone={tone} conflict={conflict} conclusion={conclusion(impacts)} perTrip={perTrip} hours={hours} better={better} worse={worse} noisy={noisy} perTripCi={perTripCi}
             streetFilter={streetFilter} onFilter={setStreetFilter} view={view} onSelect={select} social={social} servicesTotal={services.length} warnings={warnings} sectra={sectra}
             rivals={rivals} onPick={setShown} onSuggest={tone !== 'up' ? suggest : null} onPrint={() => setReport(true)} /> : editing ? <>
             <header>
