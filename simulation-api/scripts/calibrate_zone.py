@@ -20,163 +20,22 @@ Pasos:
 import argparse
 import json
 import shutil
-import subprocess
 import sys
-import unicodedata
-import urllib.parse
-import urllib.request
 import xml.etree.ElementTree as ET
-from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from app.engine.sumo_tools import sumo_available, tool  # noqa: E402
-
-LAYER = (
-    "https://services9.arcgis.com/kKJR3Qt68ohAWuet/arcgis/rest/services/"
-    "Calculo_de_flujo_vehicular_en_AMS/FeatureServer/0"
-)
-# Nombres que cambiaron desde que se levantó el dato SECTRA (nombre normalizado -> nombre actual normalizado)
-ALIASES = {"11 de septiembre": "nueva providencia"}
-STOPWORDS = {"avenida", "av", "avda", "calle", "pasaje", "autopista"}
-MATCH_RADIUS_M = 25.0
-
-
-def norm(name: str | None) -> str:
-    if not name:
-        return ""
-    s = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
-    s = s.replace(".", " ").replace("-", " ")
-    words = [w for w in s.split() if w not in STOPWORDS]
-    out = " ".join(words)
-    return ALIASES.get(out, out)
-
-
-def names_match(a: str, b: str) -> bool:
-    if not a or not b:
-        return False
-    if a == b:
-        return True
-    wa, wb = a.split(), b.split()
-    # uno contenido en el otro como secuencia de palabras completas ("costanera norte" ⊂ "costanera norte tunel")
-    short, long_ = (wa, wb) if len(wa) <= len(wb) else (wb, wa)
-    return any(long_[i : i + len(short)] == short for i in range(len(long_) - len(short) + 1))
-
-
-def fetch_sectra(bbox: list[float], cache: Path, refresh: bool) -> dict:
-    if cache.exists() and not refresh:
-        print(f"  (reutilizando {cache.name})")
-        return json.loads(cache.read_text())
-    w, s, e, n = bbox
-    params = {
-        "where": "1=1",
-        "geometry": f"{w},{s},{e},{n}",
-        "geometryType": "esriGeometryEnvelope",
-        "inSR": "4326",
-        "spatialRel": "esriSpatialRelIntersects",
-        "outFields": "nombre,clase,transito,flujo_v_h,comuna",
-        "outSR": "4326",
-        "f": "geojson",
-    }
-    url = f"{LAYER}/query?{urllib.parse.urlencode(params)}"
-    print(f"  GET {LAYER}/query (bbox {w},{s},{e},{n})")
-    req = urllib.request.Request(url, headers={"User-Agent": "swagon-calibrate-zone/0.1"})
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        data = json.loads(resp.read())
-    if "features" not in data:
-        raise SystemExit(f"Respuesta inesperada de ArcGIS: {str(data)[:300]}")
-    cache.write_text(json.dumps(data, ensure_ascii=False))
-    return data
-
-
-def edge_vector(edge) -> tuple[float, float]:
-    (x1, y1), (x2, y2) = edge.getFromNode().getCoord(), edge.getToNode().getCoord()
-    return x2 - x1, y2 - y1
-
-
-def match_edges(net, sectra: dict) -> tuple[dict[str, list[float]], dict]:
-    """Devuelve {edge_id: [flujos veh/h asignados]} y estadísticas."""
-    assigned: dict[str, list[float]] = defaultdict(list)
-    stats = {"features": 0, "matched": 0, "unmatched_names": defaultdict(int)}
-    for feat in sectra["features"]:
-        props, geom = feat["properties"], feat["geometry"]
-        flow = float(props.get("flujo_v_h") or 0)
-        if flow <= 0 or not geom:
-            continue
-        stats["features"] += 1
-        lines = geom["coordinates"] if geom["type"] == "MultiLineString" else [geom["coordinates"]]
-        pts = [net.convertLonLat2XY(lon, lat) for line in lines for lon, lat in line]
-        if len(pts) < 2:
-            continue
-        dx, dy = pts[-1][0] - pts[0][0], pts[-1][1] - pts[0][1]
-        target = norm(props.get("nombre"))
-
-        # puntos de muestreo: vértices + puntos intermedios
-        samples = []
-        for (xa, ya), (xb, yb) in zip(pts, pts[1:]):
-            samples += [(xa, ya), ((xa + xb) / 2, (ya + yb) / 2)]
-        samples.append(pts[-1])
-
-        fwd, bwd = set(), set()
-        for x, y in samples:
-            for edge, _dist in net.getNeighboringEdges(x, y, r=MATCH_RADIUS_M):
-                if not edge.allows("passenger") or not names_match(target, norm(edge.getName())):
-                    continue
-                ex, ey = edge_vector(edge)
-                dot = ex * dx + ey * dy
-                (fwd if dot > 0 else bwd).add(edge.getID())
-
-        transito = int(props.get("transito") or 0)
-        if transito == 1:
-            targets = [(fwd, flow)]
-        elif transito == -1:
-            targets = [(bwd, flow)]
-        else:  # doble sentido: supuesto = flujo total del tramo, repartido 50/50 por sentido
-            targets = [(fwd, flow / 2), (bwd, flow / 2)] if fwd and bwd else [(fwd | bwd, flow / 2)]
-
-        hit = False
-        for edges, f in targets:
-            for eid in edges:
-                assigned[eid].append(f)
-                hit = True
-        if hit:
-            stats["matched"] += 1
-        else:
-            stats["unmatched_names"][props.get("nombre")] += 1
-    return assigned, stats
-
-
-def write_counts(assigned: dict[str, list[float]], out: Path, duration: int, scale: float) -> int:
-    root = ET.Element("data")
-    interval = ET.SubElement(root, "interval", id="sectra", begin="0", end=str(duration))
-    for eid, flows in sorted(assigned.items()):
-        count = sum(flows) / len(flows) * duration / 3600 * scale
-        ET.SubElement(interval, "edge", id=eid, entered=str(round(count)))
-    ET.ElementTree(root).write(out, encoding="utf-8", xml_declaration=True)
-    return len(assigned)
-
-
-def sh(cmd: list, capture: bool = False) -> str:
-    print("  $", " ".join(str(c) for c in cmd)[:180])
-    res = subprocess.run([str(c) for c in cmd], check=True, capture_output=capture, text=True)
-    return (res.stdout or "") + (res.stderr or "") if capture else ""
-
-
-def ensure_vtype(routes: Path, vtype: str) -> None:
-    text = routes.read_text()
-    if f'id="{vtype}"' in text:
-        return
-    i = text.index(">", text.index("<routes")) + 1
-    routes.write_text(text[:i] + f'\n    <vType id="{vtype}" vClass="passenger"/>' + text[i:])
+from app.engine.sumo_tools import sumo_available  # noqa: E402
+from app.zonebuild.sectra import DEFAULT_SCALE, fetch_sectra, match_edges, route_sample, write_counts  # noqa: E402
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--id", required=True)
     parser.add_argument("--duration", type=int, default=900)
-    parser.add_argument("--scale", type=float, default=0.6, help="factor sobre flujos SECTRA (1.0 satura la red: son estimaciones por capacidad)")
+    parser.add_argument("--scale", type=float, default=DEFAULT_SCALE, help="factor sobre flujos SECTRA (1.0 satura la red: son estimaciones por capacidad)")
     parser.add_argument("--candidates-per-hour", type=int, default=30000, help="rutas candidatas para routeSampler")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--refresh", action="store_true", help="volver a descargar SECTRA")
@@ -212,27 +71,11 @@ def main() -> None:
     print(f"  {len(assigned)} edges, suma de conteos objetivo = {total_target} (periodo {args.duration}s, scale {args.scale})")
 
     print("4/4 Rutas candidatas + routeSampler...")
-    candidates = sim_dir / "candidates.rou.xml"
-    sh(tool("randomTrips.py") + [
-        "-n", net_path, "-o", sim_dir / "candidates.trips.xml", "-r", candidates,
-        "-b", 0, "-e", args.duration, "--insertion-rate", args.candidates_per_hour,
-        "--vehicle-class", "passenger", "--prefix", "cand",
-        "--fringe-factor", 10, "--min-distance", 300, "--lanes",
-        "--seed", args.seed, "--validate",
-    ])  # fmt: skip
     cars = sim_dir / "cars.rou.xml"
     backup = sim_dir / "cars.random.rou.xml"
     if not backup.exists():
         shutil.copy(cars, backup)
-    log = sh(tool("routeSampler.py") + [
-        "-r", candidates, "-d", counts, "-o", cars,
-        "--prefix", "car", "-a", 'type="car_passenger" departLane="best"',
-        "--mismatch-output", sim_dir / "sectra_mismatch.xml",
-        "-b", 0, "-e", args.duration, "--seed", args.seed, "-v",
-    ], capture=True)  # fmt: skip
-    ensure_vtype(cars, "car_passenger")
-    for leftover in [sim_dir / "candidates.trips.xml", candidates, *sim_dir.glob("candidates.rou.alt.xml")]:
-        leftover.unlink(missing_ok=True)
+    log = route_sample(net_path, counts, sim_dir, cars, args.duration, args.candidates_per_hour, args.seed)
     summary = [ln for ln in log.splitlines() if any(k in ln for k in ("GEH", "Wrote", "deficit", "Sampled", "count"))]
     print("  " + "\n  ".join(summary[-8:]))
     n = sum(1 for _ in ET.parse(cars).getroot().iter("vehicle"))

@@ -11,7 +11,9 @@ from typing import Literal
 
 EXPLORE_DEFAULT_SIDE_M = 1500
 EXPLORE_MIN_SIDE_M = 800
-EXPLORE_MAX_SIDE_M = 2500
+# Según docs/santiago.md §Benchmarks: hasta 1.500 m una réplica de 3.600 s tarda < 45 s; a 2.000 m ya son ~200 s y se
+# acumulan teleports; 2.500 m queda fuera.
+EXPLORE_MAX_SIDE_M = 2000
 
 ZoneBuildCode = Literal["OUTSIDE_CITY", "NO_ROADS", "CALIBRATION_FAILED", "BUILD_FAILED"]
 BuildProgress = Callable[[float, str], None]  # (0..1, etapa legible: "Recortando red", "Calibrando demanda", ...)

@@ -76,7 +76,7 @@ def city_available(city_dir: Path) -> bool
   temporal y renombra al final (atómico): una zona a medias nunca es visible.
 - No corre el baseline: lo encola el backend como un run normal del escenario `baseline-<zone_id>`.
 - Lanza `ZoneBuildError(code, message)` con `code` en `OUTSIDE_CITY | NO_ROADS | CALIBRATION_FAILED | BUILD_FAILED`.
-- Tamaño: lado entre 800 m y 2.500 m (`EXPLORE_MIN_SIDE_M`, `EXPLORE_MAX_SIDE_M`); por defecto 1.500 m.
+- Tamaño: lado entre 800 m y **2.000 m** (`EXPLORE_MIN_SIDE_M`, `EXPLORE_MAX_SIDE_M`); por defecto 1.500 m. El máximo bajó de 2.500 m según los benchmarks.
 
 ## Backend (`simulation-api`)
 
@@ -151,6 +151,53 @@ El nombre de una zona explorada por defecto: «<calle principal> · <comuna>» (
 3. Timeouts: crear + simular puede tardar más en zonas grandes. Si el run no termina en ~80 s, responde con el
    `scenario_id` y "la simulación sigue corriendo, pregunta de nuevo en un momento" (no inventa resultados).
 4. Sin cambios en la regla: los números los calcula simulation-api; la IA solo interpreta y redacta.
+
+## Benchmarks
+
+Medidos en un MacBook M1 Pro (8 núcleos, 16 GB), SUMO 1.29, demanda SECTRA con escala adaptativa. Un lado cuadrado,
+centrado en Alameda (denso, centro) y Plaza de Maipú (periferia). Scripts: `scripts/bench_zonebuild.py`, `scripts/bench_long.py`.
+
+Red ciudad (`build_city.py`): descarga Geofabrik ~7 min (353 MB); recorte+filtro OSM 8 s; comunas 7 s; SECTRA 17 págs.
+~10 s; **netconvert 80–140 s, 1,7 GiB de RAM**; índice de calles 18 s; total ≈ 2–3 min sin descarga. 307.738 edges
+(288.351 con nombre), `city.net.xml.gz` 114 MB, `streets.jsonl` 61 MB.
+
+Construcción de zona (`build_zone`) y run actual (900 s, 3 réplicas en paralelo):
+
+| Zona | Lado | Edges | Semáf. | Autos | Build (s) | Recorte (s) | Calibr. (s) | 1 réplica (s) | 3 réplicas (s) | Teleports/réplica | Pendientes (3 rép.) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Alameda | 1.000 | 168 | 36 | 2.207 | 28 | 18 | 8 | 2 | 4 | 3 | 613 |
+| Alameda | 1.500 | 363 | 85 | 4.408 | 38 | 18 | 18 | 4 | 7 | 12 | 1.439 |
+| Alameda | 2.000 | 775 | 154 | 6.968 | 68 | 18 | 47 | 10 | 13 | 33 | 2.628 |
+| Alameda | 2.500 | 1.242 | 209 | 9.361 | 106 | 18 | 85 | 18 | 22 | 31 | 3.758 |
+| Maipú | 1.000 | 376 | 14 | 2.432 | 25 | 19 | 4 | 3 | 5 | 64 | 894 |
+| Maipú | 1.500 | 989 | 26 | 2.995 | 36 | 18 | 15 | 4 | 7 | 21 | 985 |
+| Maipú | 2.000 | 1.892 | 37 | 7.103 | 44 | 20 | 23 | 15 | 21 | 169 | 3.883 |
+| Maipú | 2.500 | 3.170 | 49 | 8.432 | 65 | 18 | 44 | 26 | 36 | 232 | 4.789 |
+
+Versión larga (propuesta `feat/sim-rigor`: 3.600 s simulados, 8 réplicas). Para modelarla se repitió 4 veces la demanda
+de 900 s (demanda sostenida), 1 réplica y 8 réplicas **realmente en paralelo** (8 núcleos, no extrapolado):
+
+| Zona | Lado | 3.600 s, 1 réplica (s) | 3.600 s, 8 réplicas (s) |
+|---|---|---|---|
+| Alameda | 1.000 | 15 | 44 |
+| Alameda | 1.500 | 27 | 107 |
+| Alameda | 2.000 | 200 | 213 |
+| Alameda | 2.500 | 248 | 444 |
+| Maipú | 1.000 | 28 | 57 |
+| Maipú | 1.500 | 44 | 97 |
+| Maipú | 2.000 | no medido (cortado) | no medido |
+| Maipú | 2.500 | no medido | no medido |
+
+Lectura:
+- Construir una zona de 1.500 m toma ~35–40 s (la mitad es cargar la red ciudad para recortarla); 2.000 m, 45–70 s.
+- Con 8 réplicas en 8 núcleos el costo no es 1/8: es ~3–4× el de una réplica (memoria y núcleos eficientes/de
+  rendimiento mezclados). Hasta 1.500 m una corrida de 3.600 s × 8 réplicas queda en 1,5–2 min; a 2.000 m ~3,5 min
+  (Alameda) y a 2.500 m ~7 min.
+- Los teleports suben con el tamaño (hasta 232/réplica a 2.500 m en Maipú, ~3 % de los autos): la red de borde
+  se satura. Por eso **máximo 2.000 m, por defecto 1.500 m** (`app/zonebuild/__init__.py`).
+- La zona de Alameda de 1.500 m ya necesita escala 0,33 sobre SECTRA para que la red absorba la demanda.
+- Medición de 900 s con 3 réplicas: el run (4–21 s) es mucho menor que la construcción; los costos de producción
+  los domina el run largo.
 
 ## Producción (Railway)
 
