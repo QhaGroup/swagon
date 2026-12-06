@@ -8,7 +8,8 @@ import { levelOf, levels } from '../levels'
 import { LIGHT, lineOf } from './geometry'
 import { cityLife } from './cityLife'
 import { paintFor, speedRatio, type Layer } from '../layers'
-import { addContext, setContext, nearSensitive, type Nearby } from './context'
+import { addContext, setContext, queryServices } from './context'
+import type { Service } from './social'
 import { addSignals, type Signal } from './junction'
 import { applyTheme, FOCUS } from './theme'
 import { stopMarker } from '../components/icons'
@@ -20,7 +21,7 @@ const EFFECT = { improved: '#22d39a', worsened: '#ff4d6a' }
 setWorkerUrl(workerUrl)
 
 export type MapMode = 'traffic' | 'bus'
-type Props = { data: MapResponse; edges: EdgeMetrics[]; selected: string | null; onSelect: (id: string) => void; intervened: string[]; intro: boolean; labels: string[] | null; before: EdgeMetrics[]; mode: MapMode; layer: Layer; context: string[]; onNearby?: (n: Nearby[]) => void; busFlow: Record<string, number>; effects: Record<string, 'improved' | 'worsened'> | null; focus: string[] | null; aside: boolean; mentioned: string[]; onUserMove?: () => void; onReady?: () => void }
+type Props = { data: MapResponse; edges: EdgeMetrics[]; selected: string | null; onSelect: (id: string) => void; intervened: string[]; intro: boolean; labels: string[] | null; before: EdgeMetrics[]; mode: MapMode; layer: Layer; context: string[]; onServices?: (s: Service[]) => void; busFlow: Record<string, number>; effects: Record<string, 'improved' | 'worsened'> | null; focus: string[] | null; aside: boolean; mentioned: string[]; onUserMove?: () => void; onReady?: () => void }
 
 const toGeo = ({ data, edges, selected, intervened, mentioned, busFlow, effects }: Omit<Props, 'onUserMove' | 'onReady' | 'onSelect' | 'mode' | 'layer' | 'context' | 'onNearby' | 'before' | 'intro' | 'labels' | 'focus' | 'aside'>) => ({
   type: 'FeatureCollection' as const,
@@ -74,7 +75,17 @@ export function TrafficMap(props: Props) {
     pixelRatio: Math.min(Math.max(window.devicePixelRatio, 1.5), 2), maxTileCacheSize: 120, transformRequest: routeTiles, minZoom: 12, maxBounds: zoneBounds(latest.current.data), canvasContextAttributes: { antialias: false }, attributionControl: false })
     map.current = m
     if (import.meta.env.DEV) Object.assign(window, { __map: m })
-    m.addControl(new NavigationControl({ visualizePitch: true }), 'bottom-right')
+    m.addControl(new NavigationControl({ visualizePitch: true }), 'top-right')
+    // La brújula de MapLibre solo reinicia a vista cenital. Aquí alterna: cenital ↔ la vista 3D en la que estabas.
+    let vista3d = { pitch: 58, bearing: -20 }
+    const compass = m.getContainer().querySelector<HTMLButtonElement>('.maplibregl-ctrl-compass')
+    const toggle3d = (e: Event) => {
+      e.stopImmediatePropagation()
+      if (m.getPitch() > 1 || Math.abs(m.getBearing()) > 1) { vista3d = { pitch: m.getPitch() > 1 ? m.getPitch() : vista3d.pitch, bearing: m.getBearing() }; m.easeTo({ pitch: 0, bearing: 0, duration: 700 }) }
+      else m.easeTo({ ...vista3d, duration: 900 })
+    }
+    compass?.addEventListener('click', toggle3d, true)
+    if (compass) { compass.title = 'Vista cenital / 3D'; compass.setAttribute('aria-label', 'Alternar vista cenital y 3D') }
     // 'idle' y isSourceLoaded() no sirven con la ciudad animada: la cámara se mueve y siempre queda alguna tesela pendiente.
     // Se revela en cuanto el mapa base tiene sus primeras teselas (medido: ~1,5 s con caché; antes esperaba ~6,5 s).
     let revealed = false
@@ -223,18 +234,20 @@ export function TrafficMap(props: Props) {
 
   useEffect(() => { if (ready && map.current) setContext(map.current, context) }, [ready, context.join()])
 
-  // Puntos sensibles (colegios, hospitales…) cerca de lo que se cambia: distancia real sobre el mapa cargado.
+  // Servicios públicos (salud, educación, seguridad, municipales) de las teselas cargadas: se acumulan al mover el mapa.
   useEffect(() => {
     const m = map.current
-    if (!ready || !m || !props.onNearby) return
-    const lines = data.features.filter((f) => intervened.includes(f.properties.id)).map((f) => f.properties.kind === 'edge' ? lineOf(f) : [f.geometry.coordinates as number[]])
-    if (!lines.length) { props.onNearby([]); return }
-    const run = () => props.onNearby?.(nearSensitive(m, lines))
+    if (!ready || !m || !props.onServices) return
+    const seen = new Map<string, Service>()
+    const run = () => {
+      const before = seen.size
+      for (const s of queryServices(m)) seen.set(`${s.name}@${s.coordinates.map((c) => c.toFixed(4))}`, s)
+      if (seen.size !== before) props.onServices?.([...seen.values()])
+    }
     run()
-    const t = setTimeout(run, 1800)
-    m.once('moveend', run)
-    return () => { clearTimeout(t); m.off('moveend', run) }
-  }, [ready, intervened.join(), data])
+    m.on('idle', run)
+    return () => { m.off('idle', run) }
+  }, [ready, data])
 
   useEffect(() => {
     for (const { id, el } of signals.current) el.classList.toggle('active', selected === id || intervened.includes(id))

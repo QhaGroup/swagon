@@ -1,18 +1,19 @@
 /* Capas de entorno con datos reales de OpenStreetMap (vía OpenMapTiles). Pueden estar incompletas: la interfaz lo dice. */
 import type { Map as MlMap } from 'maplibre-gl'
+import { serviceOf, type Service } from './social'
 
 export type ContextId = 'sensitive' | 'metro' | 'active' | 'stops' | 'parking'
-export const groups: { id: ContextId; label: string; short: string; color: string }[] = [
-  { id: 'sensitive', label: 'Colegios, jardines, hospitales y universidades', short: 'Colegios y hospitales', color: '#ff8fb1' },
-  { id: 'metro', label: 'Metro: estaciones y accesos', short: 'Metro', color: '#b18cff' },
-  { id: 'active', label: 'Ciclovías segregadas y calles peatonales', short: 'Ciclovías y peatonales', color: '#3ee6a0' },
-  { id: 'stops', label: 'Paraderos de bus (OpenStreetMap)', short: 'Paraderos', color: '#ffd08a' },
-  { id: 'parking', label: 'Estacionamientos y bicicletas', short: 'Estacionamiento y bicis', color: '#8ab4ff' },
+export const groups: { id: ContextId; label: string; short: string; color: string; title: string; hint: string }[] = [
+  { id: 'sensitive', label: 'Servicios públicos: salud, educación, seguridad y municipales', short: 'Servicios públicos', color: '#ff8fb1', title: 'Servicios públicos', hint: 'Salud, educación, seguridad y municipales' },
+  { id: 'metro', label: 'Metro: estaciones y accesos', short: 'Metro', color: '#b18cff', title: 'Metro', hint: 'Estaciones y accesos' },
+  { id: 'active', label: 'Ciclovías segregadas y calles peatonales', short: 'Ciclovías y peatonales', color: '#3ee6a0', title: 'Ciclovías y peatonales', hint: 'Ciclovías segregadas y calles peatonales' },
+  { id: 'stops', label: 'Paraderos de bus (OpenStreetMap)', short: 'Paraderos', color: '#ffd08a', title: 'Paraderos de bus', hint: 'Paradas registradas en OpenStreetMap' },
+  { id: 'parking', label: 'Estacionamientos y bicicletas', short: 'Estacionamiento y bicis', color: '#8ab4ff', title: 'Estacionamientos y bicicletas', hint: 'Estacionamientos y puntos de bicicleta' },
 ]
 
 const SRC = 'openmaptiles'
 const isClass = (...c: string[]) => ['match', ['get', 'class'], c, true, false]
-const SENSITIVE = ['hospital', 'school', 'college']
+const SENSITIVE = ['hospital', 'school', 'college', 'police', 'fire_station', 'town_hall']
 const filters: Record<string, unknown> = {
   sensitive: isClass(...SENSITIVE),
   metroPoi: ['any', ['all', ['==', ['get', 'class'], 'railway'], ['==', ['get', 'subclass'], 'subway']], ['==', ['get', 'subclass'], 'subway_entrance']],
@@ -60,41 +61,17 @@ export function setContext(m: MlMap, active: string[]) {
   for (const { id, group } of specs) if (m.getLayer(id)) m.setLayoutProperty(id, 'visibility', active.includes(group) ? 'visible' : 'none')
 }
 
-/* Puntos sensibles cerca de lo que se cambia. Es geometría pura: distancia del punto al trazado. */
-export type Nearby = { name: string; kind: string; metres: number }
-const KIND: Record<string, string> = { hospital: 'Hospital', clinic: 'Clínica', school: 'Colegio', kindergarten: 'Jardín infantil', college: 'Instituto', university: 'Universidad' }
-
-/** Distancia en metros de un punto a un trazado (lon/lat), con aproximación plana válida para unas pocas cuadras. */
-export function distanceToLine(p: number[], line: number[][]): number {
-  const k = [92900, 111000]
-  const at = (a: number[]) => [(a[0] - p[0]) * k[0], (a[1] - p[1]) * k[1]]
-  if (line.length === 1) return Math.hypot(...at(line[0]))
-  let best = Infinity
-  for (let i = 1; i < line.length; i++) {
-    const [ax, ay] = at(line[i - 1]), [bx, by] = at(line[i])
-    const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy
-    const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2))
-    best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy))
+/** Servicios públicos de las teselas ya cargadas (OpenStreetMap). Sin repetidos: una misma tesela borde duplica el punto. */
+export function queryServices(m: MlMap): Service[] {
+  if (!m.getSource(SRC)) return []
+  const out = new Map<string, Service>()
+  for (const f of m.querySourceFeatures(SRC, { sourceLayer: 'poi', filter: filters.sensitive as never })) {
+    if (f.geometry.type !== 'Point') continue
+    const info = serviceOf(f.properties.subclass as string | undefined)
+    if (!info) continue
+    const coordinates = (f.geometry as unknown as { coordinates: number[] }).coordinates
+    const name = (f.properties.name as string | undefined) ?? info.kind
+    out.set(`${name}@${coordinates.map((c) => c.toFixed(4))}`, { name, kind: info.kind, group: info.group, coordinates })
   }
-  return best
-}
-
-export function nearbyFrom(points: { name?: string; subclass?: string; coordinates: number[] }[], lines: number[][][], within = 150): Nearby[] {
-  const found = new Map<string, Nearby>()
-  for (const pt of points) {
-    const metres = Math.min(...lines.map((l) => distanceToLine(pt.coordinates, l)))
-    if (!(metres <= within)) continue
-    const kind = KIND[pt.subclass ?? ''] ?? 'Punto sensible'
-    const key = pt.name ?? `${kind}@${pt.coordinates.map((c) => c.toFixed(4))}`
-    const prev = found.get(key)
-    if (!prev || metres < prev.metres) found.set(key, { name: pt.name ?? kind, kind, metres: Math.round(metres) })
-  }
-  return [...found.values()].sort((a, b) => a.metres - b.metres).slice(0, 3)
-}
-
-export function nearSensitive(m: MlMap, lines: number[][][], within = 150): Nearby[] {
-  if (!m.getSource(SRC) || !lines.length) return []
-  const feats = m.querySourceFeatures(SRC, { sourceLayer: 'poi', filter: filters.sensitive as never })
-  const points = feats.filter((f) => f.geometry.type === 'Point').map((f) => ({ name: f.properties.name as string | undefined, subclass: f.properties.subclass as string | undefined, coordinates: (f.geometry as unknown as { coordinates: number[] }).coordinates }))
-  return nearbyFrom(points, lines, within)
+  return [...out.values()]
 }

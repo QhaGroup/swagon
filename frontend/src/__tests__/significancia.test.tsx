@@ -5,12 +5,12 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 
 vi.mock('../report', () => ({ deliverReport: vi.fn() }))
-vi.mock('../api', () => ({ isMock: false }))
+vi.mock('../api', () => ({ isMock: false, api: { getRun: async (id: string) => ({ id, status: 'DONE' }) } }))
 const { ciText, methodText, toneOf, NOISE } = await import('../significance')
 const { caveats } = await import('../conclusion')
 const { Results } = await import('../components/ui')
-const { Trips } = await import('../components/Trips')
-const { ReportTab } = await import('../components/ReportTab')
+const { MetricBars, MetricTable, GroupTable } = await import('../components/charts')
+const Dossier = (await import('../components/Dossier')).Dossier as unknown as React.ComponentType<Record<string, unknown>>
 const { mockApi } = await import('../api/mock')
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -62,27 +62,39 @@ describe('componentes con significancia', () => {
     expect(el.querySelector('tbody tr:first-child td:last-child')?.className).toBe('noise')
     expect(el.querySelector('tbody tr:last-child td:last-child')?.getAttribute('title')).toBe('IC 95%: +4 a +16 s')
   })
-  it('viaje a viaje: promedio con IC si es significativo; "sin diferencia" y grupos en gris si no', async () => {
-    const yes = await render(<Trips t={trip(true)} />)
-    expect(yes.textContent).toContain('Promedio por viaje: +3,5 s (IC 95%: +1,2 a +5,8 s)')
-    const no = await render(<Trips t={trip(false)} />)
-    expect(no.textContent).toContain('sin diferencia distinguible del ruido (+3,5 s; IC 95%: −2,1 a +9,1 s)')
-    expect(no.querySelector('tbody .noise')?.textContent).toBe('≈ ruido')
-    const old = await render(<Trips t={{ ...(trip(null) as object), groups: [] } as never} />)
-    expect(old.textContent).not.toContain('Promedio por viaje')
+  it('barras e indicadores: el ruido va en gris con su IC; lo significativo trae su IC', async () => {
+    const ms = [metric('avg_travel_time', 150, 153, false, [-2, 8]), metric('co2_total', 100, 110, true, [4, 16])]
+    const bars = await render(<MetricBars metrics={ms} />)
+    const [noise, real] = [...bars.querySelectorAll('li')]
+    expect(noise.querySelector('b')?.textContent).toBe('≈ ruido')
+    expect(noise.querySelector('i')?.className).toBe('noise')
+    expect(real.querySelector('b')?.className).toBe('bad')
+    expect(real.textContent).toContain('IC 95%: +4 a +16 s')
+    const table = await render(<MetricTable metrics={ms} />)
+    expect(table.querySelector('tbody tr:first-child td:last-child')?.className).toBe('noise')
   })
-  it('el informe marca el ruido, muestra el método y no lo inventa en runs antiguos', async () => {
-    const comparison = { metrics: [metric('avg_travel_time', 150, 153, false, [-2, 8])], edge_impacts: [], impact_score: { score: 50, risk: 'low', complexity: 'low', rationale: [] }, trip_analysis: trip(false), method }
-    const props = { scenarioId: 's', zone: 'Z', period: 'P', title: 'T', measures: [], verdict: 'Sin cambio relevante', tone: '' as const, conflict: false, conclusion: '', nearby: [], assumptions: [], demand: '', warnings: [], onPrint: () => {} }
-    const el = await render(<ReportTab {...props} comparison={comparison as never} />)
-    const row = el.querySelector('.rp-rows li')!
-    expect(row.querySelector('b')?.textContent).toBe('Dentro del ruido')
-    expect(row.querySelector('.good, b.bad')).toBeNull()
-    expect(row.textContent).toContain('IC 95%: −2 a +8 s')
-    expect(el.textContent).toContain('8 réplicas · IC 95% · 30 min medidos tras 15 min de calentamiento')
-    const old = await render(<ReportTab {...props} comparison={{ ...comparison, metrics: [metric('avg_travel_time', 150, 153, null)], trip_analysis: null, method: null } as never} />)
+  it('grupos: columna de promedio con IC solo si el backend la trae', async () => {
+    const t = trip(false) as unknown as { groups: never[] }
+    const el = await render(<GroupTable groups={t.groups} />)
+    expect(el.querySelector('tbody td.noise')?.textContent).toContain('≈ ruido')
+    const old = await render(<GroupTable groups={[{ ...(t.groups[0] as object), mean_delta_significant: null, mean_delta_ci95_low_s: null, mean_delta_ci95_high_s: null }] as never} />)
+    expect(old.textContent).not.toContain('Promedio')
+  })
+  it('expediente: decisión "sin diferencia", viaje a viaje con IC y método; nada inventado en runs antiguos', async () => {
+    const comparison = { baseline_run_id: 'run_a', proposed_run_id: 'run_b', metrics: [metric('avg_travel_time', 150, 153, false, [-2, 8])], edge_impacts: [],
+      impact_score: { score: 50, risk: 'low', complexity: 'low', rationale: [] }, trip_analysis: trip(false), method }
+    const result = { id: 'scn_1', title: 'T', period: 'morning_peak', comparison, measures: [], baseline: [], proposed: [] }
+    const props = { result, zoneName: 'Z', periodLabel: 'P', verdict: 'Sin cambio relevante', tone: '' as const, conflict: false, conclusion: '', perTrip: -3.5, hours: -0.1,
+      better: 0, worse: 0, streetFilter: 'all' as const, onFilter: () => {}, view: 'changes', onSelect: () => {}, social: { worse: [], better: [] }, servicesTotal: 0,
+      warnings: [], sectra: '', rivals: [], onPick: () => {}, onSuggest: null, onPrint: () => {} }
+    const sum = await render(<Dossier {...props} tab="resumen" noisy perTripCi="IC 95%: −2,1 a +9,1 s" />)
+    expect(sum.querySelector('.dz-impact')?.className).toContain('flat')
+    expect(sum.textContent).toContain(NOISE)
+    expect(sum.textContent).toContain('8 réplicas · IC 95% · 30 min medidos tras 15 min de calentamiento')
+    const trips = await render(<Dossier {...props} tab="viajes" />)
+    expect(trips.textContent).toContain('Promedio por viaje: +3,5 s · sin diferencia distinguible del ruido (IC 95%: −2,1 a +9,1 s)')
+    const old = await render(<Dossier {...props} tab="metodo" result={{ ...result, comparison: { ...comparison, method: null } }} />)
     expect(old.textContent).not.toContain('réplicas')
-    expect(old.textContent).not.toContain('ruido')
   })
 })
 
