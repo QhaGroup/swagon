@@ -289,9 +289,11 @@ export default function App() {
         {hasBus && <Segmented value={mode} options={[['traffic', 'Tráfico'], ['bus', 'Buses']]} onChange={setMode} />}
       </div>}
 
-      {presets.length > 0 && <nav className="scenarios" aria-label="Escenarios preparados" onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY }}>
-        <span className="lbl">Escenarios listos<small>Un clic ejecuta la simulación</small></span>
-        {presets.map((p) => <button key={p.id} disabled={busy} title={`${p.description ?? p.name}. Ejecuta la simulación.`} aria-pressed={result?.id === p.id} onClick={() => runPreset(p)}><Icon name={presetIcon(p.interventions[0]?.type)} size={15} />{p.name}</button>)}
+      {presets.length > 0 && <nav className="scenarios" aria-label="Escenarios preparados">
+        <div className="lbl"><i aria-hidden><Icon name="arrow" size={16} /></i><span><b>Escenarios listos</b><small>Elige uno: se simula y se compara con hoy</small></span></div>
+        <div className="track" onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY }}>
+          {presets.map((p) => <button key={p.id} disabled={busy} title={`${p.description ?? p.name}. Ejecuta la simulación.`} aria-pressed={result?.id === p.id} onClick={() => runPreset(p)}><Icon name={presetIcon(p.interventions[0]?.type)} size={15} />{p.name}</button>)}
+        </div>
       </nav>}
 
       {/* Estado de la zona: siempre a la vista, antes y después de un cambio. */}

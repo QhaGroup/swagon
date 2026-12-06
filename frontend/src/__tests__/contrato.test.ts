@@ -73,7 +73,7 @@ describe.skipIf(!up)('informe del backend (contrato 0.5.0)', () => {
     expect(r.status).toBe(200); expect(r.headers.get('content-type')).toMatch(/pdf/)
     expect(r.headers.get('content-disposition')).toMatch(/filename="swagon-.+\.pdf"/)
     expect((await r.arrayBuffer()).byteLength).toBeGreaterThan(1000)
-  })
+  }, 90_000) // con SUMO real el PDF tarda varios segundos
   it('el informe del baseline no existe: 422', async () => {
     const [zone] = await get<{ baseline_scenario_id: string }[]>('/zones')
     expect((await fetch(`${BASE}/scenarios/${zone.baseline_scenario_id}/report?format=html`)).status).toBe(422)

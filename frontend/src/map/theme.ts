@@ -36,10 +36,11 @@ export function applyTheme(m: MlMap) {
   m.addLayer({ ...base, id: 'road', type: 'line', 'source-layer': 'transportation', filter: drivable as never, paint: { 'line-color': ['case', main, roadMain, road] as never, 'line-width': width(0) as never } }, labels)
   m.addLayer({ id: 'road-lanes', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', minzoom: 15.5, filter: main as never, paint: { 'line-color': '#dbe6ff', 'line-width': 1.2, 'line-opacity': 0.75, 'line-dasharray': [5, 6] } }, labels)
   m.addLayer({
-    id: 'buildings-3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14,
+    id: 'buildings-3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 13,
     paint: {
       'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 12], 0, '#2d3550', 40, '#38415f', 120, '#475070'],
-      'fill-extrusion-opacity': 0.88, 'fill-extrusion-vertical-gradient': true,
+      // Opaco: la transparencia obliga a mezclar cada píxel y cuesta ~10 fps en una GPU integrada. minzoom 13: las teselas lejanas (con el mapa inclinado) también traen edificios.
+      'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true,
       'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 12], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
     },
   })

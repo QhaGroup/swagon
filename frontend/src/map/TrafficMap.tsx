@@ -12,6 +12,8 @@ import { addContext, setContext, nearSensitive, type Nearby } from './context'
 import { addSignals, type Signal } from './junction'
 import { applyTheme, FOCUS } from './theme'
 import { stopMarker } from '../components/icons'
+import { warmTiles } from './warm'
+import { localTiles, routeTiles } from './tiles'
 
 const ACTION = '#1668ff'
 const EFFECT = { improved: '#22d39a', worsened: '#ff4d6a' }
@@ -48,6 +50,15 @@ function along(line: number[][], meters: number): [number, number] {
   return l[l.length - 1] as [number, number]
 }
 
+/** Límites de la vista: la zona simulada con ~2,5 km alrededor. Más allá no hay datos de la red y solo se descargarían teselas inútiles. */
+const zoneBounds = (data: MapResponse): [[number, number], [number, number]] => {
+  const [lon, lat] = zoneCenter(data)
+  const pts = data.features.flatMap((f) => f.properties.kind === 'edge' ? lineOf(f) : [f.geometry.coordinates as number[]])
+  const lons = [lon, ...pts.map((p) => p[0])], lats = [lat, ...pts.map((p) => p[1])]
+  const dLon = 2500 / 92900, dLat = 2500 / 111000
+  return [[Math.min(...lons) - dLon, Math.min(...lats) - dLat], [Math.max(...lons) + dLon, Math.max(...lats) + dLat]]
+}
+
 export function TrafficMap(props: Props) {
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<MlMap | null>(null)
@@ -59,16 +70,22 @@ export function TrafficMap(props: Props) {
   const signals = useRef<Signal[]>([])
 
   useEffect(() => {
-    const m = new MlMap({ container: el.current!, style: 'https://tiles.openfreemap.org/styles/positron', center: zoneCenter(latest.current.data), zoom: 15.4, pitch: 0, bearing: 0, pixelRatio: Math.min(Math.max(window.devicePixelRatio, 1), 1.5), canvasContextAttributes: { antialias: true }, attributionControl: false })
+    const m = new MlMap({ container: el.current!, style: 'https://tiles.openfreemap.org/styles/positron', center: zoneCenter(latest.current.data), zoom: 15.4, pitch: 0, bearing: 0, // Sin antialiasing por hardware (MSAA cuesta ~40 % de los cuadros en GPU integrada) y a 1,5× o más: igual de nítido, mucho más fluido.
+    pixelRatio: Math.min(Math.max(window.devicePixelRatio, 1.5), 2), maxTileCacheSize: 120, transformRequest: routeTiles, minZoom: 12, maxBounds: zoneBounds(latest.current.data), canvasContextAttributes: { antialias: false }, attributionControl: false })
     map.current = m
     if (import.meta.env.DEV) Object.assign(window, { __map: m })
     m.addControl(new NavigationControl({ visualizePitch: true }), 'bottom-right')
-    // 'idle' no llega con la animación de la ciudad repintando: se usa la carga inicial, con respaldo por tiempo.
-    const reveal = () => { performance.mark('mapa-visible'); setPainted(true); latest.current.onReady?.() }
-    // Se revela cuando llegaron las teselas del mapa base (areTilesLoaded no sirve: la animación de la ciudad lo mantiene en falso).
-    let poll = 0
-    m.once('load', () => { poll = window.setInterval(() => { if (m.isSourceLoaded('openmaptiles')) { clearInterval(poll); setTimeout(reveal, 300) } }, 150) })
-    const fallback = setTimeout(reveal, 6000)
+    // 'idle' y isSourceLoaded() no sirven con la ciudad animada: la cámara se mueve y siempre queda alguna tesela pendiente.
+    // Se revela en cuanto el mapa base tiene sus primeras teselas (medido: ~1,5 s con caché; antes esperaba ~6,5 s).
+    let revealed = false
+    const reveal = () => { if (revealed) return; revealed = true; performance.mark('mapa-visible'); setPainted(true); latest.current.onReady?.() }
+    const onTiles = (e: { sourceId?: string; isSourceLoaded?: boolean }) => { if (e.sourceId === 'openmaptiles' && e.isSourceLoaded) { m.off('sourcedata', onTiles); setTimeout(reveal, 150) } }
+    m.on('sourcedata', onTiles)
+    const fallback = setTimeout(reveal, 5000)
+    // Con el mapa ya visible, se calientan las teselas vecinas sin competir con la carga inicial.
+    const warm = new AbortController()
+    // Con teselas propias ya generadas no hace falta precalentar el servidor público.
+    const warmTimer = window.setTimeout(() => { localTiles().then((local) => { if (!local) return warmTiles(zoneCenter(latest.current.data), warm.signal) }).catch(() => undefined) }, 2500)
     // Solo gestos del usuario (no los vuelos de cámara del propio mapa): la tarjeta del asistente se aparta.
     for (const ev of ['dragstart', 'zoomstart', 'rotatestart', 'pitchstart'] as const) m.on(ev, (e: { originalEvent?: unknown }) => { if (e.originalEvent) latest.current.onUserMove?.() })
     m.on('load', () => {
@@ -105,15 +122,18 @@ export function TrafficMap(props: Props) {
       }
       setReady(true)
     })
-    return () => { clearTimeout(fallback); clearInterval(poll); m.remove(); map.current = null; setReady(false) }
+    return () => { clearTimeout(fallback); clearTimeout(warmTimer); warm.abort(); m.remove(); map.current = null; setReady(false) }
   }, [])
 
-  useEffect(() => {
-    if (ready) (map.current?.getSource('net') as GeoJSONSource | undefined)?.setData(toGeo(props))
-  }, [ready, props])
 
   // Vista de tráfico (color = congestión) o de buses (grosor = buses por hora).
   const { mode, layer, context, busFlow, edges, before, data, intervened, intro, labels, selected, effects, focus, aside, mentioned } = props
+
+  // Los datos de la red solo se reenvían cuando cambian de verdad: cada reenvío re-tesela las 700 calles y compite con el dibujo.
+  const dataKey = [selected, intervened.join(), mentioned.join(), Object.values(busFlow).join(), effects ? Object.entries(effects).join() : ''].join('|')
+  useEffect(() => {
+    if (ready) (map.current?.getSource('net') as GeoJSONSource | undefined)?.setData(toGeo(latest.current))
+  }, [ready, data, edges, dataKey])
 
   // Cámara: acercamiento a lo que se elige y, tras el análisis, a las calles afectadas.
   useEffect(() => {
