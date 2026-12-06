@@ -1,0 +1,18 @@
+{
+  "id": "demo",
+  "label": "Zona de ejemplo (mock)",
+  "center": { "lat": -33.3715, "lon": -70.6715 },
+  "bbox": [-70.6850, -33.3805, -70.6580, -33.3630],
+  "viewBbox": [-70.6850, -33.3805, -70.6580, -33.3630],
+  "calibrated": false,
+  "networks": [
+    { "id": "base", "label": "Red actual" },
+    { "id": "cortijo", "label": "Con acceso desde Vespucio Norte" }
+  ],
+  "demandProfiles": [
+    { "id": "punta_manana", "label": "Punta mañana (7:30–8:30)", "file": "demand.rou.xml", "scale": 1.0 },
+    { "id": "valle", "label": "Valle (11:00–12:00)", "file": "demand.rou.xml", "scale": 0.5 },
+    { "id": "punta_tarde", "label": "Punta tarde (18:00–19:00)", "file": "demand.rou.xml", "scale": 0.9 }
+  ],
+  "trafficLights": [{ "tlsId": "J42", "label": "Cruce de ejemplo" }]
+}

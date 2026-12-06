@@ -1,0 +1,19 @@
+{
+  "scenarioId": "actual",
+  "runtimeSec": 9.8,
+  "metrics": {
+    "averageDelay": 85.0,
+    "averageSpeed": 32.1,
+    "maxQueue": 22,
+    "completedTrips": 2540,
+    "pendingTrips": 60,
+    "teleports": 0,
+    "truncatedTrips": 0
+  },
+  "edges": [
+    { "edgeId": "123456#2", "name": "Av. El Cortijo", "flow": 1180, "speedKmh": 31.5, "maxQueue": 22, "level": "MEDIUM" },
+    { "edgeId": "98765#0", "name": "Autopista Vespucio Norte", "flow": 3900, "speedKmh": 74.0, "maxQueue": 4, "level": "LOW" },
+    { "edgeId": "55555#1", "name": "Av. El Cortijo", "flow": 760, "speedKmh": 36.0, "maxQueue": 9, "level": "LOW" },
+    { "edgeId": "777#0", "name": "Av. Las Torres", "flow": 420, "speedKmh": 38.0, "maxQueue": 6, "level": "LOW" }
+  ]
+}

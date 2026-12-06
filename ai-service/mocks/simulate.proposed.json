@@ -1,0 +1,19 @@
+{
+  "scenarioId": "cierre-cortijo",
+  "runtimeSec": 12.4,
+  "metrics": {
+    "averageDelay": 142.3,
+    "averageSpeed": 21.4,
+    "maxQueue": 38,
+    "completedTrips": 2410,
+    "pendingTrips": 190,
+    "teleports": 3,
+    "truncatedTrips": 0
+  },
+  "edges": [
+    { "edgeId": "123456#2", "name": "Av. El Cortijo", "flow": 0, "speedKmh": null, "maxQueue": 0, "level": "CLOSED" },
+    { "edgeId": "98765#0", "name": "Autopista Vespucio Norte", "flow": 4100, "speedKmh": 61.0, "maxQueue": 12, "level": "MEDIUM" },
+    { "edgeId": "55555#1", "name": "Av. El Cortijo", "flow": 820, "speedKmh": 12.1, "maxQueue": 38, "level": "HIGH" },
+    { "edgeId": "777#0", "name": "Av. Las Torres", "flow": 910, "speedKmh": 14.0, "maxQueue": 31, "level": "HIGH" }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "watch": ["server.js", "app.js", "config", "routes", "controllers", "services", "libs", "validators", "middlewares", "utils", "mocks"],
+  "ext": "js,json,geojson",
+  "ignore": ["runs/*", "tests/*", "node_modules/*"],
+  "legacyWatch": true
+}

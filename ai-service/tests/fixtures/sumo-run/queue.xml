@@ -1,0 +1,5 @@
+<queue-export>
+  <data timestep="500"><lanes><lane id="777#0_0" queueing_time="5" queueing_length="900"/></lanes></data>
+  <data timestep="1000"><lanes><lane id="777#0_0" queueing_time="5" queueing_length="60"/><lane id="777#0_1" queueing_time="5" queueing_length="90"/></lanes></data>
+  <data timestep="1010"><lanes><lane id="123456#2_0" queueing_time="5" queueing_length="30"/></lanes></data>
+</queue-export>
