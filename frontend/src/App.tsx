@@ -13,6 +13,7 @@ import { nearChange, socialImpact, type Service } from './map/social'
 import { Social } from './components/Social'
 import { MapView, layerName } from './components/MapView'
 import { Legend } from './components/Legend'
+import { usePersisted } from './usePersisted'
 import { Collapse, Select } from './components/Dropdown'
 import { ReportTab } from './components/ReportTab'
 import { Trips } from './components/Trips'
@@ -60,6 +61,8 @@ export default function App() {
   const [mode, setMode] = useState<MapMode>('traffic')
   const [layer, setLayer] = useState<Layer>('congestion')
   const [context, setContext] = useState<string[]>([])
+  const [deckOpen, setDeckOpen] = usePersisted('swagon.deck', true)
+  const [viewOpen, setViewOpen] = usePersisted('swagon.vista', true)
   const [services, setServices] = useState<Service[]>([])
   const [assistant, setAssistant] = useState<AssistantState | null>(null)
   const [aMin, setAMin] = useState(false)
@@ -291,8 +294,9 @@ export default function App() {
           {isMock ? <Select variant="bare" label="Periodo" value={schedule} disabled={busy} options={schedules.map(([v, l]) => ({ value: v, label: l }))} onChange={(v) => { setSchedule(v); setShown(null); setSelected(null); setType(null) }} /> : zone?.demand_profile.split(' (')[0]}
         </span>
         {isMock && <b className="badge">Datos ficticios</b>}
+        {presets.length > 0 && <button className="fold" aria-expanded={deckOpen} aria-label={deckOpen ? 'Plegar escenarios' : 'Mostrar escenarios'} title={deckOpen ? 'Plegar escenarios' : 'Mostrar escenarios'} onClick={() => setDeckOpen(!deckOpen)}>Escenarios<Icon name="chevron" size={13} /></button>}
       </header>
-      {presets.length > 0 && <nav className="scenarios" aria-label="Escenarios preparados">
+      {presets.length > 0 && deckOpen && <nav className="scenarios" aria-label="Escenarios preparados">
         <div className="lbl"><i aria-hidden><Icon name="arrow" size={16} /></i><span><b>Escenarios listos</b><small>Elige uno: se simula y se compara con hoy</small></span></div>
         <div className="track" onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY }}>
           {presets.map((p) => <button key={p.id} disabled={busy} title={`${p.description ?? p.name}. Ejecuta la simulación.`} aria-pressed={result?.id === p.id} onClick={() => runPreset(p)}><Icon name={presetIcon(p.interventions[0]?.type)} size={15} />{p.name}</button>)}
@@ -412,7 +416,7 @@ export default function App() {
         assistant={assistant} minimized={aMin} onMinimize={minimize} onOpenAssistant={() => setAMin(false)} onCloseAssistant={() => { setAssistant(null); setAMin(false) }} canTry={(id) => presets.some((p) => p.id === id)} onTry={tryScenario} nameOf={nameOf} onPickEdge={select}
         onReport={() => { if (result) setTab('informe') }} onSuggest={tone !== 'up' ? suggest : null} />
 
-      <Legend context={context}
+      <Legend open={viewOpen} onToggle={() => setViewOpen(!viewOpen)} context={context}
         controls={<>
           {result && !busy && mode === 'traffic' && <Segmented value={view} options={[['changes', 'Cambios'], ['baseline', 'Antes'], ['proposed', 'Después']]} onChange={setView} />}
           <MapView layer={layer} onLayer={setLayer} layerLocked={!!effects} mode={mode} onMode={setMode} hasBus={hasBus} context={context} onContext={setContext} />
