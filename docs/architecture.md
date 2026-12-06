@@ -105,7 +105,7 @@ flowchart TB
 | Módulo | Responsabilidad |
 |---|---|
 | `api/` | Routers FastAPI: validan la entrada con Pydantic y delegan en `services/` |
-| `services/scenarios.py` | Crear y listar escenarios, validar intervenciones contra la zona, generar el `summary` legible, crear los baselines |
+| `services/scenarios.py` | Crear y listar escenarios, validar intervenciones contra la zona, generar el `summary` legible, crear los baselines y los escenarios precargados (`scenarios.json`) |
 | `services/runs.py` | `RunService`: crear runs, ejecutarlos en background, guardar progreso, resultado o error, recuperar runs colgados al reiniciar |
 | `services/comparison.py` | Comparación baseline vs propuesto, `edge_impacts` e Impact Score |
 | `engine/` | Abstracción `SimulationEngine.run(spec, on_progress) -> SimulationOutput` |
@@ -156,7 +156,7 @@ flowchart LR
 |---|---|
 | OSM | API oficial de OSM (`/api/0.6/map`, rápida para zonas chicas); si falla, `osmGet.py` con mirrors de Overpass. El OSM crudo no se versiona |
 | Red | `netconvert` con semáforos estáticos, para que sus fases se puedan editar |
-| Demanda | `randomTrips.py` genera viajes sintéticos (por defecto ~4000 autos/h + 60 buses/h) con semilla fija, ponderados por número de pistas para cargar las avenidas. Ajustable con `--cars-per-hour` |
+| Demanda | `randomTrips.py` genera viajes sintéticos (~4000 autos/h + 60 buses/h). En `providencia-oriente` los autos se recalibran con los flujos de SECTRA (`scripts/calibrate_zone.py` + routeSampler, escala 0.6) |
 | Config | `osm.sumocfg` une red y demanda |
 | Validación | Corre un baseline y reporta duración real, vehículos completados y teleports |
 | Salida para la API | `app/data/zones/<id>/zone.json`, `map.json` (GeoJSON con edges y semáforos) y `traffic_lights.json` (fases + `controlled_edges`) |
@@ -193,9 +193,11 @@ flowchart LR
 | `co2_total` | `tripinfo.xml`: `emissions/CO2_abs` (con `--device.emissions.probability 1`) |
 | `edge_metrics` (por calle) | `edgeData`: velocidad, espera y vehículos. Congestión = `1 − velocidad / límite` |
 
-En la comparación, `edge_impacts` ignora calles con menos de 30 vehículos (ruido estadístico) y muestra como máximo las 20 más afectadas. El riesgo del Impact Score solo cuenta empeoramientos de ≥ 10 pts en calles no intervenidas.
+En la comparación, `edge_impacts` ignora calles con menos de 30 vehículos (ruido estadístico) y muestra como máximo las 20 más afectadas. El riesgo del Impact Score cuenta calles no intervenidas que empeoran ≥ 15 pts: bajo ≤ 2, medio ≤ 5, alto > 5 (o si los viajes pendientes suben > 15%).
 
-**Validez de la comparación:** la demanda es sintética, pero todos los escenarios de una zona usan **la misma demanda y la misma semilla**. La única diferencia entre baseline y propuesto es la intervención.
+**Validez de la comparación:** todos los escenarios de una zona usan **la misma demanda y las mismas semillas**; la única diferencia entre baseline y propuesto es la intervención.
+
+**Réplicas:** con la red cargada SUMO es caótico: un cambio de +1 s en un semáforo (sin efecto real) movía las métricas ±4% y "empeoraba" ~10 calles. Por eso cada simulación corre `APP_SIM_REPLICATIONS` (3) semillas en paralelo y se promedia; con 3 réplicas el ruido baja a ±1-2% y ≤ 2 calles sobre el umbral. Cada run tarda ~6-10 s. Los umbrales de riesgo se midieron contra ese ruido.
 
 ---
 

@@ -23,6 +23,7 @@ class ScenarioRow(SQLModel, table=True):
     name: str
     description: str | None = None
     is_baseline: bool = False
+    is_preset: bool = False
     baseline_scenario_id: str | None = None
     interventions: list[dict[str, Any]] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
     created_at: datetime = Field(default_factory=utcnow)
@@ -34,6 +35,7 @@ class RunRow(SQLModel, table=True):
     id: str = Field(primary_key=True)
     scenario_id: str = Field(foreign_key="scenarios.id", index=True)
     status: str = Field(index=True)
+    fingerprint: str | None = Field(default=None, index=True)
     progress: float = 0.0
     created_at: datetime = Field(default_factory=utcnow, index=True)
     started_at: datetime | None = None

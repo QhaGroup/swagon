@@ -185,6 +185,7 @@ class Scenario(BaseModel):
     name: str
     description: str | None = None
     is_baseline: bool
+    is_preset: bool = Field(default=False, description="Escenario precargado del guion de demo")
     baseline_scenario_id: str | None = None
     interventions: list[Intervention]
     latest_run: RunSummary | None = None

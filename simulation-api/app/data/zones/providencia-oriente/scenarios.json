@@ -1,0 +1,76 @@
+[
+  {
+    "slug": "mala-idea-cierre-lota",
+    "name": "Cerrar una pista en Lota",
+    "description": "Parece inofensivo cerrar una pista en una calle secundaria, pero el tráfico desviado congestiona las calles vecinas. Caso de la mala idea del guion de demo.",
+    "interventions": [
+      {
+        "type": "LANE_CLOSURE",
+        "params": {
+          "edge_id": "1020400548#0",
+          "lane_index": 0
+        }
+      }
+    ]
+  },
+  {
+    "slug": "alternativa-semaforo-andres-bello",
+    "name": "Más verde para Andrés Bello en Nueva de Lyon",
+    "description": "Más verde para Andrés Bello a costa de Nueva de Lyon: baja la espera y la fila máxima sin efectos secundarios relevantes. Alternativa recomendada.",
+    "interventions": [
+      {
+        "type": "TRAFFIC_LIGHT_TIMING",
+        "params": {
+          "tls_id": "GS_282395206",
+          "phase_durations": [
+            {
+              "index": 0,
+              "duration_s": 55.0
+            },
+            {
+              "index": 2,
+              "duration_s": 25.0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "slug": "trade-off-semaforo-lota-los-leones",
+    "name": "Prioridad a Lota en el cruce con Los Leones",
+    "description": "Dar prioridad a Lota sobre Los Leones casi no cambia el promedio de la zona, pero traslada la congestión a otras calles. Trade-off: mira el mapa, no solo el número.",
+    "interventions": [
+      {
+        "type": "TRAFFIC_LIGHT_TIMING",
+        "params": {
+          "tls_id": "GS_cluster_131518229_131518240",
+          "phase_durations": [
+            {
+              "index": 0,
+              "duration_s": 15.0
+            },
+            {
+              "index": 2,
+              "duration_s": 65.0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "slug": "pista-bus-andres-bello",
+    "name": "Pista exclusiva bus en Andrés Bello",
+    "description": "Pista exclusiva para buses en Andrés Bello: prioriza el transporte público sin empeorar de forma relevante el tráfico de autos.",
+    "interventions": [
+      {
+        "type": "BUS_LANE",
+        "params": {
+          "edge_id": "-442335106#2",
+          "lane_index": 0
+        }
+      }
+    ]
+  }
+]

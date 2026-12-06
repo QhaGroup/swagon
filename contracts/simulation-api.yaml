@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Digital Twin Movilidad - Simulation API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     API del backend de simulación (FastAPI + SUMO).
 
@@ -11,6 +11,11 @@ info:
     - Nuevas métricas: `avg_speed`, `max_queue_length`, `pending_trips`.
     - Comparación incluye `impact_score` y `edge_impacts` (efectos secundarios por calle).
     - Catálogo incluye `complexity`. Semáforos incluyen `controlled_edges`.
+
+    **Changelog 0.3.0** (aditivo, no rompe)
+    - `Scenario.is_preset`: escenarios del guion de demo, precargados y simulados al arrancar.
+      Listarlos: `GET /scenarios?zone_id=...` y filtrar `is_preset`.
+    - `EdgeMetrics.vehicles`.
 
     **Convenciones**
     - Base path: `/api/v1`
@@ -771,6 +776,7 @@ components:
         name: { type: string }
         description: { type: [string, "null"] }
         is_baseline: { type: boolean }
+        is_preset: { type: boolean, description: "Escenario precargado del guion de demo (id preset-{zone_id}-{slug}); ya viene simulado" }
         baseline_scenario_id:
           type: [string, "null"]
           description: "`baseline-{zone_id}` para escenarios propuestos, null para el baseline"

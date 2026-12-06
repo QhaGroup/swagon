@@ -59,6 +59,9 @@ class FakeEngine(SimulationEngine):
         self.zones = zones
         self.delay_s = delay_s
 
+    def fingerprint(self, zone_id: str) -> str:
+        return "fake-v2"
+
     def run(self, spec: SimulationSpec, on_progress: ProgressCallback) -> SimulationOutput:
         steps = 10
         for i in range(steps):
@@ -122,7 +125,7 @@ class FakeEngine(SimulationEngine):
             match iv:
                 case LaneClosureIntervention(params=p):
                     congestion[p.edge_id] += 0.25
-                    spill({p.edge_id}, 0.12, 2)  # tráfico desviado a calles vecinas
+                    spill({p.edge_id}, 0.18, 2)  # tráfico desviado a calles vecinas (≥ umbral de riesgo)
                 case BusLaneIntervention(params=p):
                     congestion[p.edge_id] += 0.10  # autos pierden una pista
                     spill({p.edge_id}, 0.05, 1)

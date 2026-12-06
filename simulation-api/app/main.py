@@ -11,7 +11,7 @@ from app.db import init_db, make_engine
 from app.engine import build_engine
 from app.errors import register_error_handlers
 from app.services.runs import RunService
-from app.services.scenarios import ensure_baselines
+from app.services.scenarios import ensure_baselines, ensure_presets
 from app.zone import ZoneRegistry
 
 logging.basicConfig(level=logging.INFO)
@@ -39,9 +39,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         with Session(db_engine) as session:
             ensure_baselines(session, zones)
+            preset_ids = ensure_presets(session, zones)
             if settings.run_baseline_on_startup:
-                for zone in zones.all():  # no-op si ya hay resultado cacheado
-                    run_service.start_run(session, zone.baseline_scenario_id)
+                # Baselines primero, luego presets: la demo arranca con todo calculado (no-op si hay caché válido).
+                for scenario_id in [z.baseline_scenario_id for z in zones.all()] + preset_ids:
+                    run_service.start_run(session, scenario_id)
 
         yield
         run_service.shutdown()

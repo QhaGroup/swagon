@@ -4,15 +4,22 @@
 - Intervenciones aplicadas en t=0 vía TraCI.
 - Avanza en bloques para reportar progreso y respetar el timeout.
 - Rerouting habilitado: los vehículos se desvían si una ruta empeora (efectos secundarios reales).
-- Misma semilla en todos los runs: baseline y propuesto son comparables.
+- Replicaciones: cada simulación corre N veces con semillas distintas (en paralelo) y se promedia.
+  Con la red saturada SUMO es caótico: un cambio de 1 s en un semáforo mueve las métricas ±4% y
+  "empeora" calles al azar. Promediar semillas separa el efecto real del ruido.
+- Mismas semillas en todos los runs: baseline y propuesto son comparables.
 
 Red de cada zona: <sumo_root>/<zone_id>/osm.sumocfg (generada por scripts/build_zone.py).
 """
 
+import hashlib
 import logging
 import shutil
+import subprocess
+import threading
 import time
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from uuid import uuid4
 
@@ -32,15 +39,20 @@ log = logging.getLogger(__name__)
 
 SEED = 42
 PROGRESS_CHUNKS = 20
+# traci.start elige un puerto libre y luego conecta: en paralelo dos hilos pueden tomar el mismo puerto.
+_START_LOCK = threading.Lock()
+START_ATTEMPTS = 3
 
 
 class SumoEngine(SimulationEngine):
-    def __init__(self, sumo_root: Path, timeout_s: float = 180, keep_outputs: bool = False):
+    def __init__(self, sumo_root: Path, timeout_s: float = 180, keep_outputs: bool = False, replications: int = 1):
         sumo_home()  # fija SUMO_HOME si viene del paquete pip
         self.sumo_root = Path(sumo_root)
         self.timeout_s = timeout_s
+        self.replications = max(1, replications)
         self.keep_outputs = keep_outputs  # True para depurar: deja los XML en sim-data/zones/<id>/runs/
         self._edge_speeds: dict[str, dict[str, float]] = {}
+        self._fp_cache: dict[str, tuple] = {}
 
     def config_path(self, zone_id: str) -> Path:
         return self.sumo_root / zone_id / "osm.sumocfg"
@@ -48,16 +60,57 @@ class SumoEngine(SimulationEngine):
     def has_zone(self, zone_id: str) -> bool:
         return self.config_path(zone_id).exists()
 
+    def fingerprint(self, zone_id: str) -> str:
+        """Hash de sumocfg + red + rutas: cambia si se regenera o recalibra la zona."""
+        cfg = self.config_path(zone_id)
+        if not cfg.exists():
+            return "sumo-missing"
+        root = ET.parse(cfg).getroot()
+        files = [cfg]
+        net = root.find("input/net-file")
+        if net is not None:
+            files.append(cfg.parent / net.get("value"))
+        routes = root.find("input/route-files")
+        if routes is not None:
+            files += [cfg.parent / r.strip() for r in routes.get("value").split(",") if r.strip()]
+        key = tuple((str(f), f.stat().st_mtime_ns, f.stat().st_size) for f in files if f.exists())
+        if self._fp_cache.get(zone_id, (None,))[0] != key:
+            h = hashlib.sha1(f"seed={SEED};reps={self.replications}".encode())
+            for f in files:
+                if f.exists():
+                    h.update(f.read_bytes())
+            self._fp_cache[zone_id] = (key, f"sumo-{h.hexdigest()[:12]}")
+        return self._fp_cache[zone_id][1]
+
     # ---------- Ejecución ----------
 
     def run(self, spec: SimulationSpec, on_progress: ProgressCallback) -> SimulationOutput:
+        n = self.replications
+        if n == 1:
+            return self._run_once(spec, SEED, on_progress)
+        progress = [0.0] * n
+        lock = threading.Lock()
+
+        def report(i: int, p: float) -> None:
+            with lock:  # las réplicas reportan desde hilos distintos; el callback no tiene por qué ser thread-safe
+                progress[i] = p
+                on_progress(sum(progress) / n)
+
+        with ThreadPoolExecutor(n) as pool:
+            futures = [
+                pool.submit(self._run_once, spec, SEED + i, lambda p, i=i: report(i, p)) for i in range(n)
+            ]
+            outputs = [f.result() for f in futures]  # si una réplica falla, falla el run
+        return _average(outputs)
+
+    def _run_once(self, spec: SimulationSpec, seed: int, on_progress: ProgressCallback) -> SimulationOutput:
         import traci
 
         cfg = self.config_path(spec.zone_id)
         if not cfg.exists():
             raise SimulationError(f"Zone {spec.zone_id} has no SUMO network ({cfg})")
 
-        run_dir = cfg.parent / "runs" / f"{spec.scenario_id}-{uuid4().hex[:6]}"
+        run_dir = cfg.parent / "runs" / f"{spec.scenario_id}-s{seed}-{uuid4().hex[:6]}"
         run_dir.mkdir(parents=True, exist_ok=True)
         out = {name: run_dir / f"{name}.xml" for name in ("tripinfo", "summary", "queue", "edges", "stats")}
         additional = run_dir / "additional.xml"
@@ -69,7 +122,7 @@ class SumoEngine(SimulationEngine):
         cmd = [
             binary("sumo"), "-c", str(cfg),
             "--begin", "0", "--end", str(spec.duration_s),
-            "--seed", str(SEED),
+            "--seed", str(seed),
             "--tripinfo-output", str(out["tripinfo"]),
             "--summary-output", str(out["summary"]),
             "--queue-output", str(out["queue"]),
@@ -87,11 +140,11 @@ class SumoEngine(SimulationEngine):
         label = f"run-{uuid4().hex[:8]}"
         started = time.monotonic()
         try:
-            self._simulate(traci, cmd, label, spec, on_progress, started)
+            self._simulate(traci, cmd, label, spec, on_progress, started, run_dir / "sumo.log")
             output = self._parse_outputs(spec.zone_id, cfg, out)
             log.info(
-                "SUMO run %s/%s done in %.1fs (teleports=%s)",
-                spec.zone_id, spec.scenario_id, time.monotonic() - started, _teleports(out["stats"]),
+                "SUMO run %s/%s seed=%s done in %.1fs (teleports=%s)",
+                spec.zone_id, spec.scenario_id, seed, time.monotonic() - started, _teleports(out["stats"]),
             )  # fmt: skip
             return output
         finally:
@@ -99,12 +152,8 @@ class SumoEngine(SimulationEngine):
                 shutil.rmtree(run_dir, ignore_errors=True)
 
     def _simulate(self, traci, cmd: list, label: str, spec: SimulationSpec, on_progress: ProgressCallback,
-                  started: float) -> None:  # fmt: skip
-        try:
-            traci.start(cmd, label=label)
-        except Exception as exc:
-            raise SimulationError(f"SUMO failed to start: {exc}") from exc
-        conn = traci.getConnection(label)
+                  started: float, log_file: Path) -> None:  # fmt: skip
+        conn, proc = _start(traci, cmd, label, log_file)
         closed = False
         try:
             _apply_interventions(conn, spec.interventions)
@@ -124,6 +173,12 @@ class SumoEngine(SimulationEngine):
                     conn.close()  # espera a que SUMO escriba los outputs
                 except Exception:
                     log.exception("Error closing SUMO connection %s", label)
+            if proc.poll() is None:
+                try:
+                    proc.wait(timeout=30)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
 
     # ---------- Outputs -> métricas ----------
 
@@ -203,6 +258,45 @@ class SumoEngine(SimulationEngine):
         return self._edge_speeds[zone_id]
 
 
+def _start(traci, cmd: list, label: str, log_file: Path):
+    """Lanza SUMO y conecta TraCI. Devuelve (conexión, proceso).
+
+    Lanzamos el proceso nosotros (en vez de traci.start) y guardamos la referencia hasta el final:
+    con traci.start, en el segundo lote de runs paralelos SUMO aparecía "terminado" antes de conectar.
+    """
+    from sumolib.miscutils import getFreeSocketPort
+
+    last: Exception | None = None
+    for attempt in range(START_ATTEMPTS):
+        lbl = label if attempt == 0 else f"{label}-r{attempt}"
+        with _START_LOCK:  # elegir puerto + lanzar + conectar, sin que otro hilo tome el mismo puerto
+            port = getFreeSocketPort()
+            with open(log_file, "a") as out:
+                # close_fds=False => Python usa posix_spawn en vez de fork: en macOS hacer fork de un proceso
+                # con hilos y librerías nativas cargadas (PROJ vía sumolib) hacía que el hijo muriera (SIGSEGV)
+                proc = subprocess.Popen(
+                    [*cmd, "--remote-port", str(port)], stdout=out, stderr=subprocess.STDOUT, close_fds=False
+                )
+            try:
+                return traci.connect(port, numRetries=30, proc=proc, label=lbl), proc
+            except Exception as exc:  # FatalTraCIError / TraCIException
+                last = exc
+                if proc.poll() is None:
+                    proc.kill()
+                proc.wait()
+                log.warning("SUMO exit code %s", proc.returncode)
+        log.warning("SUMO start failed (attempt %d/%d): %s %s", attempt + 1, START_ATTEMPTS, exc_tail(log_file), last)
+        time.sleep(0.5)
+    raise SimulationError(f"SUMO failed to start: {last} {exc_tail(log_file)}") from last
+
+
+def exc_tail(log_file: Path, n: int = 300) -> str:
+    try:
+        return log_file.read_text()[-n:].strip()
+    except OSError:
+        return ""
+
+
 def _apply_interventions(conn, interventions: list[Intervention]) -> None:
     for iv in interventions:
         match iv:
@@ -221,6 +315,31 @@ def _apply_interventions(conn, interventions: list[Intervention]) -> None:
                     phase = logic.phases[ph.index]
                     phase.duration = phase.minDur = phase.maxDur = ph.duration_s
                 conn.trafficlight.setProgramLogic(p.tls_id, logic)
+
+
+def _average(outputs: list[SimulationOutput]) -> SimulationOutput:
+    """Promedio de las réplicas: métricas globales y por calle (calles ausentes en una réplica cuentan como vacías)."""
+    n = len(outputs)
+    metrics = [
+        build_metric(m.key, sum(o.metrics[i].value for o in outputs) / n) for i, m in enumerate(outputs[0].metrics)
+    ]
+    acc: dict[str, list[EdgeMetrics]] = {}
+    for o in outputs:
+        for e in o.edge_metrics:
+            acc.setdefault(e.edge_id, []).append(e)
+    edges = []
+    for edge_id, items in acc.items():
+        k = len(items)
+        edges.append(
+            EdgeMetrics(
+                edge_id=edge_id,
+                mean_speed_kmh=round(sum(e.mean_speed_kmh for e in items) / k, 1),
+                waiting_time_s=round(sum(e.waiting_time_s for e in items) / k, 1),
+                congestion=round(sum(e.congestion for e in items) / k, 2),
+                vehicles=round(sum(e.vehicles for e in items) / n),
+            )
+        )
+    return SimulationOutput(metrics=metrics, edge_metrics=edges)
 
 
 def _teleports(stats_file: Path) -> str:

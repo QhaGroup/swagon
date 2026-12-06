@@ -1,0 +1,20 @@
+[
+  {
+    "slug": "cierre-alameda",
+    "name": "Cierre de pista en Alameda",
+    "description": "Obras cierran la pista derecha de la Alameda oriente",
+    "interventions": [{"type": "LANE_CLOSURE", "params": {"edge_id": "alameda_e1", "lane_index": 0}}]
+  },
+  {
+    "slug": "semaforo-estado",
+    "name": "Más verde para Alameda en Estado",
+    "interventions": [
+      {"type": "TRAFFIC_LIGHT_TIMING", "params": {"tls_id": "tls_alameda_estado", "phase_durations": [{"index": 0, "duration_s": 60}]}}
+    ]
+  },
+  {
+    "slug": "roto",
+    "name": "Preset inválido (debe ignorarse)",
+    "interventions": [{"type": "LANE_CLOSURE", "params": {"edge_id": "no_existe", "lane_index": 0}}]
+  }
+]

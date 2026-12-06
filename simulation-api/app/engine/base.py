@@ -32,6 +32,13 @@ class SimulationError(Exception):
 
 
 class SimulationEngine(ABC):
+    def fingerprint(self, zone_id: str) -> str:
+        """Identifica los datos de entrada de una zona (red + demanda + motor).
+
+        Si cambia, los resultados cacheados de esa zona dejan de ser válidos.
+        """
+        return type(self).__name__
+
     @abstractmethod
     def run(self, spec: SimulationSpec, on_progress: ProgressCallback) -> SimulationOutput:
         """Ejecuta la simulación (bloqueante). Llamar on_progress(0..1) durante la ejecución.
