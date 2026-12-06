@@ -1,0 +1,34 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": { "type": "LineString", "coordinates": [[-70.6722, -33.3805], [-70.6718, -33.3760], [-70.6715, -33.3715]] },
+      "properties": { "edgeId": "123456#2", "name": "Av. El Cortijo", "lanes": 3, "speedKmh": 60,
+                      "laneIds": ["123456#2_0", "123456#2_1", "123456#2_2"] }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "LineString", "coordinates": [[-70.6850, -33.3712], [-70.6715, -33.3715], [-70.6580, -33.3720]] },
+      "properties": { "edgeId": "98765#0", "name": "Autopista Vespucio Norte", "lanes": 3, "speedKmh": 100,
+                      "laneIds": ["98765#0_0", "98765#0_1", "98765#0_2"] }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "LineString", "coordinates": [[-70.6715, -33.3715], [-70.6700, -33.3670], [-70.6690, -33.3630]] },
+      "properties": { "edgeId": "55555#1", "name": "Av. El Cortijo", "lanes": 2, "speedKmh": 50,
+                      "laneIds": ["55555#1_0", "55555#1_1"] }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "LineString", "coordinates": [[-70.6800, -33.3800], [-70.6795, -33.3740], [-70.6790, -33.3680]] },
+      "properties": { "edgeId": "777#0", "name": "Av. Las Torres", "lanes": 2, "speedKmh": 50,
+                      "laneIds": ["777#0_0", "777#0_1"] }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-70.6716, -33.3716] },
+      "properties": { "tlsId": "J42" }
+    }
+  ]
+}
