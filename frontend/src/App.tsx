@@ -301,7 +301,7 @@ export default function App() {
       <Pitch />
       <button type="button" className="scroll-cue" onClick={(e) => e.currentTarget.closest('.welcome')?.querySelector('.landing')?.scrollIntoView({ behavior: 'smooth' })}>Conoce Swagon<Icon name="chevron" /></button>
       </section>
-      <Landing onStart={() => zones.length > 1 ? document.querySelector('.welcome')?.scrollTo({ top: 0, behavior: 'smooth' }) : setIntro(false)} />
+      <Landing onStart={() => setIntro(false)} />
     </motion.div>}</AnimatePresence>
     {!intro && <>
       <div className="hud">
