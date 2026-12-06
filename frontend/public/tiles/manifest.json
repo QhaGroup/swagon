@@ -1,0 +1,13 @@
+{
+ "version": "20261122_124456_pt",
+ "bbox": [
+  -70.6418,
+  -33.4502,
+  -70.5667,
+  -33.3911
+ ],
+ "minzoom": 12,
+ "maxzoom": 14,
+ "tiles": 33,
+ "source": "OpenFreeMap / OpenMapTiles, datos de OpenStreetMap (ODbL)"
+}
