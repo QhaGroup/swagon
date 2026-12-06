@@ -51,3 +51,31 @@ describe.skipIf(!up)('contrato con simulation-api', () => {
     expect(out[0]?.metres).toBeLessThan(1)
   })
 })
+
+describe.skipIf(!up)('informe del backend (contrato 0.5.0)', () => {
+  const finished = async () => {
+    const all = await get<{ id: string; is_preset?: boolean; baseline?: boolean }[]>('/scenarios')
+    const s = all.find((x) => x.is_preset)!
+    let run = await (await fetch(`${BASE}/scenarios/${s.id}/runs`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).json() as { id: string; status: string }
+    for (let i = 0; i < 80 && run.status !== 'DONE'; i++) { await new Promise((r) => setTimeout(r, 500)); run = await get(`/runs/${run.id}`) }
+    return s.id
+  }
+  it('entrega HTML autocontenido', async () => {
+    const id = await finished()
+    const r = await fetch(`${BASE}/scenarios/${id}/report?format=html`)
+    expect(r.status).toBe(200); expect(r.headers.get('content-type')).toMatch(/text\/html/)
+    expect((await r.text()).length).toBeGreaterThan(1000)
+  })
+  it('entrega PDF con nombre de archivo, o 501 PDF_UNAVAILABLE si el servidor no puede', async () => {
+    const id = await finished()
+    const r = await fetch(`${BASE}/scenarios/${id}/report?format=pdf`)
+    if (r.status === 501) { expect((await r.json()).error.code).toBe('PDF_UNAVAILABLE'); return }
+    expect(r.status).toBe(200); expect(r.headers.get('content-type')).toMatch(/pdf/)
+    expect(r.headers.get('content-disposition')).toMatch(/filename="swagon-.+\.pdf"/)
+    expect((await r.arrayBuffer()).byteLength).toBeGreaterThan(1000)
+  })
+  it('el informe del baseline no existe: 422', async () => {
+    const [zone] = await get<{ baseline_scenario_id: string }[]>('/zones')
+    expect((await fetch(`${BASE}/scenarios/${zone.baseline_scenario_id}/report?format=html`)).status).toBe(422)
+  })
+})

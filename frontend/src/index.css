@@ -904,3 +904,12 @@ body:has(.report) .ctx{visibility:hidden}
 /* Escenarios: desplazamiento lateral sin barra visible (rueda, trackpad o arrastre táctil) y bordes que se difuminan */
 .scenarios{scrollbar-width:none;-ms-overflow-style:none;padding-bottom:0;overscroll-behavior-x:contain;mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
 .scenarios::-webkit-scrollbar{display:none;width:0;height:0}
+
+/* Informe de la evaluación: botón con menú hacia arriba */
+.report-btn{position:relative;display:flex}.report-btn>button{flex:1}
+.report-btn .menu{position:absolute;right:0;bottom:calc(100% + 10px);z-index:6;width:250px;display:flex;flex-direction:column;gap:2px;padding:8px;border:1px solid rgba(255,255,255,.14);border-radius:16px;background:rgba(14,14,16,.97);backdrop-filter:blur(18px);box-shadow:0 24px 44px -16px rgba(0,0,0,.75)}
+.report-btn .menu button{display:flex;align-items:center;justify-content:flex-start;gap:12px;min-height:50px;padding:0 12px;border:0;border-radius:10px;background:none;color:#ededf1;font-size:13px;font-weight:600;text-align:left}
+.report-btn .menu button:hover:not(:disabled){background:rgba(255,255,255,.08)}
+.report-btn .menu button span{display:flex;flex-direction:column;gap:2px}.report-btn .menu small{font-size:11px;font-weight:400;color:#a8a8b3}
+.report-btn .menu svg{flex:none;color:#8ab4ff;rotate:90deg}
+.report-note{position:absolute;right:0;bottom:calc(100% + 8px);width:250px;margin:0;padding:9px 12px;border:1px solid rgba(255,196,92,.4);border-radius:12px;background:rgba(14,14,16,.97);font-size:12px;line-height:1.4;color:#ffd08a}

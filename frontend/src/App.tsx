@@ -11,6 +11,8 @@ import { display, num } from './format'
 import { layerOptions, legendOf, type Layer } from './layers'
 import { groups, type Nearby } from './map/context'
 import { Surroundings } from './components/Surroundings'
+import { ReportButton } from './components/ReportButton'
+import { deliverReport } from './report'
 
 const presetIcon = (type?: string): IconName => type === 'BUS_LANE' ? 'bus' : type === 'TRAFFIC_LIGHT_TIMING' ? 'traffic' : 'road'
 import { caveats, conclusion } from './conclusion'
@@ -319,7 +321,7 @@ export default function App() {
         </div>
         {result && !busy && <div className="foot">
           <Segmented value={view} options={[['changes', 'Qué cambia'], ['baseline', 'Antes'], ['proposed', 'Después']]} onChange={setView} />
-          <div className="actions"><button className="secondary" onClick={adjust}>Ajustar</button><button className="secondary" onClick={restart}>Nueva</button><button className="primary" onClick={() => setReport(true)}>Informe</button></div>
+          <div className="actions"><button className="secondary" onClick={adjust}>Ajustar</button><button className="secondary" onClick={restart}>Nueva</button><ReportButton scenarioId={result.id} onLocal={() => setReport(true)} /></div>
         </div>}
         </div>
       </aside>
@@ -361,7 +363,7 @@ export default function App() {
 
       <CommandBar examples={!editing && !result && !presets.length ? examplesFor(data) : []} busy={busy} error={askError || (understood && !busy && !result ? error : '')} understood={busy || !result ? understood : null}
         conclusion={null} onAsk={ask} onType={() => setAskError('')} onClose={() => { setUnderstood(null); setAskError('') }}
-        onReport={() => setReport(true)} onSuggest={tone !== 'up' ? suggest : null} />
+        onReport={() => { if (isMock || !result) setReport(true); else deliverReport(result.id, 'html').catch((e) => setAskError(e instanceof Error ? e.message : 'No se pudo abrir el informe.')) }} onSuggest={tone !== 'up' ? suggest : null} />
 
       <div className="legend">{mode === 'bus' ? <span>Grosor = buses por hora · GTFS DTPM</span> : effects ? <><span><i style={{ background: '#22d39a' }} />Mejora</span><span><i style={{ background: '#ff4d6a' }} />Empeora</span><span><i style={{ background: '#8fa3cf' }} />Sin cambio relevante</span></> : (legendOf(layer) ?? levels.map((l) => ({ label: l.label, color: l.color }))).map((l) => <span key={l.label}><i style={{ background: l.color }} />{l.label}</span>)}
         {context.map((id) => { const g = groups.find((x) => x.id === id)!; return <span key={id}><i style={{ background: g.color }} />{g.short}</span> })}</div>
