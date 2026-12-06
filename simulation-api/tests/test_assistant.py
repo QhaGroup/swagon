@@ -141,3 +141,17 @@ def test_fallback_answers_are_not_cached(client, monkeypatch):
     monkeypatch.setattr(service, "call_ai_service", lambda *a: dict(AI_OK))
     body = ask(client, scenario_id=PRESET_A).json()
     assert body["source"] == "llm" and body["cached"] is False
+
+
+def test_ai_declines_question_is_llm_answer_not_fallback(client, with_ai, monkeypatch):
+    wait_presets(client)
+
+    def declined(*a):
+        raise service.AiDeclined("Los semáforos no se pueden apagar en este catálogo")
+
+    monkeypatch.setattr(service, "call_ai_service", declined)
+    body = {"question": "apaga el semáforo", "zone_id": ZONE}
+    res = client.post(f"{API}/assistant/ask", json=body).json()
+    assert res["source"] == "llm" and res["cached"] is False
+    assert res["answer"].startswith("Los semáforos no se pueden apagar")
+    assert "elígelo en el mapa" in res["answer"]

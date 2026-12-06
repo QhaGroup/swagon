@@ -25,7 +25,9 @@ frontend ──► simulation-api ──► SUMO
 ## Levantar
 
 ```bash
-docker compose up --build          # simulation-api con SUMO real en http://localhost:8000 (~1 min el primer build, imagen ~2 GB)
+cp ai-service/.env.example ai-service/.env   # poner OPENAI_API_KEY (nunca se sube a git)
+docker compose up --build          # simulation-api (:8000) + ai-service (:5002), conectados
+# solo simulation-api, sin IA (fallback determinista): AI_SERVICE_URL= docker compose up --build simulation-api
 INSTALL_SUMO=false docker compose up --build   # alternativa liviana: solo engine fake
 ```
 

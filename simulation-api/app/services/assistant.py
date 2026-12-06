@@ -8,6 +8,7 @@ import hashlib
 import json
 import logging
 import re
+import urllib.error
 import urllib.request
 
 from sqlmodel import Session, select
@@ -32,6 +33,10 @@ log = logging.getLogger(__name__)
 MAX_AFFECTED_EDGES = 5
 
 
+class AiDeclined(Exception):
+    """La IA respondió, pero la pregunta no se puede llevar a una intervención del catálogo (HTTP 422)."""
+
+
 def ask(session: Session, zones: ZoneRegistry, settings: Settings, req: AssistantQuestion) -> AssistantAnswer:
     zone = zones.get(req.zone_id)
     if req.selected_edge_id is not None and req.selected_edge_id not in zone.edges:
@@ -53,6 +58,15 @@ def ask(session: Session, zones: ZoneRegistry, settings: Settings, req: Assistan
             session.add(AssistantAnswerRow(key=key, answer=ai.model_dump(mode="json")))
             session.commit()
             return _finish(ai, "llm", False, zone)
+        except AiDeclined as exc:
+            # No es una caída: la IA entendió y explica por qué no puede evaluarlo. No se cachea.
+            session.rollback()
+            answer = (
+                f"{str(exc).rstrip('.')}. Puedo evaluar cierres de pista, pistas exclusivas bus y límites de "
+                "velocidad; para cambiar un semáforo, elígelo en el mapa."
+            )
+            rec = _best_preset(session, zones, zone, exclude_id=None, current_score=None)
+            return _finish(AiAnswer(answer=answer, recommendation=rec), "llm", False, zone)
         except Exception as exc:  # timeout, red, 5xx, JSON o payload inválido: la demo no debe colgarse
             log.warning("Servicio de IA no disponible, uso fallback: %s", exc)
             session.rollback()
@@ -67,8 +81,17 @@ def call_ai_service(base_url: str, timeout_s: float, payload: dict) -> dict:
         headers={"Content-Type": "application/json"},
         method="POST",
     )
-    with urllib.request.urlopen(http_req, timeout=timeout_s) as res:
-        return json.loads(res.read())
+    try:
+        with urllib.request.urlopen(http_req, timeout=timeout_s) as res:
+            return json.loads(res.read())
+    except urllib.error.HTTPError as exc:
+        if exc.code == 422:  # formato de ai-service: {"error": "CODIGO", "message": "..."}
+            try:
+                message = json.loads(exc.read()).get("message")
+            except (ValueError, AttributeError):
+                message = None
+            raise AiDeclined(message or "No pude traducir la pregunta a una intervención") from exc
+        raise
 
 
 def _finish(ai: AiAnswer, source: str, cached: bool, zone: Zone) -> AssistantAnswer:
@@ -95,7 +118,7 @@ def fallback_answer(session: Session, zones: ZoneRegistry, zone: Zone, req: Assi
         rec = _best_preset(session, zones, zone, exclude_id=None, current_score=None)
         return AiAnswer(
             answer=(
-                "El asistente de IA no está conectado, pero puedo explicarte una medida simulada: "
+                "No obtuve respuesta del asistente de IA, pero puedo explicarte una medida simulada: "
                 "selecciona una en el mapa o elige un escenario precargado y te resumo su impacto."
             ),
             recommendation=rec,

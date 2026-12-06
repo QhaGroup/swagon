@@ -9,6 +9,7 @@ import CompareService from './compare/compare.service.js';
 import AgentService from './agent/agent.service.js';
 import ExplainService from './explain/explain.service.js';
 import HealthService from './health/health.service.js';
+import AskService from './ask/ask.service.js';
 
 const catalogService = new CatalogService();
 const simulationService = new SimulationService();
@@ -17,5 +18,6 @@ const agentService = new AgentService({ simulationService, compareService, catal
 const explainService = new ExplainService({ simulationService, compareService });
 simulationService.explainer = explainService; // POST /simulate devuelve también la explicación en palabras
 const healthService = new HealthService({ simulationService });
+const askService = new AskService();
 
-export { networkService, catalogService, simulationService, compareService, agentService, explainService, healthService };
+export { networkService, catalogService, simulationService, compareService, agentService, explainService, healthService, askService };

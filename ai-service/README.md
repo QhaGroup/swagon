@@ -54,6 +54,26 @@ Para cambiarla:
 docker compose build --build-arg SUMO_VERSION=v1_XX_0
 ```
 
+## Integración con simulation-api: `POST /ask`
+
+simulation-api (backend FastAPI, **fuente de verdad** de simulaciones, comparación e Impact Score) llama a este endpoint desde `POST /api/v1/assistant/ask`. Aquí **no se simula**: se leen los números de simulation-api y la IA solo interpreta y redacta.
+
+```json
+// Recibe
+{ "question": "¿Qué pasa si bajo a 30 km/h esta calle?", "zone_id": "providencia-oriente", "selected_edge_id": "23350525#0", "scenario_id": null }
+// Responde
+{ "answer": "...", "scenario_id": "scn_f768bee2", "recommendation": { "text": "...", "scenario_id": "preset-..." }, "affected_edges": ["..."], "assumptions": [] }
+```
+
+- **Con `scenario_id`:** lee `GET /scenarios/{id}/comparison` y explica (Impact Score, efectos secundarios, análisis viaje a viaje).
+- **Sin `scenario_id`:** traduce la pregunta a una intervención del catálogo de simulation-api (`LANE_CLOSURE`, `BUS_LANE`, `SPEED_LIMIT`), crea el escenario allá, espera el run (~15–30 s) y lo explica.
+- **Recomendación:** solo un escenario precargado de la zona con mejor score que el actual (se valida; IDs inventados se descartan).
+- **Supuestos:** vacíos; los pone simulation-api (lista oficial de la zona).
+- **Errores:** `422 QUESTION_NOT_SUPPORTED` (fuera del catálogo; simulation-api muestra el motivo), `503 AGENT_NOT_CONFIGURED` (sin `OPENAI_API_KEY`; simulation-api usa su resumen determinista).
+- Variable: `SIMULATION_API_URL` (en el compose de la raíz: `http://simulation-api:8000/api/v1`).
+
+Levantar todo junto desde la raíz del monorepo: `docker compose up --build` (necesita `ai-service/.env` con `OPENAI_API_KEY`).
+
 ## Endpoints
 
 | Método | Ruta | Qué hace |
