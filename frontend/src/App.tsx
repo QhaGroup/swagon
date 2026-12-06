@@ -14,6 +14,7 @@ import { Social } from './components/Social'
 import { MapView, layerName } from './components/MapView'
 import { Legend } from './components/Legend'
 import { usePersisted } from './usePersisted'
+import { useUiScale } from './useUiScale'
 import { Collapse, Select } from './components/Dropdown'
 import { ReportTab } from './components/ReportTab'
 import { Trips } from './components/Trips'
@@ -61,6 +62,7 @@ export default function App() {
   const [mode, setMode] = useState<MapMode>('traffic')
   const [layer, setLayer] = useState<Layer>('congestion')
   const [context, setContext] = useState<string[]>([])
+  useUiScale()
   const [deckOpen, setDeckOpen] = usePersisted('swagon.deck', true)
   const [viewOpen, setViewOpen] = usePersisted('swagon.vista', true)
   const [services, setServices] = useState<Service[]>([])
@@ -285,6 +287,7 @@ export default function App() {
       <Pitch />
     </motion.div>}</AnimatePresence>
     {!intro && <>
+      <div className="hud">
       {/* Arriba a la izquierda, una sola pieza: dónde estoy (zona y periodo) y qué puedo probar (escenarios). */}
       <div className="deck">
       <header className="topbar">
@@ -408,9 +411,6 @@ export default function App() {
         </div>
       </motion.aside>}</AnimatePresence>
 
-      <AnimatePresence>{report && result && <Report zone={data.zone.name} period={isMock ? schedules.find(([v]) => v === result.period)![1] : 'Punta mañana'} title={result.title} conclusion={conclusion(impacts)} comparison={result.comparison}
-        note={isMock ? 'Cifras ficticias de demostración.' : `Cifras del backend de simulación (puede ser un motor simulado). Demanda: ${zone?.demand_profile}. ${sectra} ${warnings.join(' ')}`} onClose={() => setReport(false)} />}</AnimatePresence>
-
       <CommandBar examples={!editing && !result && !presets.length ? examplesFor(data) : []} busy={busy} error={askError || (understood && !busy && !result ? error : '')} understood={busy || !result ? understood : null}
         conclusion={null} onAsk={ask} onType={() => setAskError('')} onClose={() => { setUnderstood(null); setAskError('') }}
         assistant={assistant} minimized={aMin} onMinimize={minimize} onOpenAssistant={() => setAMin(false)} onCloseAssistant={() => { setAssistant(null); setAMin(false) }} canTry={(id) => presets.some((p) => p.id === id)} onTry={tryScenario} nameOf={nameOf} onPickEdge={select}
@@ -425,6 +425,9 @@ export default function App() {
         scale={mode === 'traffic' && !effects && (layer === 'congestion' || layer === 'lanes')}
         note={mode === 'bus' ? 'El grosor de la calle es proporcional a los buses por hora (GTFS DTPM, programado).' : undefined}
         items={effects ? [{ label: 'Mejora', color: '#22d39a' }, { label: 'Empeora', color: '#ff4d6a' }, { label: 'Sin cambio relevante', color: '#8fa3cf' }] : legendOf(layer) ?? levels.map((l) => ({ label: l.label, color: l.color }))} />
+      </div>
+      <AnimatePresence>{report && result && <Report zone={data.zone.name} period={isMock ? schedules.find(([v]) => v === result.period)![1] : 'Punta mañana'} title={result.title} conclusion={conclusion(impacts)} comparison={result.comparison}
+        note={isMock ? 'Cifras ficticias de demostración.' : `Cifras del backend de simulación (puede ser un motor simulado). Demanda: ${zone?.demand_profile}. ${sectra} ${warnings.join(' ')}`} onClose={() => setReport(false)} />}</AnimatePresence>
     </>}
   </main></MotionConfig>
 }
