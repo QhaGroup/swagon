@@ -1,0 +1,53 @@
+[
+  {
+    "slug": "mala-idea-avenida-americo-vespucio-sur",
+    "name": "Cerrar una pista en Avenida Américo Vespucio Sur",
+    "description": "Parece una medida acotada, pero el tráfico desviado congestiona calles vecinas (empeora calles no intervenidas). Caso de la mala idea del guion de demo.",
+    "interventions": [
+      {
+        "type": "LANE_CLOSURE",
+        "params": {
+          "edge_id": "96183615#5",
+          "lane_index": 0
+        }
+      }
+    ]
+  },
+  {
+    "slug": "alternativa-martin-de-zamora-avenida-americo-vespucio-sur",
+    "name": "Más verde para Martín de Zamora en el cruce con Avenida Américo Vespucio Sur",
+    "description": "Ajuste de semáforo con el mejor resultado de la búsqueda (empeora calles no intervenidas). Alternativa a evaluar.",
+    "interventions": [
+      {
+        "type": "TRAFFIC_LIGHT_TIMING",
+        "params": {
+          "tls_id": "GS_240289279",
+          "phase_durations": [
+            {
+              "index": 0,
+              "duration_s": 27.0
+            },
+            {
+              "index": 2,
+              "duration_s": 57.0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "slug": "pista-bus-avenida-americo-vespucio-sur",
+    "name": "Pista exclusiva bus en Avenida Américo Vespucio Sur",
+    "description": "Pista exclusiva bus. Con la demanda SECTRA hay pocos buses para mostrar beneficio.",
+    "interventions": [
+      {
+        "type": "BUS_LANE",
+        "params": {
+          "edge_id": "96183615#3",
+          "lane_index": 0
+        }
+      }
+    ]
+  }
+]

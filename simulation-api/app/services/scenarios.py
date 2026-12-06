@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from sqlmodel import Session, col, select
 
 from app.errors import ApiError, not_found, validation_error
-from app.models import RunRow, ScenarioRow, new_id
+from app.models import AssistantAnswerRow, JobRow, RunRow, ScenarioRow, new_id
 from app.schemas import (
     BusLaneIntervention,
     CreateScenarioRequest,
@@ -90,8 +90,38 @@ def ensure_presets(session: Session, zones: ZoneRegistry) -> list[str]:
             row.name, row.description, row.is_preset = req.name, req.description, True
             session.add(row)
             ids.append(sid)
+    _retire_stale_presets(session, set(ids), {z.id for z in zones.all()})
     session.commit()
     return ids
+
+
+def _retire_stale_presets(session: Session, current: set[str], zone_ids: set[str]) -> None:
+    """Borra los presets que ya no están en el scenarios.json de su zona (p. ej. tras regenerarlos).
+
+    Se borran con sus runs y trabajos en cola. Si alguno de sus runs está corriendo, el preset se deja para el
+    próximo arranque. Si se borra alguno se vacía el caché del asistente.
+    """
+    retired = False
+    stale = session.exec(
+        select(ScenarioRow).where(ScenarioRow.is_preset == True, col(ScenarioRow.zone_id).in_(zone_ids))  # noqa: E712
+    ).all()
+    for row in stale:
+        if row.id in current:
+            continue
+        runs = session.exec(select(RunRow).where(RunRow.scenario_id == row.id)).all()
+        if any(r.status == "RUNNING" for r in runs):
+            continue
+        for run in runs:
+            for job in session.exec(select(JobRow).where(JobRow.kind == "run", JobRow.ref_id == run.id)).all():
+                session.delete(job)
+            session.delete(run)
+        session.flush()
+        session.delete(row)
+        retired = True
+        log.info("Preset %s ya no está en scenarios.json: se borra", row.id)
+    if retired:  # las respuestas en caché pueden recomendar un preset borrado
+        for answer in session.exec(select(AssistantAnswerRow)).all():
+            session.delete(answer)
 
 
 def _without_summary(interventions: list[dict]) -> list[dict]:
@@ -144,9 +174,12 @@ def list_scenarios(session: Session, zone_id: str | None = None) -> list[Scenari
 
 
 def create_scenario(session: Session, zones: ZoneRegistry, req: CreateScenarioRequest) -> Scenario:
-    if req.zone_id not in zones.zones:
-        raise validation_error("Invalid zone", [{"field": "zone_id", "message": f"Zone {req.zone_id} does not exist"}])
-    zone = zones.get(req.zone_id)
+    try:
+        zone = zones.get(req.zone_id)
+    except ApiError as exc:
+        if exc.code != "NOT_FOUND":
+            raise  # ZONE_NOT_READY (409)
+        raise validation_error("Invalid zone", [{"field": "zone_id", "message": f"Zone {req.zone_id} does not exist"}]) from None
     _validate_against_zone(req.interventions, zone)
     for iv in req.interventions:
         iv.summary = summarize(iv, zone)

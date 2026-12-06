@@ -39,6 +39,15 @@ export default class SimulationApi {
     listScenarios = (zoneId) => this.#request('GET', `/scenarios?zone_id=${encodeURIComponent(zoneId)}`);
     createScenario = (body) => this.#request('POST', '/scenarios', body);
     startRun = (scenarioId) => this.#request('POST', `/scenarios/${encodeURIComponent(scenarioId)}/runs`, {});
+    getZone = (zoneId) => this.#request('GET', `/zones/${encodeURIComponent(zoneId)}`);
+    exploreZone = ({ center, side_m: sideM, name }) => this.#request('POST', '/zones/explore', { center, ...(sideM ? { side_m: sideM } : {}), ...(name ? { name } : {}) });
+    getCity = () => this.#request('GET', '/city');
+    searchStreets = ({ q, comuna, near, limit = 10 }) => {
+        const params = new URLSearchParams({ q, limit: String(limit) });
+        if (comuna) params.set('comuna', comuna);
+        if (near) params.set('near', Array.isArray(near) ? near.join(',') : near);
+        return this.#request('GET', `/streets/search?${params}`);
+    };
     getRun = (runId) => this.#request('GET', `/runs/${encodeURIComponent(runId)}`);
 
     // Espera a que el run termine (DONE) o falle. Un run SUMO (12 réplicas de 1 h simulada) tarda ~40-90 s.

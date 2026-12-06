@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Digital Twin Movilidad - Simulation API
-  version: 0.6.0
+  version: 0.7.0
   description: |
     API del backend de simulación (FastAPI + SUMO).
 
@@ -30,6 +30,19 @@ info:
     **Changelog 0.5.0** (aditivo, no rompe)
     - `GET /scenarios/{scenario_id}/report?format=pdf|html`: informe del escenario (resumen, mapa de impacto,
       métricas, calles, análisis por viaje, supuestos). PDF descargable o HTML autocontenido.
+
+    **Changelog 0.7.0** (aditivo, no rompe; Santiago por zonas, ver `docs/santiago.md`)
+    - `ZoneInfo` agrega `kind` (`curated`|`explored`), `status` (`BUILDING`|`READY`|`FAILED`), `area_km2` y
+      `build` (avance de la construcción). Los defaults (`curated`, `READY`) son los de las zonas de siempre.
+    - `GET /zones` lista solo zonas `READY` (como hasta ahora); `?status=all` incluye las que se construyen o fallaron.
+    - `GET /zones/{zone_id}`: una zona en cualquier estado.
+    - `POST /zones/explore`: explora cualquier punto de Santiago urbano. 200 si una zona ya contiene el punto con
+      margen ≥ 300 m; si no, 202 con una zona `BUILDING`. Al terminar la construcción la zona pasa a `READY` y se
+      crea y simula su baseline `baseline-{zone_id}` como un run normal (comparar antes responde `RUN_NOT_DONE`).
+    - `GET /streets/search` y `GET /city`: índice de calles y datos de la ciudad.
+    - Mapa, semáforos y escenarios de una zona que no está `READY` responden 409 `ZONE_NOT_READY`.
+    - `AssistantAnswer` agrega `zone_id` y `zone_status` (`READY`|`BUILDING`).
+    - Errores nuevos: `ZONE_NOT_READY` (409), `OUTSIDE_CITY` (422), `CITY_NOT_AVAILABLE` (503).
 
     **Changelog 0.6.0** (aditivo, no rompe; cambian los valores)
     - Intervalos de confianza 95%: `ComparisonMetric.ci95_low/ci95_high/significant` y
@@ -63,6 +76,7 @@ servers:
 
 tags:
   - name: zones
+  - name: city
   - name: interventions
   - name: scenarios
   - name: runs
@@ -74,6 +88,12 @@ paths:
       tags: [zones]
       operationId: listZones
       summary: Zonas disponibles para simular
+      description: Solo zonas `READY`, salvo `?status=all` (incluye `BUILDING` y `FAILED`).
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: { type: string, enum: [all] }
       responses:
         "200":
           description: OK
@@ -93,6 +113,102 @@ paths:
                   assumptions:
                     - Red vial de OpenStreetMap.
                     - Orígenes y destinos de los viajes son estimados.
+
+  /zones/explore:
+    post:
+      tags: [zones]
+      operationId: exploreZone
+      summary: Explorar un punto de Santiago (crear la zona si no existe)
+      description: |
+        Si una zona `READY` o `BUILDING` ya contiene `center` con un margen de al menos 300 m a su borde,
+        responde **200** con esa zona (no crea nada). Si no, crea una zona `explored` en `BUILDING`, encola su
+        construcción (recorte de la red ciudad + calibración SECTRA) y responde **202**. Consultar el avance con
+        `GET /zones/{zone_id}` (`build.progress`, `build.stage`); al terminar, `status` pasa a `READY`.
+
+        - 422 `OUTSIDE_CITY`: el punto está fuera de la red ciudad. 422 `VALIDATION_ERROR`: `side_m` fuera de rango.
+        - 503 `CITY_NOT_AVAILABLE`: este servidor no tiene construida la red de la ciudad.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ExploreRequest" }
+            example: { center: [-70.6051, -33.4201], side_m: 1500 }
+      responses:
+        "200":
+          description: Ya existe una zona que contiene el punto
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ZoneInfo" }
+        "202":
+          description: Zona creada, construyéndose
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ZoneInfo" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "503":
+          description: La red de la ciudad no está construida (`CITY_NOT_AVAILABLE`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /zones/{zone_id}:
+    parameters:
+      - $ref: "#/components/parameters/ZoneId"
+    get:
+      tags: [zones]
+      operationId: getZone
+      summary: Una zona, en cualquier estado
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ZoneInfo" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /streets/search:
+    get:
+      tags: [city]
+      operationId: searchStreets
+      summary: Buscar calles de toda la ciudad por nombre
+      description: |
+        Búsqueda por nombre sin distinguir mayúsculas ni tildes, agrupada por (nombre, comuna). `zone_ids` son las
+        zonas `READY` cuyo bbox contiene el centro de la calle. 503 `CITY_NOT_AVAILABLE` si no hay índice de calles.
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 2, maxLength: 100 } }
+        - { name: comuna, in: query, required: false, schema: { type: string } }
+        - name: near
+          in: query
+          required: false
+          description: "`lon,lat`: ordena por cercanía"
+          schema: { type: string }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 50, default: 10 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/StreetMatch" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "503":
+          description: No hay índice de calles (`CITY_NOT_AVAILABLE`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /city:
+    get:
+      tags: [city]
+      operationId: getCity
+      summary: Datos de la ciudad disponible
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CityInfo" }
 
   /zones/{zone_id}/map:
     parameters:
@@ -662,7 +778,7 @@ components:
           properties:
             code:
               type: string
-              enum: [NOT_FOUND, VALIDATION_ERROR, RUN_NOT_DONE, SIMULATION_FAILED, SIMULATION_TIMEOUT, NOT_IMPLEMENTED, INTERNAL_ERROR]
+              enum: [NOT_FOUND, VALIDATION_ERROR, OUTSIDE_CITY, ZONE_NOT_READY, CITY_NOT_AVAILABLE, RUN_NOT_DONE, SIMULATION_FAILED, SIMULATION_TIMEOUT, NOT_IMPLEMENTED, INTERNAL_ERROR]
             message: { type: string }
             details:
               type: array
@@ -697,6 +813,79 @@ components:
           type: array
           items: { type: string }
           description: Supuestos y procedencia de los datos de la zona (lista canónica)
+        kind: { type: string, enum: [curated, explored], default: curated }
+        status: { type: string, enum: [BUILDING, READY, FAILED], default: READY }
+        area_km2: { type: [number, "null"] }
+        build:
+          oneOf:
+            - { $ref: "#/components/schemas/ZoneBuild" }
+            - { type: "null" }
+          description: Avance de la construcción (solo zonas `explored`)
+
+    ZoneBuild:
+      type: object
+      required: [progress]
+      properties:
+        progress: { type: number, minimum: 0, maximum: 1 }
+        stage: { type: [string, "null"], description: "Etapa legible: 'Recortando red', 'Calibrando demanda', ..." }
+        error:
+          oneOf:
+            - { $ref: "#/components/schemas/ZoneBuildFailure" }
+            - { type: "null" }
+        started_at: { type: [string, "null"], format: date-time }
+        finished_at: { type: [string, "null"], format: date-time }
+
+    ZoneBuildFailure:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, enum: [OUTSIDE_CITY, NO_ROADS, CALIBRATION_FAILED, BUILD_FAILED, INTERNAL_ERROR] }
+        message: { type: string }
+
+    ExploreRequest:
+      type: object
+      required: [center]
+      properties:
+        center:
+          description: "[lon, lat]"
+          type: array
+          items: { type: number }
+          minItems: 2
+          maxItems: 2
+        side_m: { type: [integer, "null"], description: "Lado de la zona en metros, 800 a 2500 (por defecto 1500)" }
+        name: { type: [string, "null"], maxLength: 120, description: "Por defecto «<calle principal> · <comuna>»" }
+
+    StreetMatch:
+      type: object
+      required: [name, comuna, center, edge_ids, lanes_max, allows_bus_lane, zone_ids]
+      properties:
+        name: { type: string }
+        comuna: { type: string }
+        center:
+          description: "[lon, lat] de un tramo de la calle"
+          type: array
+          items: { type: number }
+          minItems: 2
+          maxItems: 2
+        edge_ids: { type: array, items: { type: string }, maxItems: 20 }
+        lanes_max: { type: integer }
+        allows_bus_lane: { type: boolean }
+        zone_ids: { type: array, items: { type: string }, description: "Zonas READY cuyo bbox contiene el centro" }
+
+    CityInfo:
+      type: object
+      required: [available, comunas, zones]
+      properties:
+        available: { type: boolean, description: "La red ciudad está construida en este servidor" }
+        bbox:
+          oneOf:
+            - type: array
+              items: { type: number }
+              minItems: 4
+              maxItems: 4
+            - { type: "null" }
+        comunas: { type: array, items: { type: string } }
+        zones: { type: integer, description: Zonas READY }
 
     AssistantQuestion:
       type: object
@@ -733,6 +922,11 @@ components:
           description: Siempre la lista canónica de la zona
         source: { type: string, enum: [llm, fallback] }
         cached: { type: boolean }
+        zone_id: { type: [string, "null"], description: "Zona en la que se respondió (puede diferir de la pedida)" }
+        zone_status:
+          type: [string, "null"]
+          enum: [READY, BUILDING, null]
+          description: "`BUILDING` cuando la IA pidió preparar una zona nueva: vuelve a preguntar en ~2-3 min"
 
     MapResponse:
       type: object

@@ -7,12 +7,11 @@ from sqlmodel import Session
 
 from app.api import api_router
 from app.config import API_VERSION, Settings, get_settings
-from app.db import init_db, make_engine
-from app.engine import build_engine
 from app.errors import register_error_handlers
-from app.services.runs import RunService
+from app.services.jobs import PRIORITY_BACKGROUND
+from app.runtime import build_runtime
 from app.services.scenarios import ensure_baselines, ensure_presets
-from app.zone import ZoneRegistry
+from app.services.streets import load_streets
 
 logging.basicConfig(level=logging.INFO)
 
@@ -22,32 +21,37 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        db_engine = make_engine(settings.database_url)
-        init_db(db_engine)
-        zones = ZoneRegistry(settings.zones_dir)
-        run_service = RunService(
-            db_engine,
-            build_engine(settings, zones),
-            duration_s=settings.sim_duration_s,
-            max_workers=settings.max_parallel_runs,
-        )
-        run_service.recover_stale_runs()
+        rt = build_runtime(settings)
+        if settings.worker_mode == "embedded":
+            # Sin otro worker vivo: todo lo que quedó RUNNING por un reinicio no va a terminar.
+            stale = rt.queue.recover_stale(None)
+            if stale:
+                rt.zone_service.fail_interrupted(stale)
+        load_streets(rt.db_engine, settings.city_dir)
 
-        app.state.db_engine = db_engine
-        app.state.zones = zones
-        app.state.run_service = run_service
+        app.state.runtime = rt
+        app.state.db_engine = rt.db_engine
+        app.state.zones = rt.zones
+        app.state.run_service = rt.runs
+        app.state.zone_service = rt.zone_service
         app.state.settings = settings
 
-        with Session(db_engine) as session:
-            ensure_baselines(session, zones)
-            preset_ids = ensure_presets(session, zones)
+        with Session(rt.db_engine) as session:
+            ensure_baselines(session, rt.zones)
+            preset_ids = ensure_presets(session, rt.zones)
             if settings.run_baseline_on_startup:
-                # Baselines primero, luego presets: la demo arranca con todo calculado (no-op si hay caché válido).
-                for scenario_id in [z.baseline_scenario_id for z in zones.all()] + preset_ids:
-                    run_service.start_run(session, scenario_id)
+                # Baselines con prioridad de usuario (toda comparación los necesita); los presets van al fondo de
+                # la cola para que una persona no espere detrás de ellos. No-op si hay caché válido.
+                for z in rt.zones.all():
+                    rt.runs.start_run(session, z.baseline_scenario_id)
+                for scenario_id in preset_ids:
+                    rt.runs.start_run(session, scenario_id, priority=PRIORITY_BACKGROUND)
+
+        if settings.worker_mode == "embedded":
+            rt.start_worker()  # después de encolar: arranca con la cola completa
 
         yield
-        run_service.shutdown()
+        rt.shutdown()
 
     app = FastAPI(
         title="Swagon - Simulation API",
@@ -66,7 +70,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/health", tags=["health"])
     def health() -> dict[str, str]:
-        return {"status": "ok", "engine": settings.engine}
+        return {"status": "ok", "engine": settings.engine, "worker": settings.worker_mode}
 
     return app
 

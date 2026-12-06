@@ -62,14 +62,23 @@ simulation-api (backend FastAPI, **fuente de verdad** de simulaciones, comparaci
 // Recibe
 { "question": "¿Qué pasa si bajo a 30 km/h esta calle?", "zone_id": "providencia-oriente", "selected_edge_id": "23350525#0", "scenario_id": null }
 // Responde
-{ "answer": "...", "scenario_id": "scn_f768bee2", "recommendation": { "text": "...", "scenario_id": "preset-..." }, "affected_edges": ["..."], "assumptions": [] }
+{ "answer": "...", "scenario_id": "scn_f768bee2", "recommendation": { "text": "...", "scenario_id": "preset-..." }, "affected_edges": ["..."], "assumptions": [], "zone_id": null, "zone_status": null }
 ```
+
+`zone_id` y `zone_status` (`READY` | `BUILDING` | `null`) son `null` mientras se responde en la zona pedida. Solo traen valor si la IA cambió de zona (`READY`, con el `zone_id` nuevo) o pidió preparar una (`BUILDING`). Diseño completo en `docs/santiago.md` §IA.
 
 - **Con `scenario_id`:** lee `GET /scenarios/{id}/comparison` y explica (Impact Score, efectos secundarios, análisis viaje a viaje).
 - **Sin `scenario_id`:** traduce la pregunta a una intervención del catálogo de simulation-api (`LANE_CLOSURE`, `BUS_LANE`, `SPEED_LIMIT`), crea el escenario allá, espera el run (~15–30 s) y lo explica.
-- **Recomendación:** solo un escenario precargado de la zona con mejor score que el actual (se valida; IDs inventados se descartan).
+- **Escala ciudad (sin `scenario_id`):** el paso de interpretación (JSON mode, igual que el resto del servicio: es lo más simple de probar con un cliente falso) extrae además la `comuna` si la hay. Decisión:
+  1. Calle seleccionada, o nombrada y presente en la zona pedida → igual que antes.
+  2. Calle nombrada que no está ahí → `GET /streets/search`. Varias comunas sin desempate → responde 200 con una pregunta de aclaración (lista de comunas), sin crear nada.
+  3. Está en una zona `READY` (`zone_ids`) → usa esa zona (tramo con más pistas; con `allows_bus_lane` si es `BUS_LANE`) y devuelve `zone_id`.
+  4. No hay zona → `POST /zones/explore` en el centro de la calle → `zone_status: "BUILDING"`, `zone_id` nuevo y un `answer` que pide volver a preguntar en ~2–3 min (también si la zona ya estaba `BUILDING`).
+  5. `503 CITY_NOT_AVAILABLE` en search/explore → degrada a zona única (`422 STREET_NOT_FOUND` si la calle no está en la zona pedida).
+- **Timeout del run:** se espera hasta 180 s (`runWaitMs`, bajo los 200 s de `APP_AI_TIMEOUT_S`); si no termina, responde con el `scenario_id` y que la simulación sigue corriendo, sin cifras.
+- **Recomendación:** solo un escenario precargado de la zona *efectiva* con mejor score que el actual (se valida; IDs inventados se descartan).
 - **Supuestos:** vacíos; los pone simulation-api (lista oficial de la zona).
-- **Errores:** `422 QUESTION_NOT_SUPPORTED` (fuera del catálogo; simulation-api muestra el motivo), `503 AGENT_NOT_CONFIGURED` (sin `OPENAI_API_KEY`; simulation-api usa su resumen determinista).
+- **Errores:** `422 QUESTION_NOT_SUPPORTED` (fuera del catálogo; simulation-api muestra el motivo), `422 STREET_NOT_FOUND` (calle que no existe en el índice), `503 AGENT_NOT_CONFIGURED` (sin `OPENAI_API_KEY`; simulation-api usa su resumen determinista).
 - Variable: `SIMULATION_API_URL` (en el compose de la raíz: `http://simulation-api:8000/api/v1`).
 
 Levantar todo junto desde la raíz del monorepo: `docker compose up --build` (necesita `ai-service/.env` con `OPENAI_API_KEY`).

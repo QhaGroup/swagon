@@ -1,0 +1,2410 @@
+[
+  {
+    "id": "4393731875",
+    "name": "Avenida General Bustamante / Avenida Providencia",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1355316455",
+      "201704217#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGrrrr",
+        "description": "Verde Avenida General Bustamante"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGGGG",
+        "description": "Verde Avenida Providencia"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_130018885",
+    "name": "Avenida Francisco Bilbao / Seminario",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1463553223#0",
+      "1575582143#4"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 39,
+        "state": "GGgGGrrrr",
+        "description": "Verde Avenida Francisco Bilbao"
+      },
+      {
+        "index": 1,
+        "duration_s": 6,
+        "state": "yyyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 39,
+        "state": "rrrrrGGGG",
+        "description": "Verde Seminario"
+      },
+      {
+        "index": 3,
+        "duration_s": 6,
+        "state": "rrrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_130018981",
+    "name": "Marín / Seminario",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "121748552#2",
+      "13858385#4"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 40,
+        "state": "GGGrrr",
+        "description": "Verde Marín"
+      },
+      {
+        "index": 1,
+        "duration_s": 5,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 40,
+        "state": "rrrGGG",
+        "description": "Verde Seminario"
+      },
+      {
+        "index": 3,
+        "duration_s": 5,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_130116982",
+    "name": "Curicó",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1194195256#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGGrrrr",
+        "description": "Verde Curicó"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrGGGG",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_130334653",
+    "name": "Avenida Portugal",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-853190394#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "rrrrGGggGGGg",
+        "description": "Verde Avenida Portugal"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "rrrryyyyyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "GGGGrrrrrrrr",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yyyyrrrrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_130813300",
+    "name": "Avenida Francisco Bilbao / Avenida Condell",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "232166777#0",
+      "758186893#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGgGGrrrr",
+        "description": "Verde Avenida Francisco Bilbao"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrGGGG",
+        "description": "Verde Avenida Condell"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_130813313",
+    "name": "Avenida Italia / Avenida Francisco Bilbao",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "331072008#0",
+      "14055877#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GgGGGrrrr",
+        "description": "Verde Avenida Francisco Bilbao"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrGGGG",
+        "description": "Verde Avenida Italia"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_130813325",
+    "name": "Marín / Avenida Italia",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "13858413#2",
+      "14055877#5"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 40,
+        "state": "GGGrrr",
+        "description": "Verde Marín"
+      },
+      {
+        "index": 1,
+        "duration_s": 5,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 40,
+        "state": "rrrGGG",
+        "description": "Verde Avenida Italia"
+      },
+      {
+        "index": 3,
+        "duration_s": 5,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_133350039",
+    "name": "Condell / Avenida Rancagua",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "758186888#0",
+      "232168565#5"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrr",
+        "description": "Verde Avenida Rancagua"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGG",
+        "description": "Verde Condell"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_13877023",
+    "name": "Avenida General Bustamante / Avenida Francisco Bilbao",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "758186890#0",
+      "35670955#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 39,
+        "state": "GGgGGGrrrr",
+        "description": "Verde Avenida Francisco Bilbao"
+      },
+      {
+        "index": 1,
+        "duration_s": 6,
+        "state": "yyyyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 39,
+        "state": "rrrrrrGGGG",
+        "description": "Verde Avenida General Bustamante"
+      },
+      {
+        "index": 3,
+        "duration_s": 6,
+        "state": "rrrrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_13877484",
+    "name": "Avenida Santa María / Paso Hondo",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1190947622#0",
+      "20886762#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrr",
+        "description": "Verde Avenida Santa María"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGG",
+        "description": "Verde Paso Hondo"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_13932546576",
+    "name": "Marín / Avenida Condell",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "13858413#5",
+      "758186894#3"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 40,
+        "state": "GGGrrr",
+        "description": "Verde Marín"
+      },
+      {
+        "index": 1,
+        "duration_s": 5,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 40,
+        "state": "rrrGGG",
+        "description": "Verde Avenida Condell"
+      },
+      {
+        "index": 3,
+        "duration_s": 5,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_14609557",
+    "name": "Capellán Abarzúa / Avenida Santa María",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "376312630#3",
+      "20887781#4"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrr",
+        "description": "Verde Avenida Santa María"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGG",
+        "description": "Verde Capellán Abarzúa"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_14760669",
+    "name": "Dardignac / Purísima",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "20842373#7",
+      "20841915#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrr",
+        "description": "Verde Purísima"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGG",
+        "description": "Verde Dardignac"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_14805038",
+    "name": "Avenida Santa María / Pío Nono",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "207815700#0",
+      "146983127#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrrr",
+        "description": "Verde Pío Nono"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGGG",
+        "description": "Verde Avenida Santa María"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_149809339",
+    "name": "Marcoleta / Carmen",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "20891186#3",
+      "447281177#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGrrr",
+        "description": "Verde Marcoleta"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGGG",
+        "description": "Verde Carmen"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_15754724",
+    "name": "Seminario / Avenida Rancagua",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1575582143#7",
+      "196178587#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 39,
+        "state": "GGGrrrr",
+        "description": "Verde Seminario"
+      },
+      {
+        "index": 1,
+        "duration_s": 6,
+        "state": "yyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 39,
+        "state": "rrrGGGG",
+        "description": "Verde Avenida Rancagua"
+      },
+      {
+        "index": 3,
+        "duration_s": 6,
+        "state": "rrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_1858146437",
+    "name": "Pío Nono / Antonia López de Bello",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "207815698#3",
+      "24445977#14"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Pío Nono"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Antonia López de Bello"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_2222995172",
+    "name": "Pío Nono / Dardignac",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1271587849#1",
+      "1214925717#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Dardignac"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Pío Nono"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_223964579",
+    "name": "Mallinkrodt / Bellavista",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "605345579#13",
+      "20841904#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 40,
+        "state": "GGGGrrr",
+        "description": "Verde Bellavista"
+      },
+      {
+        "index": 1,
+        "duration_s": 5,
+        "state": "yyyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 40,
+        "state": "rrrrGGG",
+        "description": "Verde Mallinkrodt"
+      },
+      {
+        "index": 3,
+        "duration_s": 5,
+        "state": "rrrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_223965106",
+    "name": "Purísima / Antonia López de Bello",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "20842373#3",
+      "24445977#9"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrr",
+        "description": "Verde Purísima"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGG",
+        "description": "Verde Antonia López de Bello"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_223965152",
+    "name": "Antonia López de Bello / Loreto",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "38939742#1",
+      "24445977#4"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Loreto"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Antonia López de Bello"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_224218501",
+    "name": "Purísima / Santa Filomena",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "20842373#0",
+      "20867435#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrr",
+        "description": "Verde Purísima"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGG",
+        "description": "Verde Santa Filomena"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_224218533",
+    "name": "Santa Filomena / Loreto",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "20867435#8",
+      "38939742#7"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Santa Filomena"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Loreto"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_224414521",
+    "name": "Bellavista / Alcalde Dávalos",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1019602228#0",
+      "1551960319#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGGGGrrrrr",
+        "description": "Verde Bellavista"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "Gyyyyyyrrrrr",
+        "description": "Verde Bellavista"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "GrrrrrrGGGGg",
+        "description": "Verde Bellavista, Alcalde Dávalos"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "Grrrrrryyyyy",
+        "description": "Verde Bellavista"
+      }
+    ]
+  },
+  {
+    "id": "GS_224414562",
+    "name": "Los Piñones",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "20886758#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGGrrrr",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrGGGG",
+        "description": "Verde Los Piñones"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_224425481",
+    "name": "Capellán Abarzúa / Bellavista",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "605345579#4",
+      "20887781#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 40,
+        "state": "GGGGGrrr",
+        "description": "Verde Bellavista"
+      },
+      {
+        "index": 1,
+        "duration_s": 5,
+        "state": "yyyyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 40,
+        "state": "rrrrrGGG",
+        "description": "Verde Capellán Abarzúa"
+      },
+      {
+        "index": 3,
+        "duration_s": 5,
+        "state": "rrrrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_224425563",
+    "name": "Montecarmelo / Bellavista",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "987543840#1",
+      "-48002075"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGGGrrr",
+        "description": "Verde Bellavista"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "Gyyyyyrrr",
+        "description": "Verde Bellavista"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "GrrrrrGGg",
+        "description": "Verde Bellavista, Montecarmelo"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "Grrrrryyy",
+        "description": "Verde Bellavista"
+      }
+    ]
+  },
+  {
+    "id": "GS_224458301",
+    "name": "Marcoleta / Avenida Portugal",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "853190396#0",
+      "-448515627#1",
+      "-42097650#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "rrrrGGGggGGGgg",
+        "description": "Verde Avenida Portugal"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "rrrrGyyyyyyyyy",
+        "description": "Verde Avenida Portugal"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "GGGgGrrrrrrrrr",
+        "description": "Verde Marcoleta, Avenida Portugal"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yyyyGrrrrrrrrr",
+        "description": "Verde Avenida Portugal"
+      }
+    ]
+  },
+  {
+    "id": "GS_2305813886",
+    "name": "Pío Nono / Bellavista",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "605345579#18",
+      "283701208#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 40,
+        "state": "GGGGGrrrr",
+        "description": "Verde Bellavista"
+      },
+      {
+        "index": 1,
+        "duration_s": 5,
+        "state": "yyyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 40,
+        "state": "rrrrrGGGG",
+        "description": "Verde Pío Nono"
+      },
+      {
+        "index": 3,
+        "duration_s": 5,
+        "state": "rrrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_253251122",
+    "name": "Avenida Cardenal José María Caro / Purísima",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "987546545#0",
+      "-987546546#3",
+      "987546543",
+      "987546544"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "rrrrGGGggGGGGgrrr",
+        "description": "Verde Avenida Cardenal José María Caro"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "rrrryyyyyyyyyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "ggGGrrrrrrrrrrGGG",
+        "description": "Verde Purísima"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yyyyrrrrrrrrrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_253251131",
+    "name": "Avenida Cardenal José María Caro",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "557375342#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGgrrrrrGGGgg",
+        "description": "Verde Avenida Cardenal José María Caro"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyrrrrryyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrGGGGGrrrrr",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrryyyyyrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_253251270",
+    "name": "Avenida Cardenal José María Caro / Avenida Vicuña Mackenna",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "448200493#0",
+      "-23389989#3",
+      "207815701#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 41,
+        "state": "GGGGGgrrrrrrrrrGGGg",
+        "description": "Verde Avenida Andrés Bello, Avenida Cardenal José María Caro"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyrrrrrrrrryyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 2,
+        "state": "rrrrrrrrrrrrrrrrrrr",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 3,
+        "duration_s": 40,
+        "state": "rrrrrrGGGGGGGGGrrrr",
+        "description": "Verde Avenida Vicuña Mackenna"
+      },
+      {
+        "index": 4,
+        "duration_s": 3,
+        "state": "rrrrrryyyyyyyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 5,
+        "duration_s": 1,
+        "state": "rrrrrrrrrrrrrrrrrrr",
+        "description": "Todo rojo"
+      }
+    ]
+  },
+  {
+    "id": "GS_285738885",
+    "name": "Avenida Cardenal José María Caro / Puente Ronald Wood Gwiazdon",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-584476676",
+      "544401977#0",
+      "-557375337#2",
+      "987546546#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrrrrrGGGGgrrrrG",
+        "description": "Verde Puente Ronald Wood Gwiazdon, José Miguel de la Barra"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrrrrryyyyyrrrry",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGGGggrrrrrGGGGg",
+        "description": "Verde Avenida Cardenal José María Caro"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyyyyyrrrrryyyyg",
+        "description": "Verde Avenida Cardenal José María Caro"
+      }
+    ]
+  },
+  {
+    "id": "GS_3202948889",
+    "name": "Monseñor Rodolfo Vergara Antúnez / Seminario",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-1317012267#1",
+      "1575582141#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GgGrr",
+        "description": "Verde Monseñor Rodolfo Vergara Antúnez, Seminario"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyGrr",
+        "description": "Verde Seminario"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGGG",
+        "description": "Verde Seminario"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrGyy",
+        "description": "Verde Seminario"
+      }
+    ]
+  },
+  {
+    "id": "GS_386184",
+    "name": "Bellavista / Loreto",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1189790865#1",
+      "25003474#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGGGGGrrrr",
+        "description": "Verde Bellavista"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrrrrGGGG",
+        "description": "Verde Loreto"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrrrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386244",
+    "name": "Avenida Portugal / Diagonal Paraguay",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "853190398#0",
+      "-853190396#4",
+      "645780839#3"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGgrrrrrrGGg",
+        "description": "Verde Avenida Portugal"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyrrrrrryyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrGGGGGGrrr",
+        "description": "Verde Diagonal Paraguay"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrryyyyyyrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_386248",
+    "name": "Avenida Portugal / Curicó",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "853190393#0",
+      "-853190398#4",
+      "853190392#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "rrrrrrGGgGGGGg",
+        "description": "Verde Avenida Portugal"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "rrrrrryyyyyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "GGGGGGrrrrrrrr",
+        "description": "Verde Curicó"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yyyyyyrrrrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_4397861592",
+    "name": "Avenida Francisco Bilbao / Ramón Carnicer",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1009710973",
+      "1463553246#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 39,
+        "state": "GgGGGGrrrr",
+        "description": "Verde Avenida Francisco Bilbao"
+      },
+      {
+        "index": 1,
+        "duration_s": 6,
+        "state": "yyyyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 39,
+        "state": "rrrrrrGGGG",
+        "description": "Verde Ramón Carnicer"
+      },
+      {
+        "index": 3,
+        "duration_s": 6,
+        "state": "rrrrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_4397997130",
+    "name": "María Luisa Santander / Seminario",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "14041289#3",
+      "625500125#5"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde María Luisa Santander"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Seminario"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_4397997148",
+    "name": "Ramón Carnicer / Avenida Rancagua",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "442096681#1",
+      "114077388#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGGrrrr",
+        "description": "Verde Avenida Rancagua"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrGGGG",
+        "description": "Verde Ramón Carnicer"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_4465747346",
+    "name": "Avenida Rancagua / Avenida General Bustamante",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "587271267#0",
+      "587271269#0",
+      "625500138#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 24,
+        "state": "rrrrrrrGGG",
+        "description": "Verde Avenida Rancagua"
+      },
+      {
+        "index": 1,
+        "duration_s": 6,
+        "state": "rrrrrrryyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 24,
+        "state": "rrrGGGGrrr",
+        "description": "Verde Avenida Rancagua"
+      },
+      {
+        "index": 3,
+        "duration_s": 6,
+        "state": "rrryyyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 4,
+        "duration_s": 24,
+        "state": "GGGrrrrrrr",
+        "description": "Verde Avenida General Bustamante"
+      },
+      {
+        "index": 5,
+        "duration_s": 6,
+        "state": "yyyrrrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_462794479",
+    "name": "Dominica",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "38939743#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GgrrGg",
+        "description": "Verde Dominica"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrryy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGGrr",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryyrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_5612316765",
+    "name": "Avenida Salvador",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-1020121197#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGgGgrrrrrGGg",
+        "description": "Verde Avenida Salvador"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyrrrrryyg",
+        "description": "Verde Avenida Salvador"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrGGGGGrrG",
+        "description": "Verde Avenida Salvador"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrryyyyyrry",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_5612316816",
+    "name": "Avenida Salvador / Doctor Hernán Alessandri",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "893540228#15",
+      "-893540228#21",
+      "605345558#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "rrrrGgGgGGgg",
+        "description": "Verde Avenida Salvador"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "rrrrygyyyyyy",
+        "description": "Verde Avenida Salvador"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "GGGgrGrrrrrr",
+        "description": "Verde Doctor Hernán Alessandri, Avenida Salvador"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yyyyryrrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_11056032946_373483167",
+    "name": "Merced / Purísima",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1340663928#1",
+      "1112002176#1",
+      "544401976#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "rrrGGgGG",
+        "description": "Verde Merced"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "rrryyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "GGGrrrrr",
+        "description": "Verde Purísima"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yyyrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_130018881_5285054488",
+    "name": "Seminario / Avenida Providencia",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "296903511#0",
+      "201704217#3",
+      "1575582141#3"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGrrrrGGGGg",
+        "description": "Verde Avenida Providencia"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrryyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGGrrrrr",
+        "description": "Verde Seminario"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyyrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_130018932_130018933_710723803",
+    "name": "Marín",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "625500130#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "rrrrGGGggGGG",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "rrrryyyyyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "GGGGrrrrrrrr",
+        "description": "Verde Marín"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yyyyrrrrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_130020016_386272_4449477391",
+    "name": "José Miguel de la Barra / Monjitas",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "444825658#0",
+      "1190944436#0",
+      "679088058#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 38,
+        "state": "GGGGGGGrrrrrrGGGggg",
+        "description": "Verde José Miguel de la Barra"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyyrrrrrrGGGggg",
+        "description": "Verde José Miguel de la Barra"
+      },
+      {
+        "index": 2,
+        "duration_s": 6,
+        "state": "rrrrrrrrrrrrrGGGGGG",
+        "description": "Verde José Miguel de la Barra"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrrrrrrrrrryyyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 4,
+        "duration_s": 37,
+        "state": "rrrrrrrGGGGGGrrrrrr",
+        "description": "Verde Monjitas"
+      },
+      {
+        "index": 5,
+        "duration_s": 3,
+        "state": "rrrrrrryyyyyyrrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_130020017_6358908269",
+    "name": "Ismael Valdés Vergara / José Miguel de la Barra",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "679088072#0",
+      "679088063#0",
+      "146983147#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGggGGGGrrrrrr",
+        "description": "Verde José Miguel de la Barra"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyyyyyrrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrrrrrrGGGGGG",
+        "description": "Verde Ismael Valdés Vergara"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrrrrrrryyyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_130334544_13884924_710722647",
+    "name": "Avenida Vicuña Mackenna / Avenida Francisco Bilbao",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "447075645#3",
+      "215936724#4",
+      "587271259#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 39,
+        "state": "rrrrrrrrGGGggGGG",
+        "description": "Verde Avenida Vicuña Mackenna"
+      },
+      {
+        "index": 1,
+        "duration_s": 6,
+        "state": "rrrrrrrryyyyyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 39,
+        "state": "GGggGGGGrrrrrrrr",
+        "description": "Verde Avenida Francisco Bilbao"
+      },
+      {
+        "index": 3,
+        "duration_s": 6,
+        "state": "yyyyyyyyrrrrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_130334604_13884925",
+    "name": "Avenida Vicuña Mackenna / Diagonal Paraguay",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "853190395#0",
+      "121748551#3",
+      "121815630#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "rrrrGGGGGGGrrrr",
+        "description": "Verde Diagonal Paraguay"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "rrrryyyyyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "GGGGrrrrrrrGGgg",
+        "description": "Verde Avenida Vicuña Mackenna"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yyyyrrrrrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_130334625_2816330929",
+    "name": "Avenida Libertador Bernardo O'Higgins / Irene Morales",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1020713375#0",
+      "447597468#3",
+      "7981159#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GgGGggGGGGrrrrrr",
+        "description": "Verde Avenida Libertador Bernardo O'Higgins"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyyyyyrrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrrrrrrGGGGGG",
+        "description": "Verde Irene Morales"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrrrrrrryyyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_223940722_3966845357_4398195073",
+    "name": "Avenida Providencia / Eliodoro Yáñez",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "447790115#0",
+      "280517306#2",
+      "448598516#0",
+      "852587683#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 37,
+        "state": "GGgGGGgrrrrrGGGGggrrrrrr",
+        "description": "Verde Avenida Providencia"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyyrrrrryyyyyyrrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 37,
+        "state": "rrrrrrrGGGGgrrrrrrGGGggg",
+        "description": "Verde Eliodoro Yáñez, Del Arzobispo"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrrrryyyygrrrrrryyyggg",
+        "description": "Verde Eliodoro Yáñez, Del Arzobispo"
+      },
+      {
+        "index": 4,
+        "duration_s": 6,
+        "state": "rrrrrrrrrrrGrrrrrrrrrGGG",
+        "description": "Verde Eliodoro Yáñez, Del Arzobispo"
+      },
+      {
+        "index": 5,
+        "duration_s": 3,
+        "state": "rrrrrrrrrrryrrrrrrrrryyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 6,
+        "duration_s": 1,
+        "state": "rrrrrrrrrrrrrrrrrrrrrrrr",
+        "description": "Todo rojo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_223940763_223940855",
+    "name": "Del Arzobispo / Avenida Santa María",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "20840893#1",
+      "1019599749#0",
+      "376312630#9"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 39,
+        "state": "GGrrrrrGGggg",
+        "description": "Verde Del Arzobispo"
+      },
+      {
+        "index": 1,
+        "duration_s": 6,
+        "state": "yyrrrrryyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 39,
+        "state": "rrGGGGGrrrrr",
+        "description": "Verde Avenida Santa María"
+      },
+      {
+        "index": 3,
+        "duration_s": 6,
+        "state": "rryyyyyrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_223940807_7604640469",
+    "name": "Del Arzobispo / Bellavista",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "987543840#3",
+      "453308657#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 39,
+        "state": "GGGGGGrrr",
+        "description": "Verde Bellavista"
+      },
+      {
+        "index": 1,
+        "duration_s": 6,
+        "state": "yyyyyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 39,
+        "state": "rrrrrrGGG",
+        "description": "Verde Del Arzobispo"
+      },
+      {
+        "index": 3,
+        "duration_s": 6,
+        "state": "rrrrrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_253294252_253294253",
+    "name": "Avenida Andrés Bello / Del Arzobispo",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "280518007#0",
+      "25888196#0",
+      "-852587682#1",
+      "465648957#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 33,
+        "state": "rrrrrGGGGggrrrrrrGGGGGgg",
+        "description": "Verde Del Arzobispo"
+      },
+      {
+        "index": 1,
+        "duration_s": 6,
+        "state": "rrrrryyyyyyrrrrrryyyyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 33,
+        "state": "GGGggrrrrrrGGGGggrrrrrrr",
+        "description": "Verde Avenida Andrés Bello"
+      },
+      {
+        "index": 3,
+        "duration_s": 6,
+        "state": "yyyggrrrrrryyyyggrrrrrrr",
+        "description": "Verde Avenida Andrés Bello"
+      },
+      {
+        "index": 4,
+        "duration_s": 6,
+        "state": "rrrGGrrrrrrrrrrGGrrrrrrr",
+        "description": "Verde Avenida Andrés Bello"
+      },
+      {
+        "index": 5,
+        "duration_s": 6,
+        "state": "rrryyrrrrrrrrrryyrrrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_4474352274_934093351",
+    "name": "Namur / Avenida Libertador Bernardo O'Higgins",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "861217887#0",
+      "447597468#0",
+      "14585078#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGgGGGGrrrrr",
+        "description": "Verde Avenida Libertador Bernardo O'Higgins"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyyyyrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrrrrrGGGGG",
+        "description": "Verde Namur"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrrrrrryyyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_5054377948_5664289140",
+    "name": "Avenida Libertador Bernardo O'Higgins / Avenida Portugal",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "978837640#0",
+      "121815695#7",
+      "448515627#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 41,
+        "state": "GGGGGrrrrrrrGGGGGGgg",
+        "description": "Verde Avenida Libertador Bernardo O'Higgins"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyrrrrrrrGGyyyyyy",
+        "description": "Verde Avenida Libertador Bernardo O'Higgins"
+      },
+      {
+        "index": 2,
+        "duration_s": 41,
+        "state": "rrrrrGGGGGGgGGrrrrrr",
+        "description": "Verde Avenida Portugal, Avenida Libertador Bernardo O'Higgins"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrryyyyyyyyyrrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 4,
+        "duration_s": 2,
+        "state": "rrrrrrrrrrrrrrrrrrrr",
+        "description": "Todo rojo"
+      }
+    ]
+  },
+  {
+    "id": "cluster_11053884032_11053884034_13738737939_388717_#3more",
+    "name": "Lira / Marcoleta",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "20891188#0",
+      "978830252#2",
+      "1190490472#0",
+      "20891186#6"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 25,
+        "state": "GrrrrrGGGGG",
+        "description": "Verde Marcoleta, Diagonal Paraguay"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yrrrrryyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 1,
+        "state": "rrrrrrrrrrr",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 3,
+        "duration_s": 27,
+        "state": "GGGGrrrrrrr",
+        "description": "Verde Marcoleta, Lira"
+      },
+      {
+        "index": 4,
+        "duration_s": 3,
+        "state": "yyyyrrrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 5,
+        "duration_s": 1,
+        "state": "rrrrrrrrrrr",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 6,
+        "duration_s": 27,
+        "state": "GrrrGGrrrrr",
+        "description": "Verde Marcoleta"
+      },
+      {
+        "index": 7,
+        "duration_s": 3,
+        "state": "Grrryyrrrrr",
+        "description": "Verde Marcoleta"
+      }
+    ]
+  },
+  {
+    "id": "cluster_130018980_130018982_13424704043",
+    "name": "Avenida General Bustamante / Marín",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1124479844#2",
+      "8001055#1",
+      "1463553240"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "rrrrGGGggGGG",
+        "description": "Verde Avenida General Bustamante"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "rrrryyyyyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 1,
+        "state": "rrrrrrrrrrrr",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 3,
+        "duration_s": 41,
+        "state": "GGGGrrrrrrrr",
+        "description": "Verde Marín"
+      },
+      {
+        "index": 4,
+        "duration_s": 3,
+        "state": "yyyyrrrrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "cluster_133350020_482819423_5741781400",
+    "name": "Avenida Providencia",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "448213367",
+      "449485952#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 82,
+        "state": "GgGGGGggGGGGG",
+        "description": "Verde Avenida Providencia"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyyyyyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 5,
+        "state": "rrrrrrrrrrrrr",
+        "description": "Todo rojo"
+      }
+    ]
+  },
+  {
+    "id": "cluster_13424704152_13424704159_13424704160_5375628053",
+    "name": "Merced / Irene Morales",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1340663928#0",
+      "7981159#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 78,
+        "state": "GgGgGGGg",
+        "description": "Verde Merced, Irene Morales"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyygyyyg",
+        "description": "Verde Merced, Irene Morales"
+      },
+      {
+        "index": 2,
+        "duration_s": 6,
+        "state": "rrrGrrrG",
+        "description": "Verde Merced, Irene Morales"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryrrry",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "joinedS_14760672_3738224945",
+    "name": "Purísima / Avenida Santa María",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "987546540#0",
+      "509474853#0",
+      "20842373#11",
+      "23393526#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGGGGrrrrrrrrGGGG",
+        "description": "Verde Bellavista, Avenida Santa María"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyrrrrrrrryyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrrGGGGGGGGrrrr",
+        "description": "Verde Purísima"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrrryyyyyyyyrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "joinedS_4456568203_cluster_11057852548_3686116667_386261_6708878812",
+    "name": "José Miguel de la Barra / Santa Lucía",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "11490172#0",
+      "25003439#0",
+      "518061197#1",
+      "-1190944434",
+      "629942301#6"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 41,
+        "state": "GGGGGGGGgrrrrrGGGgg",
+        "description": "Verde Santa Lucía, 25003439#0"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyyyyrrrrryyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 1,
+        "state": "rrrrrrrrrrrrrrrrrrr",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 3,
+        "duration_s": 41,
+        "state": "GGGGrrrrrGGGGGrrrrr",
+        "description": "Verde Santa Lucía, 25003439#0"
+      },
+      {
+        "index": 4,
+        "duration_s": 3,
+        "state": "yyyyrrrrryyyyyrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 5,
+        "duration_s": 1,
+        "state": "rrrrrrrrrrrrrrrrrrr",
+        "description": "Todo rojo"
+      }
+    ]
+  }
+]

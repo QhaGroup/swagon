@@ -10,11 +10,20 @@ Hoy son datos de ejemplo. scripts/build_zone.py los generará desde la red SUMO 
 """
 
 import json
+import logging
+import threading
 from pathlib import Path
 from typing import Any
 
-from app.errors import not_found
+from sqlalchemy import Engine
+from sqlmodel import Session, select
+
+from app.errors import ApiError, not_found
+from app.geo import bbox_area_km2
+from app.models import ZoneRow
 from app.schemas import TrafficLight, ZoneInfo
+
+log = logging.getLogger(__name__)
 
 
 def baseline_id(zone_id: str) -> str:
@@ -53,7 +62,9 @@ class Zone:
         return list(self.meta.get("assumption_limits", []))
 
     def info(self) -> ZoneInfo:
-        return ZoneInfo(**{k: v for k, v in self.meta.items() if k != "assumption_limits"}, baseline_scenario_id=self.baseline_scenario_id)
+        meta = {k: v for k, v in self.meta.items() if k not in ("assumption_limits", "kind", "status", "build")}
+        meta.setdefault("area_km2", bbox_area_km2(meta["bbox"]))
+        return ZoneInfo(**meta, baseline_scenario_id=self.baseline_scenario_id)
 
     def map_response(self) -> dict[str, Any]:
         z = self.info()
@@ -71,17 +82,65 @@ class Zone:
 
 
 class ZoneRegistry:
-    def __init__(self, zones_dir: Path):
+    """Zonas cargadas en memoria (solo READY).
+
+    Las prioritarias vienen de `zones_dir` y se cargan al crear el registro. Las exploradas viven en
+    `<data_dir>/zones/<id>/` y se cargan en caliente: `register` cuando este proceso termina de construirlas, o
+    `refresh`/`get` cuando las construyó otro proceso (worker externo) y la base ya las marca READY.
+    """
+
+    def __init__(self, zones_dir: Path, data_dir: Path | None = None, db_engine: Engine | None = None):
         self.zones: dict[str, Zone] = {}
-        for d in sorted(p for p in zones_dir.iterdir() if (p / "zone.json").exists()):
+        self.data_dir = Path(data_dir) if data_dir else None
+        self.db_engine = db_engine
+        self._lock = threading.Lock()
+        for d in sorted(p for p in Path(zones_dir).iterdir() if (p / "zone.json").exists()):
             zone = Zone(d)
             self.zones[zone.id] = zone
+
+    def explored_dir(self, zone_id: str) -> Path:
+        if self.data_dir is None:
+            raise RuntimeError("ZoneRegistry sin data_dir")
+        return self.data_dir / "zones" / zone_id
+
+    def register(self, zone: Zone) -> None:
+        with self._lock:
+            self.zones[zone.id] = zone
+
+    def unregister(self, zone_id: str) -> None:
+        with self._lock:
+            self.zones.pop(zone_id, None)
+
+    def refresh(self) -> None:
+        """Carga las zonas exploradas que la base marca READY y este proceso aún no tiene."""
+        if self.db_engine is None or self.data_dir is None:
+            return
+        with Session(self.db_engine) as session:
+            ready = session.exec(select(ZoneRow.id).where(ZoneRow.status == "READY", ZoneRow.kind == "explored")).all()
+        for zone_id in ready:
+            if zone_id in self.zones:
+                continue
+            try:
+                self.register(Zone(self.explored_dir(zone_id)))
+            except Exception:
+                log.exception("No se pudo cargar la zona explorada %s", zone_id)
 
     def get(self, zone_id: str) -> Zone:
         zone = self.zones.get(zone_id)
         if zone is None:
+            self.refresh()
+            zone = self.zones.get(zone_id)
+        if zone is None:
+            row = None
+            if self.db_engine is not None:
+                with Session(self.db_engine) as session:
+                    row = session.get(ZoneRow, zone_id)
+            if row is not None and row.status != "READY":
+                state = "se está construyendo" if row.status == "BUILDING" else "falló al construirse"
+                raise ApiError(409, "ZONE_NOT_READY", f"Zone {zone_id} {state}")
             raise not_found("Zone", zone_id)
         return zone
 
     def all(self) -> list[Zone]:
+        self.refresh()
         return list(self.zones.values())

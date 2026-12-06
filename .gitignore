@@ -30,3 +30,6 @@ simulation-api/sim-data/zones/*/osm.osm.xml
 simulation-api/sim-data/**/*tripinfo*.xml
 simulation-api/sim-data/**/*summary*.xml
 simulation-api/sim-data/**/*fcd*.xml
+
+# Red de Santiago urbano (scripts/build_city.py): pesada, se regenera
+simulation-api/sim-data/city/

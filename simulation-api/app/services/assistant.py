@@ -15,7 +15,7 @@ from sqlmodel import Session, select
 
 from app.config import Settings
 from app.errors import ApiError, not_found
-from app.models import AssistantAnswerRow, ScenarioRow
+from app.models import AssistantAnswerRow, ScenarioRow, ZoneRow
 from app.schemas import (
     AiAnswer,
     AssistantAnswer,
@@ -50,14 +50,16 @@ def ask(session: Session, zones: ZoneRegistry, settings: Settings, req: Assistan
     if settings.ai_service_url:
         cached = session.get(AssistantAnswerRow, key)
         if cached is not None:
-            return _finish(AiAnswer.model_validate(cached.answer), "llm", True, zone)
+            return _finish(session, zones, AiAnswer.model_validate(cached.answer), "llm", True, zone)
         try:
             ai = AiAnswer.model_validate(
                 call_ai_service(settings.ai_service_url, settings.ai_timeout_s, req.model_dump())
             )
-            session.add(AssistantAnswerRow(key=key, answer=ai.model_dump(mode="json")))
-            session.commit()
-            return _finish(ai, "llm", False, zone)
+            answer = _finish(session, zones, ai, "llm", False, zone)
+            if _cacheable(session, zones, answer):
+                session.add(AssistantAnswerRow(key=key, answer=ai.model_dump(mode="json")))
+                session.commit()
+            return answer
         except AiDeclined as exc:
             # No es una caída: la IA entendió y explica por qué no puede evaluarlo. No se cachea.
             session.rollback()
@@ -66,11 +68,25 @@ def ask(session: Session, zones: ZoneRegistry, settings: Settings, req: Assistan
                 "velocidad; para cambiar un semáforo, elígelo en el mapa."
             )
             rec = _best_preset(session, zones, zone, exclude_id=None, current_score=None)
-            return _finish(AiAnswer(answer=answer, recommendation=rec), "llm", False, zone)
+            return _finish(session, zones, AiAnswer(answer=answer, recommendation=rec), "llm", False, zone)
         except Exception as exc:  # timeout, red, 5xx, JSON o payload inválido: la demo no debe colgarse
             log.warning("Servicio de IA no disponible, uso fallback: %s", exc)
             session.rollback()
-    return _finish(fallback_answer(session, zones, zone, req), "fallback", False, zone)
+    return _finish(session, zones, fallback_answer(session, zones, zone, req), "fallback", False, zone)
+
+
+def _cacheable(session: Session, zones: ZoneRegistry, answer: AssistantAnswer) -> bool:
+    """Solo se cachea una respuesta definitiva. «Vuelve a preguntar» (zona en construcción, simulación o baseline
+    sin terminar) no: la próxima vez la respuesta será otra."""
+    if answer.zone_status == "BUILDING":
+        return False
+    if answer.scenario_id is None:
+        return True
+    try:
+        compare(session, zones, answer.scenario_id)
+    except ApiError:
+        return False
+    return True
 
 
 def call_ai_service(base_url: str, timeout_s: float, payload: dict) -> dict:
@@ -94,9 +110,21 @@ def call_ai_service(base_url: str, timeout_s: float, payload: dict) -> dict:
         raise
 
 
-def _finish(ai: AiAnswer, source: str, cached: bool, zone: Zone) -> AssistantAnswer:
+def _finish(session: Session, zones: ZoneRegistry, ai: AiAnswer, source: str, cached: bool, zone: Zone) -> AssistantAnswer:
+    """`assumptions`, `zone_id` y `zone_status` los fija el backend (la IA solo propone la zona)."""
     data = ai.model_dump()
-    data["assumptions"] = zone.assumptions  # canónico, nunca el de la IA
+    zone_id, status, answered = zone.id, "READY", zone
+    if ai.zone_id and ai.zone_id != zone.id:  # la IA cambió de zona: se verifica contra la base
+        row = session.get(ZoneRow, ai.zone_id)
+        if row is not None and row.status == "BUILDING":
+            zone_id, status, answered = row.id, "BUILDING", None
+        elif row is not None and row.status == "READY":
+            try:
+                zone_id, answered = row.id, zones.get(row.id)
+            except ApiError:
+                pass
+    data["assumptions"] = answered.assumptions if answered else []  # canónico, nunca el de la IA
+    data["zone_id"], data["zone_status"] = zone_id, status
     return AssistantAnswer(**data, source=source, cached=cached)
 
 
