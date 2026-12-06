@@ -1,0 +1,76 @@
+[
+  {
+    "slug": "mala-idea-cerrar-una-pista-en-avenida-andres-bello",
+    "name": "Cerrar una pista en Avenida Andrés Bello",
+    "description": "Parece una medida acotada, pero obtiene 41/100 y empeora la congestión en 11 calle(s) no intervenidas. Caso de la mala idea del guion de demo.",
+    "interventions": [
+      {
+        "type": "LANE_CLOSURE",
+        "params": {
+          "edge_id": "-346376353",
+          "lane_index": 0
+        }
+      }
+    ]
+  },
+  {
+    "slug": "alternativa-mas-verde-para-bellavista-en-purisima-avenida-sa",
+    "name": "Más verde para Bellavista en Purísima / Avenida Santa María",
+    "description": "Ajuste de semáforo que obtiene 51/100 (empeora la congestión en 5 calle(s) no intervenidas). Alternativa recomendada.",
+    "interventions": [
+      {
+        "type": "TRAFFIC_LIGHT_TIMING",
+        "params": {
+          "tls_id": "joinedS_14760672_3738224945",
+          "phase_durations": [
+            {
+              "index": 0,
+              "duration_s": 57.0
+            },
+            {
+              "index": 2,
+              "duration_s": 27.0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "slug": "trade-off-mas-verde-para-purisima-en-purisima-avenida-santa",
+    "name": "Más verde para Purísima en Purísima / Avenida Santa María",
+    "description": "Alivia una calle pero traslada la congestión: 51/100 y empeora la congestión en 10 calle(s) no intervenidas. Trade-off: mira el mapa, no solo el número.",
+    "interventions": [
+      {
+        "type": "TRAFFIC_LIGHT_TIMING",
+        "params": {
+          "tls_id": "joinedS_14760672_3738224945",
+          "phase_durations": [
+            {
+              "index": 0,
+              "duration_s": 27.0
+            },
+            {
+              "index": 2,
+              "duration_s": 57.0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "slug": "pista-bus-pista-exclusiva-bus-en-bellavista",
+    "name": "Pista exclusiva bus en Bellavista",
+    "description": "Pista exclusiva bus: 54/100 (empeora la congestión en 7 calle(s) no intervenidas). Con la demanda SECTRA hay pocos buses para mostrar beneficio.",
+    "interventions": [
+      {
+        "type": "BUS_LANE",
+        "params": {
+          "edge_id": "1189790865#1",
+          "lane_index": 0
+        }
+      }
+    ]
+  }
+]

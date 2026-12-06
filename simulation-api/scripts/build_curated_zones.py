@@ -25,7 +25,7 @@ API_FILES = ("zone.json", "map.json", "traffic_lights.json")
 # id -> (nombre, centro lon/lat, lado en m)
 ZONES = {
     "centro-alameda": ("Alameda · Centro (Santa Lucía – La Moneda)", (-70.6495, -33.4420), 1800),
-    "plaza-italia": ("Plaza Italia · Baquedano", (-70.6130, -33.4365), 1800),
+    "plaza-italia": ("Plaza Italia · Baquedano", (-70.6345, -33.4372), 1800),
     "las-condes-el-golf": ("Apoquindo · El Golf (Las Condes)", (-70.5890, -33.4150), 1800),
     "maipu-centro": ("Pajaritos · Plaza de Maipú", (-70.7575, -33.5105), 1800),
 }  # fmt: skip

@@ -1,0 +1,76 @@
+[
+  {
+    "slug": "mala-idea-cerrar-una-pista-en-avenida-americo-vespucio-norte",
+    "name": "Cerrar una pista en Avenida Américo Vespucio Norte",
+    "description": "Parece una medida acotada, pero obtiene 47/100 y empeora la congestión en 6 calle(s) no intervenidas. Caso de la mala idea del guion de demo.",
+    "interventions": [
+      {
+        "type": "LANE_CLOSURE",
+        "params": {
+          "edge_id": "445808892#0",
+          "lane_index": 0
+        }
+      }
+    ]
+  },
+  {
+    "slug": "alternativa-mas-verde-para-avenida-presidente-errazuriz-en-m",
+    "name": "Más verde para Avenida Presidente Errázuriz en Málaga / Avenida Presidente Errázuriz",
+    "description": "Ajuste de semáforo que obtiene 51/100 (empeora la congestión en 3 calle(s) no intervenidas). Alternativa recomendada.",
+    "interventions": [
+      {
+        "type": "TRAFFIC_LIGHT_TIMING",
+        "params": {
+          "tls_id": "joinedS_240328562_240328567",
+          "phase_durations": [
+            {
+              "index": 0,
+              "duration_s": 57.0
+            },
+            {
+              "index": 2,
+              "duration_s": 27.0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "slug": "trade-off-mas-verde-para-avenida-presidente-riesco-en-avenid",
+    "name": "Más verde para Avenida Presidente Riesco en Avenida Presidente Riesco / Avenida Américo Vespucio Norte",
+    "description": "Alivia una calle pero traslada la congestión: 54/100 y empeora la congestión en 11 calle(s) no intervenidas. Trade-off: mira el mapa, no solo el número.",
+    "interventions": [
+      {
+        "type": "TRAFFIC_LIGHT_TIMING",
+        "params": {
+          "tls_id": "GS_4444064451",
+          "phase_durations": [
+            {
+              "index": 0,
+              "duration_s": 57.0
+            },
+            {
+              "index": 2,
+              "duration_s": 27.0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "slug": "pista-bus-pista-exclusiva-bus-en-avenida-americo-vespucio-su",
+    "name": "Pista exclusiva bus en Avenida Américo Vespucio Sur",
+    "description": "Pista exclusiva bus: 53/100 (empeora la congestión en 2 calle(s) no intervenidas). Con la demanda SECTRA hay pocos buses para mostrar beneficio.",
+    "interventions": [
+      {
+        "type": "BUS_LANE",
+        "params": {
+          "edge_id": "96183615#0",
+          "lane_index": 0
+        }
+      }
+    ]
+  }
+]

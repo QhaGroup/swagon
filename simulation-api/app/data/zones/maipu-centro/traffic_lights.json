@@ -1,0 +1,1136 @@
+[
+  {
+    "id": "GS_14609425",
+    "name": "Cuatro Álamos / Vicente Reyes",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-319004807#1",
+      "986531508#2",
+      "-986531511#1",
+      "1030130154#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 38,
+        "state": "rrrrGGggrrrrGGgg",
+        "description": "Verde Cuatro Álamos"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "rrrryyyyrrrryyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 37,
+        "state": "GGggrrrrGGggrrrr",
+        "description": "Verde Primera Transversal, Vicente Reyes"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yyggrrrryyggrrrr",
+        "description": "Verde Primera Transversal, Vicente Reyes"
+      },
+      {
+        "index": 4,
+        "duration_s": 6,
+        "state": "rrGGrrrrrrGGrrrr",
+        "description": "Verde Primera Transversal, Vicente Reyes"
+      },
+      {
+        "index": 5,
+        "duration_s": 3,
+        "state": "rryyrrrrrryyrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_14804970",
+    "name": "Avenida Los Pajaritos / Avenida 5 de Abril",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "573676162#0",
+      "498880603#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Avenida 5 de Abril"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Avenida Los Pajaritos"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_1860742294",
+    "name": "General Las Heras / Maipú",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "987283343#1",
+      "724752516#3",
+      "987283340#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 27,
+        "state": "rrrrGGGrrr",
+        "description": "Verde General Las Heras"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "rrrryyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 27,
+        "state": "GGGGrrrrrr",
+        "description": "Verde Maipú"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "Gyyyrrrrrr",
+        "description": "Verde Maipú"
+      },
+      {
+        "index": 4,
+        "duration_s": 27,
+        "state": "GrrrrrrGGg",
+        "description": "Verde Maipú, General Las Heras"
+      },
+      {
+        "index": 5,
+        "duration_s": 3,
+        "state": "yrrrrrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_1861242835",
+    "name": "Cuatro Álamos",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "995443536#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 38,
+        "state": "rrrrGGggrrrrGGgg",
+        "description": "Verde Cuatro Álamos"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "rrrryyyyrrrryyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 37,
+        "state": "GGggrrrrGGggrrrr",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yyggrrrryyggrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 4,
+        "duration_s": 6,
+        "state": "rrGGrrrrrrGGrrrr",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 5,
+        "duration_s": 3,
+        "state": "rryyrrrrrryyrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_1881469090",
+    "name": "San Martín / Maipú",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "177708300#0",
+      "-987283339#1",
+      "987283341#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGgrrrrGgg",
+        "description": "Verde San Martín"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrrryyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGGGrrr",
+        "description": "Verde Maipú"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyyyrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_276287260",
+    "name": "Primera Transversal / Maipú",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-449443057#6",
+      "449443057#3",
+      "24555866#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGggrrrrrGGgg",
+        "description": "Verde Primera Transversal"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyrrrrrGyyy",
+        "description": "Verde Primera Transversal"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrGGGGgGrrr",
+        "description": "Verde Maipú, Primera Transversal"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryyyyyGrrr",
+        "description": "Verde Primera Transversal"
+      }
+    ]
+  },
+  {
+    "id": "GS_276287469",
+    "name": "Primera Transversal / Tristán Valdés",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-449443057#12",
+      "449443057#7",
+      "278751177#7"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GggGGgrrrr",
+        "description": "Verde Primera Transversal"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrrrrGGGG",
+        "description": "Verde Tristán Valdés"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrrrryyyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_276288251",
+    "name": "Ricardo Ayala / Alberto Llona",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "449722956#11",
+      "554342780#6"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Ricardo Ayala"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Alberto Llona"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_2832921551",
+    "name": "Primera Transversal / José Manuel Irarrázaval",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-448724564#6",
+      "448724564#3",
+      "25352594#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GgrrGg",
+        "description": "Verde Primera Transversal"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrryy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGGrr",
+        "description": "Verde José Manuel Irarrázaval"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryyrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_302194241",
+    "name": "Primera Transversal / Luis Gandarillas",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-1166017982#1",
+      "449443057#14",
+      "38457478#7"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 40,
+        "state": "GGgrrrrGgg",
+        "description": "Verde Primera Transversal"
+      },
+      {
+        "index": 1,
+        "duration_s": 5,
+        "state": "yyyrrrryyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 40,
+        "state": "rrrGGGGrrr",
+        "description": "Verde Luis Gandarillas"
+      },
+      {
+        "index": 3,
+        "duration_s": 5,
+        "state": "rrryyyyrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_3672350912",
+    "name": "Chacabuco / Manuel Rodríguez",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "498880602#0",
+      "983433564#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Chacabuco"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Manuel Rodríguez"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_444158202",
+    "name": "El Carmen / San José",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-588477456#1",
+      "561395458#7",
+      "365337996#7"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGgrrrrGgg",
+        "description": "Verde El Carmen"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrrryyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGGGrrr",
+        "description": "Verde San José"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyyyrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_444158216",
+    "name": "Avenida Portales / El Carmen",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1232546415#0",
+      "-561395458#1",
+      "-1232546414#1",
+      "449608236#8"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "rrrrGGggrrrrGGgg",
+        "description": "Verde El Carmen"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "rrrryyyyrrrryyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "GGggrrrrGGggrrrr",
+        "description": "Verde Avenida Portales"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yyyyrrrryyyyrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_444162547",
+    "name": "Manuel Rodríguez / Maipú",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "987283342#2",
+      "983433563#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Maipú"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Manuel Rodríguez"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_444162551",
+    "name": "Libertad / Manuel Rodríguez",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "983433562#1",
+      "278751176#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrr",
+        "description": "Verde Manuel Rodríguez"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGG",
+        "description": "Verde Libertad"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_542902700",
+    "name": "Cuatro Álamos / Alberto Llona",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-1024339260#1",
+      "986531509#0",
+      "1030130153#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGgrrrrGgg",
+        "description": "Verde Cuatro Álamos"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrrryyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGGGrrr",
+        "description": "Verde Alberto Llona"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyyyrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_5836439154",
+    "name": "Alberto Llona / Avenida Esquina Blanca",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1289021687#3",
+      "579429948#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrr",
+        "description": "Verde Alberto Llona"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGG",
+        "description": "Verde Avenida Esquina Blanca"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_605119386",
+    "name": "Monumento / Chacabuco",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-449254606#1",
+      "550889555#2",
+      "550889556#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 27,
+        "state": "rrrGGrr",
+        "description": "Verde Monumento"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "rrryyrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 27,
+        "state": "GGGrrrr",
+        "description": "Verde Chacabuco"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "yyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 4,
+        "duration_s": 27,
+        "state": "rrrrrGG",
+        "description": "Verde Monumento"
+      },
+      {
+        "index": 5,
+        "duration_s": 3,
+        "state": "rrrrryy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_605119411",
+    "name": "Alberto Llona / Belarmino Osorio",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "554342780#8",
+      "860982698#1"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGrr",
+        "description": "Verde Alberto Llona"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrGG",
+        "description": "Verde Belarmino Osorio"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rryy",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_12081917872_14805066_5549280755",
+    "name": "Avenida 5 de Abril / Manuel Rodríguez",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1186147203#0",
+      "587931178#0",
+      "272707104#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 39,
+        "state": "GGGrrrrGGGgg",
+        "description": "Verde Avenida 5 de Abril"
+      },
+      {
+        "index": 1,
+        "duration_s": 6,
+        "state": "yyyrrrryyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 39,
+        "state": "rrrGGGGrrrrr",
+        "description": "Verde Manuel Rodríguez"
+      },
+      {
+        "index": 3,
+        "duration_s": 6,
+        "state": "rrryyyyrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_243494069_243494072",
+    "name": "Libertad / Avenida Los Pajaritos",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "448829627#0",
+      "550889560#0",
+      "278751176#5"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrrrGGgg",
+        "description": "Verde Avenida Los Pajaritos"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrrryyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGGGrrrr",
+        "description": "Verde Libertad"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyyyrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_243494070_243494071",
+    "name": "Avenida Los Pajaritos / Luis Gandarillas",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1185872791",
+      "862431320#0",
+      "984592098#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 40,
+        "state": "GGGrrrrGGgg",
+        "description": "Verde Avenida Los Pajaritos"
+      },
+      {
+        "index": 1,
+        "duration_s": 5,
+        "state": "yyyrrrryyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 40,
+        "state": "rrrGGGGrrrr",
+        "description": "Verde Luis Gandarillas"
+      },
+      {
+        "index": 3,
+        "duration_s": 5,
+        "state": "rrryyyyrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_276287265_276287266",
+    "name": "Avenida Los Pajaritos / Maipú",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "540791147#0",
+      "1185868534#0",
+      "63510690#4"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "GGGrrrrGGgg",
+        "description": "Verde Avenida Los Pajaritos"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyrrrryyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 42,
+        "state": "rrrGGGGrrrr",
+        "description": "Verde Maipú"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrryyyyrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_5320376519_5667425511_5667425518_605118691",
+    "name": "San Martín / Camino a Rinconada",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "594309928#2",
+      "931252969#0",
+      "444921712#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 42,
+        "state": "rrrrGGGgGGgg",
+        "description": "Verde Camino a Rinconada"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "rrrryyyyyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 1,
+        "state": "rrrrrrrrrrrr",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 3,
+        "duration_s": 41,
+        "state": "GGGgGrrrrrrr",
+        "description": "Verde San Martín, Camino a Rinconada"
+      },
+      {
+        "index": 4,
+        "duration_s": 3,
+        "state": "yyyyGrrrrrrr",
+        "description": "Verde Camino a Rinconada"
+      }
+    ]
+  },
+  {
+    "id": "GS_cluster_5667426228_605118662",
+    "name": "El Carmen",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "594309925#0",
+      "1304372273#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 79,
+        "state": "GGggGGG",
+        "description": "Verde El Carmen"
+      },
+      {
+        "index": 1,
+        "duration_s": 6,
+        "state": "yyyyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 5,
+        "state": "rrrrrrr",
+        "description": "Todo rojo"
+      }
+    ]
+  },
+  {
+    "id": "cluster_10913637472_10913637474_266261487_2775638856_#1more",
+    "name": "Avenida Portales / Cuatro Álamos",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "-986531509#1",
+      "1024339258#0",
+      "1024339253#1",
+      "-24488179#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 37,
+        "state": "GrrrgrrrrGGGGGg",
+        "description": "Verde Cuatro Álamos, Avenida Los Pajaritos"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yrrrgrrrryyyyyy",
+        "description": "Verde Avenida Los Pajaritos"
+      },
+      {
+        "index": 2,
+        "duration_s": 6,
+        "state": "rrrrGrrrrrrrrrr",
+        "description": "Verde Avenida Los Pajaritos"
+      },
+      {
+        "index": 3,
+        "duration_s": 3,
+        "state": "rrrryrrrrrrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 4,
+        "duration_s": 37,
+        "state": "GGggrGGggrrrrrr",
+        "description": "Verde Cuatro Álamos, Avenida Portales"
+      },
+      {
+        "index": 5,
+        "duration_s": 3,
+        "state": "yyyyryyyyrrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 6,
+        "duration_s": 1,
+        "state": "rrrrrrrrrrrrrrr",
+        "description": "Todo rojo"
+      }
+    ]
+  },
+  {
+    "id": "cluster_11013071358_11013071360_4423824385_5667426224_#1more",
+    "name": "Avenida 5 de Abril / Hermanos Carrera",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "594309948#0",
+      "1185597766",
+      "587931179#0"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 38,
+        "state": "GGrrrrGGGgg",
+        "description": "Verde Avenida 5 de Abril"
+      },
+      {
+        "index": 1,
+        "duration_s": 6,
+        "state": "yyrrrryyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 2,
+        "state": "rrrrrrrrrrr",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 3,
+        "duration_s": 38,
+        "state": "rrGGGGrrrrr",
+        "description": "Verde Hermanos Carrera"
+      },
+      {
+        "index": 4,
+        "duration_s": 6,
+        "state": "rryyyyrrrrr",
+        "description": "Amarillo"
+      }
+    ]
+  },
+  {
+    "id": "cluster_13629770492_13629770494_13629770495_266261483_#3more",
+    "name": "Avenida Portales / Huáscar",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1232546414#3",
+      "-622575327#1",
+      "-622575328#2",
+      "449736652#5",
+      "860890401"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 26,
+        "state": "GGGggrrrrrGGgggrrrrrrrrrr",
+        "description": "Verde Avenida Portales"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyyrrrrryyyyyrrrrrrrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 1,
+        "state": "rrrrrrrrrrrrrrrrrrrrrrrrr",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 3,
+        "duration_s": 26,
+        "state": "rrrrrGGgggrrrrrrrrrrGGGgg",
+        "description": "Verde Huáscar"
+      },
+      {
+        "index": 4,
+        "duration_s": 3,
+        "state": "rrrrryyyyyrrrrrrrrrryyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 5,
+        "duration_s": 1,
+        "state": "rrrrrrrrrrrrrrrrrrrrrrrrr",
+        "description": "Todo rojo"
+      },
+      {
+        "index": 6,
+        "duration_s": 26,
+        "state": "rrrrrrrrrrrrrrrGGGGgGrrrr",
+        "description": "Verde Avenida Portales, Huáscar"
+      },
+      {
+        "index": 7,
+        "duration_s": 3,
+        "state": "rrrrrrrrrrrrrrryyyyyyrrrr",
+        "description": "Amarillo"
+      },
+      {
+        "index": 8,
+        "duration_s": 1,
+        "state": "rrrrrrrrrrrrrrrrrrrrrrrrr",
+        "description": "Todo rojo"
+      }
+    ]
+  },
+  {
+    "id": "cluster_2775638822_2775638823_2775638839_8024576138_#1more",
+    "name": "Avenida Los Pajaritos",
+    "cycle_seconds": 90,
+    "controlled_edges": [
+      "1024339257#0",
+      "1510774038#2"
+    ],
+    "phases": [
+      {
+        "index": 0,
+        "duration_s": 86,
+        "state": "GGGGG",
+        "description": "Verde Avenida Los Pajaritos"
+      },
+      {
+        "index": 1,
+        "duration_s": 3,
+        "state": "yyyyy",
+        "description": "Amarillo"
+      },
+      {
+        "index": 2,
+        "duration_s": 1,
+        "state": "rrrrr",
+        "description": "Todo rojo"
+      }
+    ]
+  }
+]
