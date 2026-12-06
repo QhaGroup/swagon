@@ -26,7 +26,7 @@ uv run python scripts/explore_presets.py providencia-oriente [--write]   # ranke
 Genera `sim-data/zones/<id>/` (red, demanda, sumocfg) y `app/data/zones/<id>/` (lo que sirve la API).
 Detalle en [`../docs/architecture.md`](../docs/architecture.md#4-sumo) y [`docs/sumo-getting-started.md`](docs/sumo-getting-started.md).
 
-O desde la raíz del monorepo: `docker compose up --build simulation-api` (incluye SUMO; `INSTALL_SUMO=false` para una imagen liviana solo con engine fake). La red de cada zona (`sim-data/`) se monta como volumen y la DB SQLite vive en el volumen `sim-db`.
+O desde la raíz del monorepo: `docker compose up --build simulation-api` (incluye SUMO; `INSTALL_SUMO=false` para una imagen liviana solo con engine fake). La red de cada zona (`sim-data/`) se monta como volumen y la base es PostgreSQL+PostGIS (servicio `postgres`) y las zonas exploradas viven en el volumen `sim-db`.
 
 ### Calibración con SECTRA
 
@@ -53,7 +53,12 @@ no como dato de tráfico real.
 | `APP_SIM_TIMEOUT_S` | `180` | Máximo de segundos reales por simulación |
 | `APP_SIM_REPLICATIONS` | `3` | Semillas por simulación SUMO (se promedian para quitar ruido) |
 | `APP_KEEP_SIM_OUTPUTS` | `false` | Conservar los XML de SUMO de cada run (depuración) |
-| `APP_DATABASE_URL` | `sqlite:///./data/app.db` | SQLite local |
+| `APP_DATABASE_URL` | `sqlite:///./data/app.db` | SQLite local, o PostgreSQL (`postgresql+psycopg://usuario:clave@host:5432/db`; también acepta `postgresql://`) |
+| `APP_WORKER_MODE` | `embedded` | `embedded` (hilos de worker dentro de la API), `external` (la API solo encola; `python -m app.worker` en otro proceso, requiere PostgreSQL) u `off` |
+| `APP_WORKER_SLOTS` | `2` | Trabajos simultáneos (cada run usa `APP_SIM_REPLICATIONS` procesos SUMO) |
+| `APP_JOB_STALE_S` | `90` | Un trabajo RUNNING sin latido por más de esto se da por colgado (modo external) |
+| `APP_DATA_DIR` | `./data` | Zonas exploradas en `<data_dir>/zones/<id>/` (en compose, volumen `sim-db`) |
+| `APP_CITY_DIR` | `./sim-data/city` | Red ciudad: `city.net.xml.gz`, `city.json`, `streets.jsonl` (sin ellos: `/city` → `available:false`, `/zones/explore` → 503) |
 | `APP_FAKE_ENGINE_DELAY_S` | `3` | Cuánto "tarda" el engine fake |
 | `APP_SIM_DURATION_S` | `900` | Segundos simulados |
 | `APP_SUMO_ROOT` | `./sim-data/zones` | Red y demanda SUMO, una carpeta por zona |

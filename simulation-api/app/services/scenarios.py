@@ -144,9 +144,12 @@ def list_scenarios(session: Session, zone_id: str | None = None) -> list[Scenari
 
 
 def create_scenario(session: Session, zones: ZoneRegistry, req: CreateScenarioRequest) -> Scenario:
-    if req.zone_id not in zones.zones:
-        raise validation_error("Invalid zone", [{"field": "zone_id", "message": f"Zone {req.zone_id} does not exist"}])
-    zone = zones.get(req.zone_id)
+    try:
+        zone = zones.get(req.zone_id)
+    except ApiError as exc:
+        if exc.code != "NOT_FOUND":
+            raise  # ZONE_NOT_READY (409)
+        raise validation_error("Invalid zone", [{"field": "zone_id", "message": f"Zone {req.zone_id} does not exist"}]) from None
     _validate_against_zone(req.interventions, zone)
     for iv in req.interventions:
         iv.summary = summarize(iv, zone)

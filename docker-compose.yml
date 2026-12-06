@@ -1,15 +1,37 @@
 services:
+  # PostgreSQL 16 + PostGIS: runs, escenarios, zonas, cola de trabajos e índice de calles.
+  # Credenciales solo de desarrollo local (la base no se publica fuera de la red de compose).
+  postgres:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: swagon
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-swagon}
+      POSTGRES_DB: swagon
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U swagon -d swagon"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
   simulation-api:
     build:
       context: ./simulation-api
       args:
         INSTALL_SUMO: ${INSTALL_SUMO:-true}   # false = imagen liviana, solo engine fake
     ports:
-      - "8000:8000"
+      - "${API_PORT:-8000}:8000"
     environment:
       APP_ENGINE: ${SIM_ENGINE:-auto}            # auto | fake | sumo
-      APP_DATABASE_URL: sqlite:////data/app.db
+      # SQLite también funciona (APP_DATABASE_URL=sqlite:////data/app.db), pero sin PostGIS ni varios workers.
+      APP_DATABASE_URL: postgresql+psycopg://swagon:${POSTGRES_PASSWORD:-swagon}@postgres:5432/swagon
       APP_SUMO_ROOT: /app/sim-data/zones
+      APP_CITY_DIR: /app/sim-data/city           # red ciudad + streets.jsonl (scripts/build_city.py)
+      APP_DATA_DIR: /data                        # zonas exploradas: /data/zones/<id>/ (volumen sim-db)
+      # embedded: la API ejecuta los trabajos. external: solo encola y otro contenedor corre `python -m app.worker`.
+      APP_WORKER_MODE: ${WORKER_MODE:-embedded}
+      APP_WORKER_SLOTS: ${WORKER_SLOTS:-2}
       # Servicio de IA del asistente (servicio ai-service de este compose). Vacío = fallback determinista.
       # Si la IA corre en tu máquina (fuera de Docker): AI_SERVICE_URL=http://host.docker.internal:5002
       APP_AI_SERVICE_URL: ${AI_SERVICE_URL-http://ai-service:5002}
@@ -18,11 +40,27 @@ services:
     volumes:
       - sim-db:/data
       - ./simulation-api/sim-data:/app/sim-data
+    depends_on:
+      postgres:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # Modo external (WORKER_MODE=external): descomentar. Comparte volúmenes y base con simulation-api.
+  # worker:
+  #   build:
+  #     context: ./simulation-api
+  #   command: ["python", "-m", "app.worker"]
+  #   environment: {}  # mismas APP_* que simulation-api (base, SUMO_ROOT, CITY_DIR, DATA_DIR)
+  #   volumes:
+  #     - sim-db:/data
+  #     - ./simulation-api/sim-data:/app/sim-data
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
 
   # Agente IA (César): Express + OpenAI. POST /ask explica los resultados de simulation-api.
   # Claves en ai-service/.env (no se sube a git; ver ai-service/.env.example).
@@ -31,7 +69,7 @@ services:
       context: ./ai-service
       target: prod
     ports:
-      - "5002:5002"
+      - "${AI_PORT:-5002}:5002"
     env_file:
       - path: ./ai-service/.env
         required: false
@@ -53,3 +91,4 @@ services:
 
 volumes:
   sim-db:
+  pg-data:

@@ -27,7 +27,18 @@ class Settings(BaseSettings):
     sim_replications: int = 3  # semillas por simulación SUMO (promedio): separa el efecto real del ruido
     keep_sim_outputs: bool = False  # True para depurar outputs XML de SUMO
     fake_engine_delay_s: float = 3.0
-    max_parallel_runs: int = 2
+    # Cola de trabajos (runs y construcción de zonas). embedded: hilos de worker dentro de la API;
+    # external: la API solo encola y `python -m app.worker` los ejecuta (requiere PostgreSQL); off: nadie ejecuta.
+    worker_mode: Literal["embedded", "external", "off"] = "embedded"
+    worker_slots: int = 2  # trabajos simultáneos (cada run usa sim_replications procesos SUMO)
+    job_poll_s: float = 0.5
+    job_heartbeat_s: float = 15
+    # Un trabajo RUNNING sin latido por más de esto lo tiene un worker muerto (modo external).
+    job_stale_s: float = 90
+    # Zonas exploradas: <data_dir>/zones/<zone_id>/ (zone.json, map.json, red y rutas SUMO juntos).
+    data_dir: Path = Path("./data")
+    # Red y datos de la ciudad (scripts/build_city.py): city.net.xml.gz, city.json, streets.jsonl.
+    city_dir: Path = Path("./sim-data/city")
     cors_origins: list[str] = ["*"]
     run_baseline_on_startup: bool = True
     # Servicio de IA (César): POST {ai_service_url}/ask. Sin URL, el asistente responde con el fallback determinista.

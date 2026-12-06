@@ -1,3 +1,4 @@
+import os
 import time
 from pathlib import Path
 
@@ -8,6 +9,31 @@ from app.config import Settings
 from app.main import create_app
 
 FIXTURE_ZONES = Path(__file__).parent / "fixtures" / "zones"
+FIXTURE_STREETS = Path(__file__).parent / "fixtures" / "streets.jsonl"
+
+# Suite contra PostgreSQL real: TEST_DATABASE_URL=postgresql+psycopg://postgres:test@localhost:5433/postgres
+# Todas las pruebas (también las que arman su propio Settings con SQLite) usan esa base, limpia en cada prueba.
+TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
+
+
+@pytest.fixture(autouse=True)
+def _use_test_database(monkeypatch):
+    if not TEST_DATABASE_URL:
+        yield
+        return
+    from sqlmodel import SQLModel
+
+    import app.runtime as runtime
+    from app import models  # noqa: F401
+    from app.db import init_db, make_engine
+
+    real_make_engine = make_engine
+    engine = real_make_engine(TEST_DATABASE_URL)
+    init_db(engine)  # asegura extensiones antes de limpiar
+    SQLModel.metadata.drop_all(engine)
+    engine.dispose()
+    monkeypatch.setattr(runtime, "make_engine", lambda _url: real_make_engine(TEST_DATABASE_URL))
+    yield
 
 
 @pytest.fixture

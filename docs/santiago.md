@@ -118,6 +118,28 @@ El nombre de una zona explorada por defecto: «<calle principal> · <comuna>» (
 - `zone_status: "READY" | "BUILDING" | null`: `BUILDING` cuando la IA pidió preparar una zona nueva; `answer`
   explica que tarda ~2–3 min y que vuelva a preguntar.
 
+### Decisiones de implementación del backend
+
+- **READY al terminar la construcción**, sin esperar al baseline: el backend crea `baseline-<id>` (y los presets de la
+  zona si trae `scenarios.json`) y los encola como runs normales. Comparar antes de que termine → 409 `RUN_NOT_DONE`.
+- Mapa, semáforos y escenarios de una zona `BUILDING`/`FAILED` → 409 `ZONE_NOT_READY` (nuevo código, aditivo).
+  Zona inexistente sigue siendo 404 (422 en `POST /scenarios`, como siempre).
+- `GET /streets/search` sin índice cargado → **503 `CITY_NOT_AVAILABLE`** (no lista vacía: distingue «sin datos» de
+  «sin coincidencias»). `q` es obligatorio (2 a 100 caracteres), `limit` 1 a 50.
+- `GET /city`: `available` = existen `city.net.xml.gz` y `city.json` en `APP_CITY_DIR`; `comunas` sale del índice de calles.
+- **Dedupe de `POST /zones/explore`**: entre las zonas `READY`/`BUILDING` (incluidas las prioritarias) se elige la que deja
+  el punto más adentro; si el margen al borde es ≥ 300 m, 200 con esa zona. `OUTSIDE_CITY` se decide con el `bbox` de
+  `city.json` (el constructor puede además fallar la zona con el mismo código).
+- **Cola**: tabla `jobs` (`QUEUED|RUNNING|DONE|FAILED`, `locked_at` como latido cada 15 s). Con `embedded`, al arrancar
+  se marcan FAILED todos los RUNNING (no hay otro worker vivo) y los QUEUED se conservan y se ejecutan (antes los
+  runs PENDING se perdían en cada reinicio). Con `external`, la API no toca los RUNNING y el worker solo da por
+  colgado lo que lleva más de `APP_JOB_STALE_S` (90 s) sin latido. Varios procesos requieren PostgreSQL.
+- Zona colgada (worker muerto mientras construía) → `FAILED` con `BUILD_FAILED`; se puede volver a explorar el punto.
+- `AssistantAnswer.zone_id`/`zone_status` los fija el backend contra la base (la IA solo propone `zone_id`); una
+  respuesta `BUILDING` no se cachea y su `assumptions` va vacío (la zona aún no tiene supuestos propios).
+- `streets.jsonl` se recarga al arrancar solo si cambió su hash (sha1 del archivo, guardado en la tabla `meta`).
+- SUMO resuelve la red en `APP_SUMO_ROOT/<id>` y, si no está, en `APP_DATA_DIR/zones/<id>`.
+
 ## IA (`ai-service`, `POST /ask`)
 
 1. Si la pregunta nombra una calle (o un lugar) que no está en la zona pedida: `GET /streets/search`.

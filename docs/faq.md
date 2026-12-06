@@ -60,7 +60,7 @@ Evaluar una alternativa hoy toma semanas (modelar, simular, informar), así que 
 | Servicio | Responsabilidad | No hace |
 |---|---|---|
 | **frontend** (React + mapa 3D) | Mapa, selección de calle/medida, resultados | No calcula nada |
-| **simulation-api** (FastAPI + SUMO + SQLite) | Zonas, escenarios, simulación, comparación, **Impact Score**, informe, puente con la IA | No genera texto con LLM |
+| **simulation-api** (FastAPI + SUMO + PostgreSQL/PostGIS; SQLite para tests) | Zonas, escenarios, simulación, comparación, **Impact Score**, informe, puente con la IA | No genera texto con LLM |
 | **ai-service** (César) | Lenguaje natural → intervención; explicar resultados; sugerir alternativas | No simula, no recalcula ni contradice el score |
 
 ```
@@ -69,10 +69,12 @@ Front ──POST /assistant/ask──▶ simulation-api ──POST /ask──▶
   │  mapa, escenarios, runs,       │    └── GET /comparison, ───┘
   │  comparación, informe          │        /map (la IA usa la API como herramientas)
   ▼                                ▼
- una sola URL (localhost:8000)   SQLite (caché) + SUMO
+ una sola URL (localhost:8000)   PostgreSQL (runs, zonas, cola, calles) + SUMO
 ```
 
 **¿Por qué el front no llama directo a la IA?** Una sola URL; si la IA cae o tarda más de 20 s, el backend responde con un resumen determinista (`source: "fallback"`) y la demo no se cuelga; las respuestas quedan en caché; y los **supuestos los pone siempre el backend**, para que la IA no invente procedencia de datos.
+
+**Trabajos y zonas (backend):** los runs y la construcción de zonas son trabajos de una cola en la base. Por defecto la API los ejecuta con hilos propios (`APP_WORKER_MODE=embedded`, un solo contenedor); con `external` la API solo encola y `python -m app.worker` (otro contenedor, misma base) los ejecuta. Las zonas prioritarias se registran al arrancar; las exploradas (`POST /zones/explore`) nacen `BUILDING`, pasan a `READY` al terminar su construcción y su baseline corre como un run normal. Sin la red de la ciudad construida (`APP_CITY_DIR`), explorar responde 503 `CITY_NOT_AVAILABLE`: hoy solo hay zonas prioritarias reales.
 
 **Contrato:** [`contracts/simulation-api.yaml`](../contracts/simulation-api.yaml) es la fuente de verdad de la API.
 
