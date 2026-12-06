@@ -170,6 +170,7 @@ def zone_meta(
         "demand_profile": "Punta mañana (demanda sintética: SECTRA sin datos aquí)" if synthetic else "Punta mañana (flujos SECTRA escalados)",
         "bbox": [round(v, 6) for v in spec.bbox],
         "center": [round(c, 6) for c in center_of(spec.bbox)],
+        "demand_window_s": DURATION_S,  # si la ventana del motor crece, la zona explorada se reconstruye
         "assumptions": [
             f"Red vial de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL): zona de ~{area} km² en {where}.",
             (

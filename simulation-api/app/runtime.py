@@ -51,5 +51,6 @@ def build_runtime(settings: Settings) -> Runtime:
     runs = RunService(db_engine, build_engine(settings, zones), duration_s=settings.sim_duration_s, jobs=queue)
     zone_service = ZoneService(db_engine, zones, settings, queue, runs)
     zone_service.sync_curated()
+    zone_service.rebuild_outdated()
     zones.refresh()  # zonas exploradas que ya estaban READY
     return Runtime(settings, db_engine, zones, queue, runs, zone_service)

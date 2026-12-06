@@ -119,7 +119,8 @@ def test_default_name_is_main_street_and_comuna(tmp_path):
 def test_zone_meta_keeps_keys_and_names_the_place():
     spec = ZoneBuildSpec("z", "Z", (-70.62, -33.44, -70.60, -33.42))
     meta = zone_meta(spec, "Z", "Providencia", 2.0, 5000)
-    assert set(meta) == {"id", "name", "description", "demand_profile", "bbox", "center", "assumptions", "assumption_limits"}
+    assert set(meta) == {"id", "name", "description", "demand_profile", "bbox", "center", "assumptions", "assumption_limits",
+                         "demand_window_s"}
     assert len(meta["assumptions"]) == len(meta["assumption_limits"])
     assert "Providencia" in meta["description"] and "2,0 km²" in meta["description"]
     assert any("SECTRA" in a for a in meta["assumptions"]) and any("OpenStreetMap" in a for a in meta["assumptions"])

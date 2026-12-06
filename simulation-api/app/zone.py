@@ -107,6 +107,10 @@ class ZoneRegistry:
         with self._lock:
             self.zones[zone.id] = zone
 
+    def unregister(self, zone_id: str) -> None:
+        with self._lock:
+            self.zones.pop(zone_id, None)
+
     def refresh(self) -> None:
         """Carga las zonas exploradas que la base marca READY y este proceso aún no tiene."""
         if self.db_engine is None or self.data_dir is None:

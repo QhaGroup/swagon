@@ -66,6 +66,36 @@ class ZoneService:
                 )
             session.commit()
 
+    def rebuild_outdated(self) -> list[str]:
+        """Reencola las zonas exploradas cuya demanda no cubre la ventana actual del motor.
+
+        Una zona construida con una ventana más corta (p. ej. 900 s antes de pasar a 1 h) deja la medición sin
+        autos y sus runs fallan. Sin red ciudad no se puede reconstruir: se deja como está.
+        """
+        if not zonebuild.city_available(Path(self.settings.city_dir)) or self.zones.data_dir is None:
+            return []
+        window = self.settings.sim_warmup_s + self.settings.sim_duration_s + self.settings.sim_cooldown_s
+        rebuilt = []
+        with Session(self.db_engine) as session:
+            rows = session.exec(select(ZoneRow).where(ZoneRow.kind == "explored", ZoneRow.status == "READY")).all()
+            for row in rows:
+                meta_path = self.zones.explored_dir(row.id) / "zone.json"
+                try:
+                    built_for = json.loads(meta_path.read_text()).get("demand_window_s") or 0
+                except (OSError, ValueError):
+                    built_for = 0
+                if built_for >= window:
+                    continue
+                self.zones.unregister(row.id)
+                row.status, row.progress, row.stage, row.error = "BUILDING", 0.0, "En cola (demanda desactualizada)", None
+                row.started_at = row.finished_at = None
+                session.add(row)
+                self.jobs.enqueue(session, KIND_ZONE_BUILD, row.id)
+                rebuilt.append(row.id)
+                log.info("Zona %s: demanda de %s s < ventana de %s s, se reconstruye", row.id, built_for, window)
+            session.commit()
+        return rebuilt
+
     # ---------- Lectura ----------
 
     def info(self, session: Session, zone_id: str) -> ZoneInfo:

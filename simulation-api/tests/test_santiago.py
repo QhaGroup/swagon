@@ -35,7 +35,7 @@ class FakeBuilder:
             raise self.error
         shutil.copytree(FIXTURE_ZONES / "demo-providencia", out_dir)
         meta = json.loads((out_dir / "zone.json").read_text())
-        meta.update(id=spec.zone_id, name=spec.name, bbox=list(spec.bbox))
+        meta.update(id=spec.zone_id, name=spec.name, bbox=list(spec.bbox), demand_window_s=3600)  # ventana por defecto del motor
         (out_dir / "zone.json").write_text(json.dumps(meta))
         return zonebuild.ZoneBuildResult(zone_dir=out_dir, edges=10, traffic_lights=1, area_km2=2.1)
 
@@ -277,6 +277,26 @@ def test_assistant_fallback_fills_zone(client):
 # ---------- Zona construida por otro proceso (worker externo) ----------
 
 
+def test_explored_zone_with_short_demand_is_rebuilt_on_startup(tmp_path, builder):
+    make_city(tmp_path)
+    settings = make_settings(tmp_path)
+    with TestClient(create_app(settings)) as c:
+        zone_id = c.post(f"{API}/zones/explore", json={"center": PROVIDENCIA}).json()["id"]
+        wait_zone(c, zone_id)
+    with TestClient(create_app(settings)) as c:  # demanda al día: no se reconstruye
+        assert c.get(f"{API}/zones/{zone_id}").json()["status"] == "READY"
+    assert len(builder.calls) == 1
+
+    meta_path = settings.data_dir / "zones" / zone_id / "zone.json"
+    meta = json.loads(meta_path.read_text())
+    meta["demand_window_s"] = 900  # construida antes de pasar a la ventana de 1 h
+    meta_path.write_text(json.dumps(meta))
+    with TestClient(create_app(settings)) as c:
+        wait_zone(c, zone_id)
+        assert len(builder.calls) == 2
+        assert json.loads(meta_path.read_text())["demand_window_s"] >= 3600
+
+
 def test_api_discovers_zone_built_by_external_worker(tmp_path, builder):
     from app.runtime import build_runtime
 
@@ -292,8 +312,12 @@ def test_api_discovers_zone_built_by_external_worker(tmp_path, builder):
         try:
             wait_zone(c, zone["id"])
             assert c.get(f"{API}/zones/{zone['id']}/map").status_code == 200  # la API la carga en caliente
-            baseline = c.get(f"{API}/scenarios/{zone['baseline_scenario_id']}").json()
-            assert wait_done(c, baseline["latest_run"]["id"])["status"] == "DONE"
+            # el worker marca READY y recién después encola el baseline: esperar a que aparezca su run
+            deadline = time.monotonic() + 10
+            while (run := c.get(f"{API}/scenarios/{zone['baseline_scenario_id']}").json().get("latest_run")) is None:
+                assert time.monotonic() < deadline, "el baseline nunca se encoló"
+                time.sleep(0.05)
+            assert wait_done(c, run["id"])["status"] == "DONE"
         finally:
             worker.shutdown()
 
